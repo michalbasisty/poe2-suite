@@ -35,6 +35,8 @@ export const REPOE_FILES = {
   tree: "passive_skill_trees/Default.min.json",
 } as const;
 
+export const EXTRACTED_MINIONS_FILE = "extracted/minions.json";
+
 /** Stat description files, most general first. */
 export const REPOE_TRANSLATION_FILES = [
   "stat_translations/stat_descriptions.min.json",
@@ -53,10 +55,12 @@ export interface RawGameData {
   monsterLevels: Record<string, unknown>;
   uniques: Record<string, unknown>;
   tree: unknown;
-  /** Stat description files, most general first. */
+/** Stat description files, most general first. */
   translations?: unknown[][];
-  /** Our own data: minion varieties until the extractor covers them. */
+  /** Minion types: from our extraction (monster_varieties.json) or seeded by hand. */
   monsterVarieties?: MonsterVariety[];
+  /** display_minion_monster_type stat value -> variety id, from our extraction. */
+  displayMinionTypes?: Record<number, string>;
 }
 
 /** All game data the engine needs, indexed for lookups. */
@@ -71,6 +75,7 @@ export class GameData {
   readonly classes = new Map<string, CharacterClass>();
   readonly monsterLevels = new Map<number, MonsterLevelStats>();
   readonly monsterVarieties = new Map<string, MonsterVariety>();
+  readonly displayMinionTypes = new Map<number, string>();
   readonly uniques: UniqueItem[];
   readonly tree: PassiveTree;
   readonly translations: Translations;
@@ -92,14 +97,17 @@ export class GameData {
     for (const c of normaliseCharacters(raw.characters as never)) this.classes.set(c.name, c);
     for (const l of normaliseMonsterLevels(raw.monsterLevels as never)) this.monsterLevels.set(l.level, l);
     for (const v of raw.monsterVarieties ?? []) this.monsterVarieties.set(v.id, v);
+    for (const [k, v] of Object.entries(raw.displayMinionTypes ?? {})) this.displayMinionTypes.set(Number(k), v);
     this.uniques = normaliseUniques(raw.uniques as never);
     this.tree = normaliseTree(raw.tree);
     this.translations = new Translations((raw.translations ?? []).flatMap((f) => normaliseTranslations(f as never[])));
   }
 
   /** Read a RePoE export folder (see scripts/fetch.ts). */
-  static fromDir(dir: string, extra: Pick<RawGameData, "monsterVarieties"> = {}): GameData {
+  static fromDir(dir: string, extra: Pick<RawGameData, "monsterVarieties" | "displayMinionTypes"> = {}): GameData {
     const read = (f: string) => JSON.parse(readFileSync(join(dir, f), "utf8"));
+    // Written by scripts/extract.ts from the game's own files.
+    const minions = existsSync(join(dir, EXTRACTED_MINIONS_FILE)) ? read(EXTRACTED_MINIONS_FILE) : undefined;
     const versionFile = join(dir, "VERSION");
     return new GameData({
       version: existsSync(versionFile) ? readFileSync(versionFile, "utf8").trim() : "unknown",
@@ -112,8 +120,27 @@ export class GameData {
       uniques: read(REPOE_FILES.uniques),
       tree: read(REPOE_FILES.tree),
       translations: REPOE_TRANSLATION_FILES.filter((f) => existsSync(join(dir, f))).map(read),
+      monsterVarieties: minions?.varieties,
+      displayMinionTypes: minions?.displayTypes,
       ...extra,
     });
+  }
+
+  /**
+   * The minion types a skill summons, through its display_minion_monster_type stat and the
+   * game's DisplayMinionMonsterType table.
+   */
+  minionsForSkill(skillId: string): MonsterVariety[] {
+    const skill = this.skills.get(skillId);
+    const out: MonsterVariety[] = [];
+    for (const set of skill?.statSets ?? []) {
+      const first = set.levels.values().next().value;
+      const type = first?.stats.display_minion_monster_type;
+      const id = type !== undefined ? this.displayMinionTypes.get(type) : undefined;
+      const v = id ? this.monsterVarieties.get(id) : undefined;
+      if (v && !out.includes(v)) out.push(v);
+    }
+    return out;
   }
 
   monsterLevel(level: number): MonsterLevelStats {

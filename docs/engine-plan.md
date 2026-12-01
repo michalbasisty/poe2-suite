@@ -31,21 +31,35 @@ stay current after every patch.
 GGG's patch CDN serves the game's bundle index for 0.5.5.10 from this environment, and
 `pathofexile-dat` (MIT) reads those bundles, so M1 can run in the cloud on each patch.
 
-## Milestones
+## Target: PoE 2 1.0 on 11 December 2026
 
-Estimates assume the current pace (one developer with Claude) and include testing.
+1.0 adds Shadow and Duelist and Acts 5 and 6, so the tree and many numbers will change. Plan:
 
-| | Milestone | Size | Done when |
-|---|---|---|---|
-| M0 | **Foundation** (this PR): game data package, stat descriptions, stat interpreter + coverage, hit pipeline, minion actor, tree connectivity, item stat sums | done | Fireball and a Raised Zombie calc from game data |
-| M1 | **Own extraction**: MonsterVarieties for every minion, unique mods, support gem data, diff report per patch | 1-2 weeks | Every minion gem has base stats from the game; patch diff lists changed numbers |
-| M2 | **Damage complete**: weapons + local mods, attacks, support gems, conversion / gain as, penetration, DoTs and ailments, per-X stats, skill-specific stats, minion command skills, hit chance verified | 3-4 weeks | 20 builds checked against in-game tooltips within 1% |
-| M3 | **Defences**: life/mana/ES from class, level and attributes; armour, evasion, deflection, block, resist caps, recoup, regen; same for minions | 2-3 weeks | Character sheet matches game for test characters |
-| M4 | **Builds in and out**: our build format, import from GGG character API and PoB codes, item text to stat ids (shared with the price checker) | 2 weeks | Paste a character, get a calc |
-| M5 | **Coverage push**: understood stat uses above 90% on tree and items; growing test corpus | 2-4 weeks, then ongoing | Coverage report in CI |
-| M6 | **UI**: tree, items, skills, minion panel (after the desktop/web decision) | 4-6 weeks | Usable planner |
+| Dates | Work | Done when |
+|---|---|---|
+| Dec 1 | **Foundation** (done): game data package, stat descriptions, stat interpreter + coverage, hit pipeline, minion actor | Fireball and a Raised Zombie calc from game data |
+| Dec 2-5 | **Own extraction + patch diff** (code done, first real run pending): minion base stats from MonsterVarieties via GGG's patch CDN, skill to minion link, change report between versions, scheduled GitHub workflow that finds new patches | Every minion gem has extracted base stats; seed check passes |
+| Dec 5-9 | **Minion planner**: support gems, minion level from gem level, tree + item minion stats, per-X and conditional stats used by minion builds, empowered/command skills, minion defences | 10 minion setups checked against in-game numbers |
+| Dec 10 | Dry run of launch-day pipeline | Extract + diff + coverage in under 30 min |
+| **Dec 11** | **Launch day**: extract 1.0 as soon as it is on the CDN, read the change report, add new stats, re-check minions in game | Minion numbers on 1.0 data |
 
-Usable minion damage planner: about 8-10 weeks (M1-M4). Broad coverage: 4-5 months.
+After launch:
+
+| | Milestone | Size |
+|---|---|---|
+| M2 | Damage complete for all skills: weapons + local mods, attacks, conversion / gain as, penetration, DoTs and ailments | 3-4 weeks |
+| M3 | Defences for player and minions | 2-3 weeks |
+| M4 | Builds in and out: our format, GGG character import, PoB code import, item text to stat ids | 2 weeks |
+| M5 | Coverage above 90% of stat uses, coverage in CI | 2-4 weeks, then ongoing |
+| M6 | UI (after the desktop/web decision) | 4-6 weeks |
+
+Risks for launch day:
+- The RePoE export (tree, items, mods, skills) may lag 1.0 by days. Our extraction covers minions
+  from day one; extending it to the tree and skills removes that dependency (planned right after
+  the minion work if time allows).
+- Unique item mods are not stored in the client's data files. They need another source (trade
+  site item data or the wiki); not in the day-one scope.
+- Running the extractor needs either the GitHub workflow or a run on a local machine.
 
 ## Where we are (game 0.5.5.10)
 
