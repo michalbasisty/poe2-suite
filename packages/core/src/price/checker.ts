@@ -1,0 +1,107 @@
+import { parseItemText } from "../item/parse.ts";
+import type { ParsedItem } from "../item/types.ts";
+import type { TradeClient } from "../trade/client.ts";
+import { buildQuery, tradeSearchLink, type BuiltQuery, type QueryOptions } from "../trade/query.ts";
+import { StatIndex } from "../trade/stats.ts";
+import type { StatsResponse } from "../trade/types.ts";
+import { summarizeListings, type PriceSummary, type SummaryOptions } from "./summary.ts";
+
+export interface PriceCheckRequest {
+  text: string;
+  league: string;
+  query?: QueryOptions;
+  summary?: SummaryOptions;
+  /** How many listings to fetch details for (cheapest first). Default 20, max 50. */
+  fetchCount?: number;
+}
+
+export interface PreparedSearch {
+  item: ParsedItem;
+  strategy: string;
+  matchedMods: { text: string; statId: string; statText: string; min?: number; max?: number; enabled: boolean }[];
+  unmatchedMods: string[];
+  /** Opens this exact search on the official trade site. Needs no API call. */
+  tradeLink: string;
+  tradeQuery: unknown;
+}
+
+export interface PriceCheckResult extends PreparedSearch {
+  searchId: string;
+  searchUrl: string;
+  total: number;
+  summary: PriceSummary;
+}
+
+export interface StatsCache {
+  load(): Promise<StatsResponse | undefined>;
+  save(data: StatsResponse): Promise<void>;
+}
+
+/** Glues parser -> stat matching -> search -> fetch -> summary. One instance per process. */
+export class PriceChecker {
+  private statIndex?: Promise<StatIndex>;
+
+  constructor(
+    private readonly client: TradeClient,
+    private readonly cache?: StatsCache,
+  ) {}
+
+  stats(): Promise<StatIndex> {
+    this.statIndex ??= (async () => {
+      let data = await this.cache?.load();
+      if (!data) {
+        data = await this.client.stats();
+        await this.cache?.save(data);
+      }
+      return new StatIndex(data);
+    })().catch((e) => {
+      this.statIndex = undefined; // let the next call retry
+      throw e;
+    });
+    return this.statIndex;
+  }
+
+  /**
+   * Parse the item and build the trade search, without searching. Safe to call when direct
+   * lookups are off: only rares/magic items need the stat list (cached for a day).
+   */
+  async prepare(req: Omit<PriceCheckRequest, "fetchCount" | "summary">): Promise<PreparedSearch & { built: BuiltQuery }> {
+    const item = parseItemText(req.text);
+    if (!item.baseType && !item.name) throw new Error("Could not read an item from that text. Copy it in-game with Ctrl+C.");
+    const needsStats = item.rarity === "Rare" || item.rarity === "Magic";
+    const stats = needsStats ? await this.stats() : undefined;
+    const built = buildQuery(item, stats, req.query);
+    const filters = built.query.query.stats?.[0]?.filters ?? [];
+    return {
+      built,
+      item,
+      strategy: built.strategy,
+      matchedMods: built.matched.map((m, i) => ({
+        text: m.mod.text,
+        statId: m.statId,
+        statText: m.statText,
+        min: filters[i]?.value?.min,
+        max: filters[i]?.value?.max,
+        enabled: !filters[i]?.disabled,
+      })),
+      unmatchedMods: built.unmatched,
+      tradeLink: tradeSearchLink(req.league, built.query, this.client.baseUrl, this.client.realm),
+      tradeQuery: built.query,
+    };
+  }
+
+  /** Full price check: prepare, then search and fetch listings from the trade API. */
+  async check(req: PriceCheckRequest): Promise<PriceCheckResult> {
+    const { built, ...prep } = await this.prepare(req);
+    const search = await this.client.search(req.league, built.query);
+    const n = Math.min(req.fetchCount ?? 20, 50, search.result.length);
+    const listings = n ? await this.client.fetchListings(search.result.slice(0, n), search.id) : [];
+    return {
+      ...prep,
+      searchId: search.id,
+      searchUrl: this.client.searchUrl(req.league, search.id),
+      total: search.total,
+      summary: summarizeListings(listings, req.summary),
+    };
+  }
+}

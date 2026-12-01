@@ -1,0 +1,17 @@
+Item Class: Rings
+Rarity: Unique
+Blackheart
+Iron Ring
+--------
+Requires: Level 8
+--------
+Item Level: 45
+--------
+Adds 1 to 4 Physical Damage to Attacks (implicit)
+--------
++20 to maximum Life
++20% to Chaos Resistance
+--------
+Fear not the void that consumes.
+--------
+Corrupted

@@ -1,0 +1,15 @@
+Item Class: Boots
+Rarity: Rare
+Gale Stride
+Velvet Slippers
+--------
+Energy Shield: 41
+--------
+Item Level: 81
+--------
+{ Prefix Modifier "Healthy" (Tier: 4) — Life }
++87(80-89) to maximum Life
+{ Suffix Modifier "of the Cheetah" (Tier: 2) — Speed }
+25(25-29)% increased Movement Speed
+{ Suffix Modifier "of Sloth" }
+10% reduced Cast Speed

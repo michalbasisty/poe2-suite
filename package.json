@@ -1,0 +1,22 @@
+{
+  "name": "poe2-suite",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "dev": "pnpm --parallel --filter @poe2/server --filter @poe2/web dev",
+    "dev:mock": "POE2_MOCK=1 pnpm dev",
+    "build": "pnpm --filter @poe2/web build",
+    "start": "pnpm --filter @poe2/server start",
+    "price": "pnpm --filter @poe2/cli price",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.2.0"
+  }
+}

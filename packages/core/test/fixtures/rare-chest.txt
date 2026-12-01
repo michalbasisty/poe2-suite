@@ -1,0 +1,22 @@
+Item Class: Body Armours
+Rarity: Rare
+Doom Shell
+Expert Hexer's Robe
+--------
+Quality: +20% (augmented)
+Energy Shield: 412 (augmented)
+--------
+Requires: Level 65, 121 Int
+--------
+Sockets: S S
+--------
+Item Level: 79
+--------
++12% to Fire Resistance (rune)
+--------
++98 to maximum Energy Shield
++87 to maximum Life
+-10% to Cold Resistance
+32% increased Energy Shield
++35% to Lightning Resistance
+Some brand new mod nobody has seen

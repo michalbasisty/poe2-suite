@@ -1,0 +1,18 @@
+import { createMockFetch, TradeClient, type TradeClientOptions } from "@poe2/core";
+
+export const config = {
+  port: Number(process.env.PORT ?? 8787),
+  mock: process.env.POE2_MOCK === "1",
+  /** On by default (Michał chose direct lookups). POE2_DIRECT_LOOKUP=0 = only build searches and open them on the trade site. */
+  directLookup: process.env.POE2_DIRECT_LOOKUP !== "0",
+  league: process.env.POE2_LEAGUE ?? "Standard",
+  userAgent: process.env.POE2_USER_AGENT ?? "poe2-suite/0.1 (local prototype)",
+  poesessid: process.env.POESESSID || undefined,
+  cacheDir: process.env.POE2_CACHE_DIR ?? new URL("../../../.cache/", import.meta.url).pathname,
+};
+
+export function makeClient(): TradeClient {
+  const opts: TradeClientOptions = { userAgent: config.userAgent, poesessid: config.poesessid };
+  if (config.mock) opts.fetch = createMockFetch();
+  return new TradeClient(opts);
+}
