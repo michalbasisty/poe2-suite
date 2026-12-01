@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { GameData, type MonsterVariety } from "@poe2/gamedata";
 import {
   addTree,
+  calcMinionGem,
   calcHit,
   calcMinion,
   checkTree,
@@ -143,5 +144,45 @@ describe("tree and items", () => {
     const stats = itemStats(gd, { slot: "Body Armour", baseId: base.id, mods: [{ id: "Strength1", values: [7] }, { id: "MinionDamageJewel" }] });
     expect(stats).toMatchObject({ additional_strength: 7, "minion_damage_+%": 16 });
     expect(Object.keys(stats).length).toBeGreaterThan(2); // implicit resists
+  });
+});
+
+describe("minion gems with supports", () => {
+  const withTypes = GameData.fromDir(join(import.meta.dirname, "../../gamedata/test/fixtures/repoe-mini"), {
+    monsterVarieties: JSON.parse(readFileSync(join(import.meta.dirname, "../../gamedata/seed/monster-varieties.json"), "utf8")) as MonsterVariety[],
+    displayMinionTypes: { 1: "RaisedZombie", 2: "RaisedSkeletonWarriors" },
+  });
+
+  it("reads support stats like support_brutality_physical_damage_+%_final", () => {
+    expect(interpretStat("support_brutality_physical_damage_+%_final", 25, { translations: withTypes.translations }).mods[0]).toMatchObject({
+      name: "PhysicalDamage",
+      type: "MORE",
+      value: 25,
+    });
+  });
+
+  it("Raise Zombie 20 + Brutality: 10 zombies, 25% more physical", () => {
+    const col = new StatCollector(withTypes);
+    const plain = calcMinionGem(withTypes, col, new ModStore(), { skillId: "RaiseZombiePlayer", level: 20, minionLevel: 40 });
+    const brutal = calcMinionGem(withTypes, col, new ModStore(), {
+      skillId: "RaiseZombiePlayer",
+      level: 20,
+      minionLevel: 40,
+      supports: [{ skillId: "SupportBrutalityPlayer" }],
+    });
+    expect(plain.limit).toBe(10);
+    expect(plain.minions[0]!.count).toBe(10);
+    const a = plain.minions[0]!.skills[0]!.hit;
+    const b = brutal.minions[0]!.skills[0]!.hit;
+    expect(b.types[0]!.more).toBeCloseTo(1.25);
+    expect(b.averageHit).toBeCloseTo(a.averageHit * 1.25);
+    // Stats we don't model yet are listed, not hidden.
+    expect(plain.notCalculated.map((n) => n.stat)).toContain("power_charged_zombie_hit_damage_+%_final");
+  });
+
+  it("deal-no-damage flags remove those damage types", () => {
+    const s = new ModStore().add(mod({ name: "DealNoElemental", type: "FLAG", value: 1 }));
+    const r = calcHit(s, { name: "t", keywords: [], base: { Fire: { min: 10, max: 10 }, Physical: { min: 5, max: 5 } }, baseRate: 1, baseCrit: 0 });
+    expect(r.types.map((t) => t.type)).toEqual(["Physical"]);
   });
 });

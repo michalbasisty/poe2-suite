@@ -42,6 +42,7 @@ export const REPOE_TRANSLATION_FILES = [
   "stat_translations/stat_descriptions.min.json",
   "stat_translations/passive_skill_stat_descriptions.min.json",
   "stat_translations/skill_stat_descriptions.min.json",
+  "stat_translations/gem_stat_descriptions.min.json",
   "stat_translations/monster_stat_descriptions.min.json",
 ] as const;
 

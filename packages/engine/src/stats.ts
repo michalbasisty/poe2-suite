@@ -109,6 +109,15 @@ export const STEMS: Record<string, Stem> = {
   skill_effect_duration: { name: "Duration" },
   block: { name: "BlockChance" },
   additional_physical_damage_reduction: { name: "PhysicalDamageReduction" },
+  deal_no_elemental_damage: { name: "DealNoElemental" },
+  base_deal_no_chaos_damage: { name: "DealNoChaos" },
+  deal_no_chaos_damage: { name: "DealNoChaos" },
+  deal_no_physical_damage: { name: "DealNoPhysical" },
+  base_deal_no_physical_damage: { name: "DealNoPhysical" },
+  chain_hit_damage: { name: "Damage", keywords: ["Hit"] },
+  damage_vs_enemies_on_low_life: { name: "Damage", keywords: ["EnemyLowLife"] },
+  minion_command_skill_cooldown_speed: { name: "CooldownRecovery", keywords: ["Command"] },
+  command_skill_cooldown_speed: { name: "CooldownRecovery", keywords: ["Command"] },
 };
 
 Object.assign(STEMS, {
@@ -191,6 +200,20 @@ const MARKERS: { token: string; type: ModType; negate: boolean }[] = [
 
 const ADDED = /^(attack_|spell_|global_|local_)?(minimum|maximum)_added_(physical|fire|cold|lightning|chaos)_damage$/;
 
+/**
+ * Support gems prefix their stats with the support's name: "support_brutality_physical_damage".
+ * Drop leading words after "support_" until what is left is a stem we know.
+ */
+function supportStem(stem: string): Stem | undefined {
+  if (!stem.startsWith("support_")) return undefined;
+  const words = stem.slice("support_".length).split("_");
+  for (let i = 1; i < words.length; i++) {
+    const rest = words.slice(i).join("_");
+    if (STEMS[rest]) return STEMS[rest];
+  }
+  return undefined;
+}
+
 export interface InterpretOptions {
   translations?: Translations;
   source?: string;
@@ -231,7 +254,7 @@ export function interpretStat(id: string, rawValue: number, opts: InterpretOptio
     return { ...base, status: "ok", mods: [{ name, type: "BASE", value, keywords, target, stat: id, source }] };
   }
 
-  const known = STEMS[stem];
+  const known = STEMS[stem] ?? supportStem(stem);
   if (!known) return { ...base, status: "unknown", mods: [] };
 
   // Wording beats the id suffix: "base_critical_strike_multiplier_+" reads "increased".

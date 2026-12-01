@@ -87,7 +87,10 @@ export function calcHit(store: ModStore, skill: HitSkill, opts: { conditions?: I
   const eff = skill.addedEffectiveness ?? 1;
 
   const types: TypeBreakdown[] = [];
+  const dealsNo = (type: DamageType) =>
+    (ELEMENTAL.has(type) && store.flag("DealNoElemental", ctx)) || store.flag(`DealNo${type}`, ctx);
   for (const type of DAMAGE_TYPES) {
+    if (dealsNo(type)) continue;
     const base = skill.base[type] ?? { min: 0, max: 0 };
     const addedMin = store.sum("BASE", [`${type}Min`], ctx) * eff;
     const addedMax = store.sum("BASE", [`${type}Max`], ctx) * eff;
