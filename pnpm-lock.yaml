@@ -66,6 +66,14 @@ importers:
 
   packages/core: {}
 
+  packages/engine:
+    dependencies:
+      '@poe2/gamedata':
+        specifier: workspace:*
+        version: link:../gamedata
+
+  packages/gamedata: {}
+
 packages:
 
   '@babel/code-frame@7.29.7':
