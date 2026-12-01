@@ -1,14 +1,16 @@
 # poe2-suite
 
-Path of Exile 2 tools that share one core. This first piece is the **price checker**.
-The stash pricer and build planner will reuse `@poe2/core` (item parsing, trade client, pricing).
+Path of Exile 2 tools that share one core: the **price checker** and the **build planner engine**.
+The stash pricer will reuse `@poe2/core` (item parsing, trade client, pricing).
 
 ```
 packages/core     shared logic, no UI: item parser, trade API client + rate limiter,
                   stat matching, query builder, price summary, mock trade site
 apps/server       small local API (Hono) on 127.0.0.1, serves the built UI
 apps/web          React + Vite UI: paste an item, see the price and listings
-apps/cli          `pnpm price < item.txt` from a terminal
+packages/planner  build planner engine, no UI: runs Path of Building PoE2's calc engine headless,
+                  our patch layer on top, full minion reports (every minion, every minion skill)
+apps/cli          `pnpm price < item.txt` and `pnpm plan < build-code.txt` from a terminal
 ```
 
 ## Run it
@@ -39,6 +41,35 @@ In game, hover an item and press **Ctrl+C** (or Ctrl+Alt+C for roll ranges), the
    suggests the average of the 5 cheapest. Pass `rates` to convert everything into one currency.
 
 Every result also has `tradeLink`, which opens the same search on the official trade site.
+
+## Build planner
+
+`@poe2/planner` doesn't re-implement PoE 2's maths. It runs Path of Building PoE2's own calc engine
+(MIT licensed) headless under LuaJIT, in a separate process, and adds what PoB's UI doesn't show:
+
+- **Every minion, every minion skill.** PoB shows one minion and one minion skill at a time. The
+  planner calculates each minion type and each of its skills as the main skill and reports hit
+  damage by type (min/max/share), crit chance and multiplier, attack/cast speed, hit chance,
+  bleed/ignite/poison, DPS per minion and for the whole pack (count from the minion limit),
+  plus life, ES, armour, evasion, resists and movement speed. Count can be overridden per minion.
+- **Patch layer.** JSON corrections applied on top of PoB's data the day a game patch lands, with
+  a report of which ones PoB has since caught up on or now conflicts with. See
+  [packages/planner/patches/README.md](packages/planner/patches/README.md).
+- **Build codes** are decoded in TypeScript (PoB's headless mode can't inflate them).
+
+```bash
+pnpm pob:fetch                       # clone PoB PoE2 into vendor/ (needs git); install luajit too
+pnpm plan < my-build-code.txt        # minion report; --json for the full result
+pnpm plan --count RaisedZombie=4 < my-build-code.txt
+```
+
+The engine talks line-delimited JSON over stdin/stdout (`packages/planner/src/engine/lua/bridge.lua`),
+so the same engine works behind a desktop app or a web server. Methods: `loadBuildXml`,
+`newBuild`, `addSocketGroup` (try a gem without a build), `applyPatches`, `summary`, `minions`,
+`minionGems`, `minionData`.
+
+Status: the TypeScript side is unit tested with recorded-style fixtures. The Lua bridge has not yet
+been run against a real PoB checkout; run `pnpm plan` locally on a minion build to check it.
 
 ## Rate limits
 

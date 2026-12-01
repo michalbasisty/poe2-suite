@@ -11,7 +11,9 @@
     "start": "pnpm --filter @poe2/server start",
     "price": "pnpm --filter @poe2/cli price",
     "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "plan": "pnpm --filter @poe2/cli plan",
+    "pob:fetch": "sh scripts/fetch-pob.sh"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

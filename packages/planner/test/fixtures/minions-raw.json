@@ -1,0 +1,36 @@
+[
+  {
+    "groupIndex": 1, "groupLabel": "Army", "gems": ["Raise Zombie", "Brutality"],
+    "summonSkill": "Raise Zombie", "minionId": "RaisedZombie", "minionName": "Raised Zombie",
+    "minionSkill": "Minion Melee Step", "minionSkillIndex": 1, "level": 65,
+    "activeLimit": 6, "activeLimitName": "ActiveZombieLimit", "skillCount": 1,
+    "output": {
+      "Life": 6200, "EnergyShield": 0, "Armour": 1800, "Evasion": 300,
+      "FireResist": 40, "ColdResist": 40, "LightningResist": 40, "ChaosResist": 20,
+      "MovementSpeedMod": 1.1, "Accuracy": 900, "HitChance": 85,
+      "AverageHit": 1000, "AverageDamage": 935, "Speed": 1.6, "TotalDPS": 1496,
+      "CritChance": 10, "CritMultiplier": 2,
+      "PhysicalMin": 600, "PhysicalMax": 1000, "PhysicalHitAverage": 800,
+      "FireMin": 150, "FireMax": 250, "FireHitAverage": 200,
+      "BleedDPS": 120, "CombinedDPS": 1616
+    },
+    "mainHand": {}
+  },
+  {
+    "groupIndex": 1, "groupLabel": "Army", "gems": ["Raise Zombie", "Brutality"],
+    "summonSkill": "Raise Zombie", "minionId": "RaisedZombie", "minionName": "Raised Zombie",
+    "minionSkill": "Zombie Slam", "minionSkillIndex": 2, "level": 65,
+    "activeLimit": 6, "activeLimitName": "ActiveZombieLimit", "skillCount": 1,
+    "output": {
+      "Life": 6200, "FireResist": 40, "ColdResist": 40, "LightningResist": 40, "ChaosResist": 20,
+      "HitChance": 100, "Speed": 0.5,
+      "CritChance": 5, "CritMultiplier": 2, "TotalDPS": 2000
+    },
+    "mainHand": { "AverageHit": 4000, "PhysicalMin": 3000, "PhysicalMax": 5000 }
+  },
+  {
+    "groupIndex": 2, "gems": ["Summon Reaver"], "summonSkill": "Summon Reaver",
+    "minionId": "SummonedReaver", "minionName": "Reaver", "minionSkillIndex": 1,
+    "output": { "Life": 0 }
+  }
+]

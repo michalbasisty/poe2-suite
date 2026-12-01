@@ -3,7 +3,16 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "bin": { "poe2-price": "src/price.ts" },
-  "scripts": { "price": "tsx --env-file-if-exists=../../.env src/price.ts" },
-  "dependencies": { "@poe2/core": "workspace:*" }
+  "bin": {
+    "poe2-price": "src/price.ts",
+    "poe2-plan": "src/plan.ts"
+  },
+  "scripts": {
+    "price": "tsx --env-file-if-exists=../../.env src/price.ts",
+    "plan": "tsx --env-file-if-exists=../../.env src/plan.ts"
+  },
+  "dependencies": {
+    "@poe2/core": "workspace:*",
+    "@poe2/planner": "workspace:*"
+  }
 }

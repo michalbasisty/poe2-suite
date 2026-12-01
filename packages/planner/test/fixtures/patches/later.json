@@ -1,0 +1,4 @@
+[
+  { "id": "9.9.0-future", "gameVersion": "9.9.0", "title": "Future patch", "changes": [] },
+  { "id": "0.3.0-off", "gameVersion": "0.3.0", "title": "Disabled", "enabled": false, "changes": [] }
+]

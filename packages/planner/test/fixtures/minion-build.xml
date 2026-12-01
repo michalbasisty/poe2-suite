@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PathOfBuilding2>
+	<Build level="85" className="Witch" ascendClassName="Infernalist" mainSocketGroup="1" targetVersion="0_1">
+		<PlayerStat stat="Life" value="3120"/>
+		<PlayerStat stat="TotalDPS" value="0"/>
+		<MinionStat stat="TotalDPS" value="18450.5"/>
+		<MinionStat stat="Life" value="6200"/>
+	</Build>
+	<Skills activeSkillSet="1">
+		<SkillSet id="1">
+			<Skill enabled="true" includeInFullDPS="true" label="Army" mainActiveSkill="1">
+				<Gem nameSpec="Raise Zombie" skillId="RaiseZombiePlayer" level="20" quality="0" enabled="true" skillMinion="RaisedZombie" count="1"/>
+				<Gem nameSpec="Brutality" skillId="SupportBrutalityPlayer" level="1" quality="0" enabled="true"/>
+			</Skill>
+			<Skill enabled="false" includeInFullDPS="false">
+				<Gem nameSpec="Contagion" skillId="ContagionPlayer" level="18" quality="10" enabled="true"/>
+			</Skill>
+		</SkillSet>
+	</Skills>
+</PathOfBuilding2>
