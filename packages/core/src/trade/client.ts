@@ -10,6 +10,8 @@ export interface TradeClientOptions {
   realm?: "poe2";
   fetch?: typeof fetch;
   limiter?: LimiterOptions;
+  /** Pace for poe.ninja, which sends no rate-limit headers. Default 10 requests / 5 s. */
+  ninjaLimiter?: LimiterOptions;
 }
 
 export class TradeApiError extends Error {
@@ -32,7 +34,7 @@ export class TradeClient {
   private readonly opts: TradeClientOptions;
   private readonly fetchImpl: typeof fetch;
   /** Separate buckets: GGG limits search, fetch and static data with separate policies. */
-  readonly limiters: Record<"search" | "fetch" | "data", PolicyLimiter>;
+  readonly limiters: Record<"search" | "fetch" | "data" | "stash" | "ninja", PolicyLimiter>;
 
   constructor(opts: TradeClientOptions) {
     if (!opts.userAgent) throw new Error("TradeClient needs a userAgent");
@@ -44,17 +46,26 @@ export class TradeClient {
       search: new PolicyLimiter("search", opts.limiter),
       fetch: new PolicyLimiter("fetch", opts.limiter),
       data: new PolicyLimiter("data", opts.limiter),
+      stash: new PolicyLimiter("stash", opts.limiter),
+      // poe.ninja sends no rate-limit headers; stay polite with a fixed pace.
+      ninja: new PolicyLimiter("ninja", { safetyMargin: 0, initialTier: { maxHits: 10, periodSec: 5, penaltySec: 0 }, ...opts.ninjaLimiter }),
     };
   }
 
+  /** GET JSON from pathofexile.com (path) or any absolute URL, through the bucket's limiter. */
+  getJson<T>(bucket: keyof TradeClient["limiters"], pathOrUrl: string): Promise<T> {
+    return this.request<T>(bucket, pathOrUrl);
+  }
+
   private async request<T>(bucket: keyof TradeClient["limiters"], path: string, init: RequestInit = {}): Promise<T> {
-    const url = `${this.baseUrl}${path}`;
+    const url = /^https?:/.test(path) ? path : `${this.baseUrl}${path}`;
+    const toGgg = url.startsWith(this.baseUrl);
     const headers: Record<string, string> = {
       "User-Agent": this.opts.userAgent,
       Accept: "application/json",
       ...(init.body ? { "Content-Type": "application/json" } : {}),
     };
-    if (this.opts.poesessid) headers.Cookie = `POESESSID=${this.opts.poesessid}`;
+    if (this.opts.poesessid && toGgg) headers.Cookie = `POESESSID=${this.opts.poesessid}`;
     return this.limiters[bucket].schedule(async () => {
       const res = await this.fetchImpl(url, { ...init, headers });
       const getter = (n: string) => res.headers.get(n);

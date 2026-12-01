@@ -1,200 +1,39 @@
-import { useEffect, useState } from "react";
-import type { PreparedSearch, PriceCheckResult } from "@poe2/core";
+import { useState } from "react";
+import { PriceCheckPage } from "./PriceCheck.tsx";
+import { StashPage } from "./Stash.tsx";
 
-type Result = (PreparedSearch & Partial<PriceCheckResult>) & { mock: boolean };
+type Page = "price" | "stash";
 
-async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(path, init);
-  const body = await res.json();
-  if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
-  return body as T;
+function initialPage(): Page {
+  try {
+    return (localStorage.getItem("poe2.page") as Page) || "price";
+  } catch {
+    return "price";
+  }
 }
 
-const fmt = (n: number) => (n >= 10 ? n.toFixed(0) : n.toFixed(2).replace(/\.?0+$/, ""));
-
 export function App() {
-  const [text, setText] = useState("");
-  const [league, setLeague] = useState("");
-  const [leagues, setLeagues] = useState<string[]>([]);
-  const [modRange, setModRange] = useState(85);
-  const [enabled, setEnabled] = useState<Record<string, boolean>>({});
-  const [result, setResult] = useState<Result | null>(null);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [mock, setMock] = useState(false);
-  const [direct, setDirect] = useState(false);
-
-  useEffect(() => {
-    api<{ defaultLeague: string; mock: boolean; directLookup: boolean }>("/api/health")
-      .then((h) => {
-        setLeague((l) => l || h.defaultLeague);
-        setMock(h.mock);
-        setDirect(h.directLookup);
-      })
-      .catch(() => setError("Can't reach the local server. Is `pnpm dev` running?"));
-    api<{ leagues: { id: string }[] }>("/api/leagues")
-      .then((r) => setLeagues(r.leagues.map((l) => l.id)))
-      .catch(() => {});
-  }, []);
-
-  async function check(keepToggles = false) {
-    setBusy(true);
-    setError("");
+  const [page, setPage] = useState<Page>(initialPage);
+  const go = (p: Page) => {
+    setPage(p);
     try {
-      const enabledStatIds = keepToggles ? Object.keys(enabled).filter((k) => enabled[k]) : undefined;
-      const r = await api<Result>(direct ? "/api/price-check" : "/api/search-link", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, league, modRange: modRange / 100, enabledStatIds }),
-      });
-      setResult(r);
-      if (!keepToggles) setEnabled(Object.fromEntries(r.matchedMods.map((m) => [m.statId, m.enabled])));
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function pasteAndCheck() {
-    try {
-      setText(await navigator.clipboard.readText());
+      localStorage.setItem("poe2.page", p);
     } catch {
-      setError("Clipboard access was blocked. Paste with Ctrl+V instead.");
+      /* ignore */
     }
-  }
-
-  const s = result?.summary;
+  };
   return (
-    <main>
-      <header>
-        <h1>PoE 2 Price Check</h1>
-        {mock && <span className="badge warn">Mock data, not real prices</span>}
-      </header>
-
-      <section className="input">
-        <textarea
-          placeholder="Hover an item in game, press Ctrl+C, paste here (Ctrl+V)"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          spellCheck={false}
-        />
-        <div className="controls">
-          <label>
-            League
-            <select value={league} onChange={(e) => setLeague(e.target.value)}>
-              {[league, ...leagues.filter((l) => l !== league)].filter(Boolean).map((l) => (
-                <option key={l}>{l}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Mod values ≥ {modRange}%
-            <input type="range" min={50} max={100} step={5} value={modRange} onChange={(e) => setModRange(+e.target.value)} />
-          </label>
-          <button onClick={pasteAndCheck} type="button" className="secondary">
-            Paste from clipboard
-          </button>
-          <button onClick={() => check(false)} disabled={busy || !text.trim()} type="button">
-            {busy ? "Checking…" : direct ? "Price check" : "Build search"}
-          </button>
-        </div>
-      </section>
-
-      {error && <p className="error">{error}</p>}
-
-      {result && (
-        <section className="result">
-          <div className="item">
-            <h2>
-              {result.item.name && <span>{result.item.name} </span>}
-              <span className="base">{result.item.baseType}</span>
-            </h2>
-            <p className="meta">
-              {result.item.rarity} · {result.item.itemClass}
-              {result.item.itemLevel ? ` · ilvl ${result.item.itemLevel}` : ""}
-              {result.item.corrupted ? " · corrupted" : ""}
-            </p>
-          </div>
-
-          <div className="verdict">
-            {s ? (
-              s.suggested ? (
-                <>
-                  <div className="price">
-                    ~{fmt(s.suggested.amount)} <small>{s.suggested.currency}</small>
-                  </div>
-                  <div className={`badge ${s.suggested.confidence}`}>{s.suggested.confidence} confidence</div>
-                </>
-              ) : (
-                <div className="price none">No priced listings</div>
-              )
-            ) : (
-              <p className="meta">In-app prices are off. The search opens on the official trade site.</p>
-            )}
-            <p className="meta">
-              {result.total !== undefined && <>{result.total} matching listings · </>}
-              <a href={result.tradeLink} target="_blank" rel="noreferrer">
-                Open on trade site ↗
-              </a>
-            </p>
-          </div>
-
-          {result.matchedMods.length > 0 && (
-            <div className="mods">
-              <h3>Searched mods</h3>
-              {result.matchedMods.map((m) => (
-                <label key={m.statId} className="mod">
-                  <input
-                    type="checkbox"
-                    checked={enabled[m.statId] ?? true}
-                    onChange={(e) => setEnabled({ ...enabled, [m.statId]: e.target.checked })}
-                  />
-                  <span>{m.text}</span>
-                  <span className="range">{m.min !== undefined ? `≥ ${m.min}` : m.max !== undefined ? `≤ ${m.max}` : ""}</span>
-                </label>
-              ))}
-              {result.unmatchedMods.map((m) => (
-                <div key={m} className="mod unmatched" title="No matching trade stat; not part of the search">
-                  <span>✗</span>
-                  <span>{m}</span>
-                </div>
-              ))}
-              <button type="button" className="secondary" onClick={() => check(true)} disabled={busy}>
-                Search again with selected mods
-              </button>
-            </div>
-          )}
-
-          {s && (
-          <div className="listings">
-            <h3>Cheapest listings</h3>
-            <table>
-              <thead>
-                <tr>
-                  <th>Price</th>
-                  <th>Per unit</th>
-                  <th>Seller</th>
-                  <th>Listed</th>
-                </tr>
-              </thead>
-              <tbody>
-                {s.listings.map((l) => (
-                  <tr key={l.listingId} className={l.outlier ? "outlier" : ""} title={l.outlier ? "Looks like a bait/price-fix listing; ignored" : ""}>
-                    <td>
-                      {fmt(l.amount)} {l.currency}
-                    </td>
-                    <td>{l.perUnit !== l.amount ? fmt(l.perUnit) : ""}</td>
-                    <td>{l.account}</td>
-                    <td>{new Date(l.indexed).toLocaleString()}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          )}
-        </section>
-      )}
-    </main>
+    <>
+      <nav className="top">
+        <span className="brand">PoE 2 tools</span>
+        <button type="button" className={page === "price" ? "tab active" : "tab"} onClick={() => go("price")}>
+          Price check
+        </button>
+        <button type="button" className={page === "stash" ? "tab active" : "tab"} onClick={() => go("stash")}>
+          Stash
+        </button>
+      </nav>
+      {page === "price" ? <PriceCheckPage /> : <StashPage />}
+    </>
   );
 }

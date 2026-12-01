@@ -1,6 +1,8 @@
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Hono } from "hono";
+import { stashRoutes } from "./stash-routes.ts";
+import type { JsonStore } from "./store.ts";
 import { PriceChecker, RateLimitedError, TradeApiError, type StatsCache, type StatsResponse, type TradeClient } from "@poe2/core";
 
 const STATS_TTL_MS = 24 * 3600 * 1000;
@@ -25,7 +27,7 @@ export function fileStatsCache(dir: string): StatsCache {
   };
 }
 
-export function createApp(client: TradeClient, opts: { mock: boolean; directLookup: boolean; league: string; cache?: StatsCache }) {
+export function createApp(client: TradeClient, opts: { mock: boolean; directLookup: boolean; league: string; cache?: StatsCache; store: JsonStore; hasSession?: boolean }) {
   const checker = new PriceChecker(client, opts.cache);
   const app = new Hono();
 
@@ -92,6 +94,11 @@ export function createApp(client: TradeClient, opts: { mock: boolean; directLook
     });
     return c.json({ ...result, mock: opts.mock });
   });
+
+  app.route(
+    "/api/stash",
+    stashRoutes({ client, checker, store: opts.store, league: opts.league, directLookup: opts.directLookup, hasSession: !!opts.hasSession }),
+  );
 
   return app;
 }

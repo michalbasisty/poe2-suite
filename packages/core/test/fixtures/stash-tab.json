@@ -1,0 +1,21 @@
+{
+  "numTabs": 3,
+  "tabs": [
+    { "n": "Currency", "i": 0, "id": "aaa111", "type": "CurrencyStash", "colour": { "r": 200, "g": 160, "b": 80 } },
+    { "n": "Dump", "i": 1, "id": "bbb222", "type": "QuadStash" },
+    { "n": "Sell", "i": 2, "id": "ccc333", "type": "PremiumStash" }
+  ],
+  "items": [
+    { "id": "it1", "inventoryId": "Stash2", "x": 0, "y": 0, "frameType": 5, "typeLine": "Divine Orb", "baseType": "Divine Orb", "stackSize": 3, "maxStackSize": 20, "identified": true },
+    { "id": "it2", "inventoryId": "Stash2", "x": 1, "y": 0, "frameType": 5, "typeLine": "Exalted Orb", "baseType": "Exalted Orb", "stackSize": 47, "maxStackSize": 20, "identified": true },
+    { "id": "it3", "inventoryId": "Stash2", "x": 2, "y": 0, "frameType": 3, "name": "Blackheart", "typeLine": "Iron Ring", "baseType": "Iron Ring", "ilvl": 45, "identified": true, "corrupted": true,
+      "implicitMods": ["Adds 1 to 4 [Physical] Damage to Attacks"], "explicitMods": ["+20 to maximum [Life]", "+20% to [Chaos] [Resistances|Resistance]"] },
+    { "id": "it4", "inventoryId": "Stash2", "x": 3, "y": 0, "frameType": 2, "name": "Doom Shell", "typeLine": "Expert Hexer's Robe", "baseType": "Expert Hexer's Robe", "ilvl": 79, "identified": true,
+      "extended": { "category": "armour.chest" },
+      "properties": [{ "name": "Quality", "values": [["+20%", 1]], "displayMode": 0 }, { "name": "[EnergyShield|Energy Shield]", "values": [["412", 1]], "displayMode": 0 }],
+      "requirements": [{ "name": "Level", "values": [["65", 0]] }, { "name": "[Intelligence|Int]", "values": [["121", 0]] }],
+      "runeMods": ["+12% to [Fire] [Resistances|Resistance]"],
+      "explicitMods": ["+98 to maximum [EnergyShield|Energy Shield]", "+87 to maximum [Life]", "32% increased [EnergyShield|Energy Shield]", "+35% to [Lightning] [Resistances|Resistance]"] },
+    { "id": "it5", "inventoryId": "Stash2", "x": 4, "y": 0, "frameType": 0, "typeLine": "Mysterious Trinket", "baseType": "Mysterious Trinket", "identified": true }
+  ]
+}

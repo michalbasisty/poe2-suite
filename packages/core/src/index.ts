@@ -14,3 +14,20 @@ export { createMockFetch, MOCK_STATS } from "./trade/mock.ts";
 
 export { summarizeListings, type PriceSummary, type SummaryOptions, type CurrencyStats, type PricePoint } from "./price/summary.ts";
 export { PriceChecker, type PriceCheckRequest, type PriceCheckResult, type PreparedSearch, type StatsCache } from "./price/checker.ts";
+
+export { parsedItemFromApi, type ApiItem } from "./item/from-api.ts";
+export * from "./stash/types.ts";
+export { splitItemTexts, stashFromItemTexts, stashFromJson, fetchStashWithSession } from "./stash/import.ts";
+export {
+  itemKey,
+  ManualPrices,
+  NinjaPrices,
+  TradePrices,
+  parseNinjaOverview,
+  type PriceSource,
+  type Rates,
+  type NinjaOptions,
+  type NinjaEntry,
+  type TradeSourceOptions,
+} from "./stash/sources.ts";
+export { valueStash, sellList, snapshotOf, diffSnapshots, convert, type ValueOptions, type SellEntry } from "./stash/value.ts";

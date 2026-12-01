@@ -1,13 +1,13 @@
 # poe2-suite
 
-Path of Exile 2 tools that share one core. This first piece is the **price checker**.
+Path of Exile 2 tools that share one core. So far: the **price checker** and the **stash pricer**.
 The stash pricer and build planner will reuse `@poe2/core` (item parsing, trade client, pricing).
 
 ```
 packages/core     shared logic, no UI: item parser, trade API client + rate limiter,
                   stat matching, query builder, price summary, mock trade site
 apps/server       small local API (Hono) on 127.0.0.1, serves the built UI
-apps/web          React + Vite UI: paste an item, see the price and listings
+apps/web          React + Vite UI: Price check page and Stash page
 apps/cli          `pnpm price < item.txt` from a terminal
 ```
 
@@ -40,10 +40,41 @@ In game, hover an item and press **Ctrl+C** (or Ctrl+Alt+C for roll ranges), the
 
 Every result also has `tradeLink`, which opens the same search on the official trade site.
 
+## Stash pricer
+
+The Stash page (and `/api/stash/*`) keeps a local copy of your stash and prices it.
+
+**Getting items in.** PoE 2 has no public stash API (GGG's stash API is PoE 1 only and they are
+not taking new API applications), so there are three ways in:
+
+1. Paste many Ctrl+C item texts one after another. Each becomes an item in a tab you name.
+2. Paste stash tab JSON in GGG's item format (a character-window `get-stash-items` response,
+   a plain item array, or `{ tabs: [{ id, name, items }] }`). `parsedItemFromApi` turns those
+   items into the same `ParsedItem` the clipboard parser produces.
+3. Experimental: `POST /api/stash/fetch` with `POESESSID` set uses the website's legacy
+   stash endpoint. It may not serve PoE 2 at all.
+
+Importing a tab with an id that already exists replaces it, so re-importing refreshes a tab.
+
+**Pricing.** `valueStash` tries sources in order and the first price wins:
+manual overrides you set ("Set price") → poe.ninja bulk prices (currency, runes, fragments,
+uniques...; cached 30 min per league) → trade lookups for identified rares (capped per run,
+default 10, rate limited; stops cleanly if the limit would be hit). Everything is converted
+into one currency with poe.ninja's rates.
+
+**Managing.** Totals per tab and rarity, a "worth listing" list with ready-to-paste
+`~price` notes (5% undercut, currency left out since it sells on the Currency Exchange), and a
+snapshot after every run so you can see value change over time.
+
+Data is stored as JSON in `.data/` (`.data-mock/` in mock mode), set with `POE2_DATA_DIR`.
+
+The poe.ninja URLs in `NinjaPrices` are best guesses at its PoE 2 API and are configurable;
+they could not be checked from the build environment.
+
 ## Rate limits
 
-All HTTP to GGG goes through `TradeClient`, which has one `PolicyLimiter` per bucket (search,
-fetch, data). It reads `X-Rate-Limit-Rules`, `X-Rate-Limit-<Rule>` and `-State` on every
+All HTTP to GGG and poe.ninja goes through `TradeClient`, which has one `PolicyLimiter` per bucket
+(search, fetch, data, stash, ninja). poe.ninja sends no limit headers, so it gets a fixed pace. It reads `X-Rate-Limit-Rules`, `X-Rate-Limit-<Rule>` and `-State` on every
 response, stays one hit under each tier, queues requests instead of firing them, adopts the
 server's hit count if it is higher than ours (other tools on the same IP), and honours
 `Retry-After` on 429. If the next slot is more than 30 s away it fails with `RateLimitedError`
