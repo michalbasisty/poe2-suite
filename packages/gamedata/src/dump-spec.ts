@@ -26,6 +26,9 @@ export const DUMP_TABLES = [
   "UniqueStashLayout",
   "UniqueStashTypes",
   "Words",
+  "CurrencyItems",
+  "Flasks",
+  "ComponentCharges",
   // Skills and gems
   "ActiveSkills",
   "ActiveSkillType",

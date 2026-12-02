@@ -25,10 +25,28 @@ const ids = (t: Row[] | undefined, keys: unknown, col = "Id"): string[] =>
   Array.isArray(keys) ? keys.map((k) => at(t, k)?.[col]).filter((v): v is string => typeof v === "string" && v !== "") : [];
 const lower = (s: string | null | undefined) => (s ?? "").toLowerCase();
 
+/**
+ * Mod domains and generation types as the game numbers them (PoE 2). The dat schema's enum lists
+ * have gaps in other places, so these follow PyPoE's poe2constants, which RePoE uses.
+ */
+const KNOWN_ENUMS: Record<string, Record<number, string>> = {
+  ModDomains: {
+    1: "ITEM", 2: "FLASK", 3: "MONSTER", 4: "CHEST", 5: "STRONGBOX", 6: "AREA", 8: "SANCTUM_RELIC", 10: "CRAFTED", 11: "MISC",
+    12: "ATLAS", 13: "LEAGUESTONE", 15: "MAP_DEVICE", 16: "DUMMY", 18: "DELVE_AREA", 19: "SYNTHESIS_A", 20: "SYNTHESIS_GLOBALS",
+    21: "SYNTHESIS_BONUS", 22: "AFFLICTION_JEWEL", 23: "HEIST_AREA", 24: "HEIST_NPC", 25: "HEIST_TRINKET", 26: "WATCHSTONE",
+    27: "VEILED", 28: "DESECRATED", 29: "EXPEDITION_RELIC", 31: "SENTINEL", 32: "MEMORY_LINE", 33: "SANCTIFIED_RELIC", 34: "TABLET",
+    35: "ULTIMATUM_KEY", 36: "VAULT_KEY", 37: "INCURSION_LIMB",
+  },
+  ModGenerationType: {
+    1: "PREFIX", 2: "SUFFIX", 3: "UNIQUE", 4: "NEMESIS", 5: "CORRUPTED", 6: "BLOODLINES", 7: "TORMENT", 8: "TEMPEST", 9: "TALISMAN",
+    11: "ESSENCE", 13: "BESTIARY", 14: "DELVE_AREA", 15: "SYNTHESIS_A", 16: "SYNTHESIS_GLOBALS", 17: "SYNTHESIS_BONUS", 18: "BLIGHT",
+    20: "MONSTER_AFFLICTION", 23: "EXPEDITION_LOGBOOK", 26: "SCOURGE_GIMMICK", 33: "INSTILLED", 34: "AZMERI_EMPOWERED_MONSTER",
+  },
+};
+
 export function enumName(dump: Dump, enumeration: string, value: unknown): string | undefined {
   if (typeof value !== "number") return undefined;
-  const list = dump.enums[enumeration];
-  return list?.[value] ?? undefined;
+  return KNOWN_ENUMS[enumeration]?.[value] ?? dump.enums[enumeration]?.[value] ?? `${enumeration.toLowerCase()}_${value}`;
 }
 
 /** Read the enumerations from a dat-schema file (schema.json in the dump). */
@@ -47,11 +65,10 @@ export function enumsFromSchema(schema: any): Dump["enums"] {
 // ---------------------------------------------------------------------------------------------
 // Stat descriptions
 
-/** Output path (RePoE style) for a stat description file: "stat_translations/<name>.min.json". */
+/** Output path (RePoE layout) for a stat description file: "stat_translations/<name>.min.json". */
 export function statTranslationPath(gamePath: string): string {
-  const rel = gamePath.replace(/^metadata\/statdescriptions\//i, "").replace(/\.(csd|txt)$/i, "");
-  const name = rel.endsWith("_stat_descriptions") ? rel.slice(0, -"_stat_descriptions".length) : rel;
-  return `stat_translations/${name.toLowerCase() === "stat_descriptions" ? "stat_descriptions" : name}.min.json`;
+  const rel = gamePath.replace(/^(data|metadata)\/statdescriptions\//i, "").replace(/\.(csd|txt)$/i, "");
+  return `stat_translations/${rel.toLowerCase()}.min.json`;
 }
 
 /**
@@ -156,6 +173,10 @@ export function buildBaseItems(dump: Dump, previous?: Record<string, any>): Reco
   const attrs = byBase("AttributeRequirements");
   const spirit = byBase("ItemSpirit");
   const inherent = byBase("ItemInherentSkills");
+  const flasks = byBase("Flasks");
+  const currency = byBase("CurrencyItems");
+  const charges = new Map<string, Row>();
+  for (const r of t.ComponentCharges ?? []) if (typeof r.BaseItemTypesKey === "string") charges.set(r.BaseItemTypesKey, r);
   const templateTags = itemTemplateTags(dump.files);
   const out: Record<string, unknown> = {};
   for (const b of t.BaseItemTypes ?? []) {
@@ -178,7 +199,23 @@ export function buildBaseItems(dump: Dump, previous?: Record<string, any>): Reco
       if (w.ReloadTime) props.reload_time = w.ReloadTime;
     }
     const sp = spirit.get(b._index);
-    if (sp) props.spirit = sp.Value ?? sp.Spirit ?? Object.values(sp).find((v) => typeof v === "number" && v !== sp._index && v !== b._index);
+    if (sp) props.spirit = sp.SpiritGranted;
+    const f = flasks.get(b._index);
+    if (f) {
+      if (f.LifePerUse > 0) props.life_per_use = f.LifePerUse;
+      if (f.ManaPerUse > 0) props.mana_per_use = f.ManaPerUse;
+      if (f.RecoveryTime > 0) props.duration = f.RecoveryTime;
+    }
+    const ch = charges.get(b.Id);
+    if (ch) {
+      props.charges_max = ch.MaxCharges;
+      props.charges_per_use = ch.PerCharge;
+    }
+    const cur = currency.get(b._index);
+    if (cur) {
+      props.stack_size = cur.StackSize;
+      if (cur.Description) props.description = cur.Description;
+    }
     const req = attrs.get(b._index);
     const skills = inherent.get(b._index);
     const ownTags = ids(t.Tags, b.Tags);
@@ -196,7 +233,7 @@ export function buildBaseItems(dump: Dump, previous?: Record<string, any>): Reco
       properties: props,
       release_state: previous?.[b.Id]?.release_state ?? "released",
       domain: lower(enumName(dump, "ModDomains", b.ModDomain) ?? "undefined"),
-      ...(skills ? { skills_granted: ids(t.GrantedEffects, skills.SkillsGranted ?? skills.GrantedEffects) } : {}),
+      ...(skills ? { skills_granted: [skills.SkillsGranted].flat().map((k) => at(t.BaseItemTypes, at(t.SkillGems, k)?.BaseItemType)?.Id).filter(Boolean) } : {}),
     };
   }
   return out;
@@ -490,7 +527,7 @@ function statSetToRepoe(
   if (mults.size === 1 && first?.mult) stat.damage_multiplier = first.mult;
   return {
     id: gess.Id,
-    label: label ? label.Id ?? label.Name : undefined,
+    label: label ? (label.Text ?? label.Id) : undefined,
     static: stat,
     per_level,
   };
@@ -525,4 +562,114 @@ export function buildGems(dump: Dump, previous?: Record<string, any>): Record<st
     }
   }
   return out;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Everything together
+
+/** Mod text with value ranges, e.g. "+(5-8) to [Strength|Strength]", from stat descriptions. */
+export function rangeDescriber(entries: StatDescEntry[]): (stats: { id: string; min: number; max: number }[]) => string {
+  const byId = new Map<string, StatDescEntry>();
+  for (const e of entries) for (const id of e.ids) if (!byId.has(id)) byId.set(id, e);
+  const HANDLERS: Record<string, (v: number) => number> = {
+    negate: (v) => -v,
+    divide_by_one_hundred: (v) => v / 100,
+    divide_by_ten_1dp: (v) => v / 10,
+    divide_by_ten_0dp: (v) => Math.round(v / 10),
+    divide_by_one_thousand: (v) => v / 1000,
+    milliseconds_to_seconds: (v) => v / 1000,
+    milliseconds_to_seconds_2dp: (v) => v / 1000,
+    milliseconds_to_seconds_0dp: (v) => Math.round(v / 1000),
+    per_minute_to_per_second: (v) => v / 60,
+    per_minute_to_per_second_1dp: (v) => v / 60,
+    per_minute_to_per_second_2dp: (v) => v / 60,
+    double: (v) => 2 * v,
+    negate_and_double: (v) => -2 * v,
+  };
+  const fmt = (n: number) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100));
+  return (stats) => {
+    const lines: string[] = [];
+    const done = new Set<string>();
+    const values = new Map(stats.map((s) => [s.id, s]));
+    for (const s of stats) {
+      if (done.has(s.id)) continue;
+      const e = byId.get(s.id);
+      if (!e) continue;
+      e.ids.forEach((i) => done.add(i));
+      const vals = e.ids.map((i) => values.get(i) ?? { id: i, min: 0, max: 0 });
+      const matches = (c: { min?: number; max?: number } | undefined, v: number) =>
+        !c || ((c.min === undefined || v >= c.min) && (c.max === undefined || v <= c.max));
+      const variant = e.English.find((v) => vals.every((x, i) => matches(v.condition[i], x.max)));
+      if (!variant || !variant.string) continue;
+      lines.push(
+        variant.string.replace(/\{(\d+)\}/g, (_m, idx: string) => {
+          const i = Number(idx);
+          const x = vals[i]!;
+          const apply = (v: number) => (variant.index_handlers[i] ?? []).reduce((acc, h) => (HANDLERS[h] ? HANDLERS[h]!(acc) : acc), v);
+          let [a, b] = [apply(x.min), apply(x.max)];
+          if (a > b) [a, b] = [b, a];
+          const sign = variant.format[i] === "+#" && a >= 0 ? "+" : "";
+          return a === b ? `${sign}${fmt(a)}` : `${sign}(${fmt(a)}-${fmt(b)})`;
+        }),
+      );
+    }
+    return lines.join("\n");
+  };
+}
+
+export interface BuildResult {
+  /** Output files by RePoE-style relative path. */
+  files: Map<string, unknown>;
+  report: { patch: string; counts: Record<string, number>; notes: string[] };
+}
+
+/**
+ * Build every data file from a dump. `previous(file)` returns the same file from an older build
+ * or RePoE export (for release states and trade site ids that aren't in the game files).
+ */
+export function buildFromDump(dump: Dump, previous: (file: string) => any = () => undefined): BuildResult {
+  const files = new Map<string, unknown>();
+  const notes: string[] = [];
+  const counts: Record<string, number> = {};
+
+  const prevTranslations = new Map<string, any[]>();
+  for (const f of ["stat_descriptions", "passive_skill_stat_descriptions", "skill_stat_descriptions", "gem_stat_descriptions", "monster_stat_descriptions"]) {
+    const p = previous(`stat_translations/${f}.min.json`);
+    if (p) prevTranslations.set(f, p);
+  }
+  const translations = buildStatTranslations(dump, prevTranslations);
+  for (const [path, entries] of translations) files.set(path, entries);
+  counts.statDescriptionFiles = translations.size;
+  const main = translations.get("stat_translations/stat_descriptions.min.json") ?? [];
+  if (!main.length) notes.push("No stat_descriptions file: mod text will be empty.");
+  counts.statDescriptions = main.length;
+
+  const mods = buildMods(dump, rangeDescriber(main));
+  files.set("mods.min.json", mods);
+  counts.mods = Object.keys(mods).length;
+
+  const bases = buildBaseItems(dump, previous("base_items.min.json"));
+  files.set("base_items.min.json", bases);
+  counts.baseItems = Object.keys(bases).length;
+
+  const skills = buildSkills(dump);
+  files.set("skills.min.json", skills);
+  counts.skills = Object.keys(skills).length;
+
+  const gems = buildGems(dump, previous("skill_gems.min.json"));
+  files.set("skill_gems.min.json", gems);
+  counts.gems = Object.keys(gems).length;
+
+  files.set("characters.min.json", buildCharacters(dump));
+  files.set("default_monster_stats.min.json", buildMonsterStats(dump));
+  const uniques = buildUniques(dump);
+  files.set("uniques.min.json", uniques);
+  counts.uniques = Object.keys(uniques).length;
+
+  for (const [id, tree] of buildPassiveTrees(dump)) files.set(`passive_skill_trees/${id}.min.json`, tree);
+  const tree = files.get("passive_skill_trees/Default.min.json") as any;
+  if (!tree) notes.push("No Default passive tree built.");
+  counts.passives = tree ? Object.keys(tree.passives).length : 0;
+
+  return { files, report: { patch: dump.patch, counts, notes } };
 }

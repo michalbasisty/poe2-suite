@@ -5,3 +5,8 @@ export * from "./extracted.ts";
 export * from "./diff.ts";
 export * from "./translations.ts";
 export * from "./repoe.ts";
+export * from "./own.ts";
+export * from "./psg.ts";
+export * from "./statdesc.ts";
+export * from "./dump-spec.ts";
+export * from "./compare.ts";

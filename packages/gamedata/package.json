@@ -12,7 +12,9 @@
     "fetch": "tsx scripts/fetch.ts",
     "extract": "tsx scripts/extract.ts",
     "diff": "tsx scripts/diff.ts",
-    "dump": "tsx scripts/dump.ts"
+    "dump": "tsx scripts/dump.ts",
+    "build-data": "tsx scripts/build.ts",
+    "compare": "tsx scripts/compare.ts"
   },
   "devDependencies": {
     "pathofexile-dat": "16.0.1",
