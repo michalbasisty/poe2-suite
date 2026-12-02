@@ -103,6 +103,7 @@ export const STEMS: Record<string, Stem> = {
   resist_all_elements: { name: "ElementalResist" },
 
   movement_speed: { name: "MovementSpeed" },
+  damage_taken: { name: "DamageTaken" },
   base_movement_velocity: { name: "MovementSpeed" },
   skill_area_of_effect: { name: "AreaOfEffect" },
   base_skill_area_of_effect: { name: "AreaOfEffect" },
@@ -241,21 +242,33 @@ export interface InterpretOptions {
   source?: string;
 }
 
+const EMPOWERED = /^power_charged_(?:zombies?|skeletons?|minions?)_/;
+
 export function splitStatId(id: string): { target: ModTarget; stem: string; marker?: (typeof MARKERS)[number]; condition?: string } {
   let rest = id;
   let target: ModTarget = "self";
+  let pre: string | undefined;
   if (rest.startsWith("minion_")) {
     target = "minion";
     rest = rest.slice("minion_".length);
   }
+  // Summoning gems talk about their own minions: "power_charged_zombie_hit_damage_+%_final"
+  // is "[Empowered] Zombies deal X% more damage with Hits".
+  const own = EMPOWERED.exec(rest);
+  if (own) {
+    target = "minion";
+    pre = "Empowered";
+    rest = rest.slice(own[0].length);
+  }
+  const join = (a?: string, b?: string) => [a, b].filter(Boolean).join("_") || undefined;
   for (const marker of MARKERS) {
     const at = rest.indexOf(marker.token);
     if (at > 0) {
       const after = rest.slice(at + marker.token.length).replace(/^_/, "");
-      return { target, stem: rest.slice(0, at), marker, condition: after || undefined };
+      return { target, stem: rest.slice(0, at), marker, condition: join(pre, after) };
     }
   }
-  return { target, stem: rest };
+  return { target, stem: rest, condition: pre };
 }
 
 export function interpretStat(id: string, rawValue: number, opts: InterpretOptions = {}): InterpretedStat {

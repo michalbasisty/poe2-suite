@@ -181,8 +181,12 @@ describe("minion gems with supports", () => {
     const b = brutal.minions[0]!.skills[0]!.hit;
     expect(b.types[0]!.more).toBeCloseTo(1.25);
     expect(b.averageHit).toBeCloseTo(a.averageHit * 1.25);
-    // Stats we don't model yet are listed, not hidden.
-    expect(plain.notCalculated.map((n) => n.stat)).toContain("power_charged_zombie_hit_damage_+%_final");
+    // Empowered zombies: the gem's own "[Empowered] Zombies deal X% more damage with Hits".
+    const empowered = calcMinionGem(withTypes, col, new ModStore(), { skillId: "RaiseZombiePlayer", level: 20, minionLevel: 40, conditions: ["Empowered"] });
+    expect(plain.notCalculated.map((n) => n.stat)).not.toContain("power_charged_zombie_hit_damage_+%_final");
+    const more = interpretStat("power_charged_zombie_hit_damage_+%_final", 195, { translations: withTypes.translations }).mods[0]!;
+    expect(more).toMatchObject({ name: "Damage", type: "MORE", target: "minion", condition: "Empowered", keywords: ["Hit"] });
+    expect(empowered.minions[0]!.skills[0]!.hit.averageHit).toBeGreaterThan(a.averageHit * 2);
   });
 
   it("takes the minion level from the game's table for the gem level", () => {
