@@ -20,6 +20,12 @@ const tables: DatTables = {
     { _index: 1, Id: "Metadata/Monsters/Boss", Name: "Some Boss", MonsterType: 1, DamageMultiplier: 300, LifeMultiplier: 2000, AttackSpeed: 900, AttackCrit: 5, GrantedEffects: [1] },
   ],
   DisplayMinionMonsterType: [{ _index: 0, Id: 1, MonsterVarietiesKey: 0 }],
+  GrantedEffectsPerLevel: [
+    { _index: 0, GrantedEffect: 0, Level: 1, ActorLevel: 1 },
+    { _index: 1, GrantedEffect: 0, Level: 3, ActorLevel: 9 },
+    { _index: 2, GrantedEffect: 1, Level: 1, ActorLevel: 0, Cooldown: 3000 },
+    { _index: 3, GrantedEffect: 1, Level: 2, ActorLevel: 0, Cooldown: 3000 },
+  ],
 };
 
 const seed = [
@@ -42,6 +48,11 @@ describe("extraction from game tables", () => {
     });
     expect(varieties[1]!.resists).toEqual({ fire: 40, cold: 0, lightning: 0, chaos: 20 });
     expect(minionsFromTables(tables, { onlyMinions: true }).varieties).toHaveLength(1);
+    // Gem level -> minion level; gaps stay 0, skills without an actor level are left out.
+    expect(minionsFromTables(tables).actorLevels).toEqual({ MinionMeleeStep: [1, 0, 9] });
+    expect(minionsFromTables(tables, { actorLevelSkills: () => false }).actorLevels).toEqual({});
+    // Cooldowns in seconds; one number when every level is the same.
+    expect(minionsFromTables(tables).cooldowns).toEqual({ BossSlam: 3 });
   });
 
   it("checks extracted values against hand-checked ones", () => {

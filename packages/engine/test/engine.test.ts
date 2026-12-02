@@ -4,7 +4,12 @@ import { describe, expect, it } from "vitest";
 import { GameData, type MonsterVariety } from "@poe2/gamedata";
 import {
   addTree,
+  attackHit,
+  calcAilments,
   calcMinionGem,
+  interpretStats,
+  skillStatMods,
+  weaponFromItem,
   calcHit,
   calcMinion,
   checkTree,
@@ -26,6 +31,19 @@ const tr = { translations: gd.translations };
 const mod = (p: Partial<Modifier> & Pick<Modifier, "name" | "type" | "value">): Modifier => ({ keywords: [], target: "self", stat: "test", source: "test", ...p });
 
 describe("stat interpreter", () => {
+  it("reads ids with a mid-name % and per-type gem levels", () => {
+    expect(interpretStat("base_deflection_rating_%_of_evasion_rating", 8).mods[0]).toMatchObject({ name: "DeflectionFromEvasion", type: "BASE", value: 8 });
+    expect(interpretStat("base_deflection_rating_%_of_evasion_rating", 8).status).toBe("ok");
+    expect(interpretStat("cold_spell_skill_gem_level_+", 1).mods[0]).toMatchObject({ name: "GemLevel", keywords: ["Cold", "Spell"] });
+    expect(interpretStat("i_am_boss_of_tier", 1).status).toBe("ignored");
+  });
+
+  it("gives 'allies in presence' stats to minions, needing presence", () => {
+    expect(interpretStat("allies_in_presence_attack_speed_+%", 10).mods[0]).toMatchObject({ name: "Speed", type: "INC", target: "minion", condition: "InPresence" });
+    expect(interpretStat("allies_in_presence_attack_minimum_added_fire_damage", 5).mods[0]).toMatchObject({ name: "FireMin", target: "minion", condition: "InPresence" });
+    expect(interpretStat("non_skill_base_physical_damage_%_to_convert_to_fire", 25).mods[0]).toMatchObject({ name: "ConvertPhysicalToFire", value: 25 });
+  });
+
   it("splits target, stem, marker and condition", () => {
     expect(splitStatId("minion_damage_+%_if_enemy_hit_recently")).toMatchObject({ target: "minion", stem: "damage", condition: "if_enemy_hit_recently" });
     expect(splitStatId("active_skill_attack_speed_+%_final")).toMatchObject({ target: "self", stem: "active_skill_attack_speed" });
@@ -176,13 +194,139 @@ describe("minion gems with supports", () => {
     const b = brutal.minions[0]!.skills[0]!.hit;
     expect(b.types[0]!.more).toBeCloseTo(1.25);
     expect(b.averageHit).toBeCloseTo(a.averageHit * 1.25);
-    // Stats we don't model yet are listed, not hidden.
-    expect(plain.notCalculated.map((n) => n.stat)).toContain("power_charged_zombie_hit_damage_+%_final");
+    // Empowered zombies: the gem's own "[Empowered] Zombies deal X% more damage with Hits".
+    const empowered = calcMinionGem(withTypes, col, new ModStore(), { skillId: "RaiseZombiePlayer", level: 20, minionLevel: 40, conditions: ["Empowered"] });
+    expect(plain.notCalculated.map((n) => n.stat)).not.toContain("power_charged_zombie_hit_damage_+%_final");
+    const more = interpretStat("power_charged_zombie_hit_damage_+%_final", 195, { translations: withTypes.translations }).mods[0]!;
+    expect(more).toMatchObject({ name: "Damage", type: "MORE", target: "minion", condition: "Empowered", keywords: ["Hit"] });
+    expect(empowered.minions[0]!.skills[0]!.hit.averageHit).toBeGreaterThan(a.averageHit * 2);
+  });
+
+  it("takes the minion level from the game's table for the gem level", () => {
+    const leveled = GameData.fromDir(join(import.meta.dirname, "../../gamedata/test/fixtures/repoe-mini"), {
+      monsterVarieties: JSON.parse(readFileSync(join(import.meta.dirname, "../../gamedata/seed/monster-varieties.json"), "utf8")) as MonsterVariety[],
+      displayMinionTypes: { 1: "RaisedZombie" },
+      actorLevels: { RaiseZombiePlayer: [1, 3, 6.5] },
+    });
+    const col = new StatCollector(leveled);
+    const at = (input: Partial<Parameters<typeof calcMinionGem>[3]>) =>
+      calcMinionGem(leveled, col, new ModStore(), { skillId: "RaiseZombiePlayer", level: 3, ...input });
+    expect(at({})).toMatchObject({ minionLevel: 6, minionLevelSource: "game" });
+    expect(at({ level: 30 })).toMatchObject({ minionLevel: 6, minionLevelSource: "game" });
+    expect(at({ minionLevel: 50 })).toMatchObject({ minionLevel: 50, minionLevelSource: "input" });
+    // Without extracted data the level is a guess, and the result says so.
+    const plain = calcMinionGem(withTypes, col, new ModStore(), { skillId: "RaiseZombiePlayer", level: 3, playerLevel: 70 });
+    expect(plain).toMatchObject({ minionLevel: 70, minionLevelSource: "assumed" });
+    expect(at({}).minions[0]!.defence.life).toBeLessThan(at({ minionLevel: 50 }).minions[0]!.defence.life);
+  });
+
+  it("command skills: Command stats, cooldown cap, unscaled spell damage kept out of best", () => {
+    const brute = { ...withTypes.monsterVarieties.get("RaisedZombie")!, id: "Brute", name: "Brute", attackTime: 1, skills: ["BoneshatterBruteMinion", "ShatteringRoarSkeletalBruteMinion"] };
+    const gdc = GameData.fromDir(join(import.meta.dirname, "../../gamedata/test/fixtures/repoe-mini"), {
+      monsterVarieties: [brute],
+      cooldowns: { BoneshatterBruteMinion: 4 },
+    });
+    const player = new ModStore().add(...interpretStat("minion_cooldown_speed_+%", 100).mods, ...interpretStat("minion_commanded_skill_damage_+%", 50).mods);
+    const r = calcMinion(gdc, { variety: brute, level: 20, player, count: 1 });
+    const [slam, roar] = r.skills;
+    expect(slam!.cooldown).toBeCloseTo(2);
+    expect(slam!.dps).toBeCloseTo(slam!.hit.averageHit / 2);
+    expect(roar!.command).toBe(true);
+    expect(roar!.hit.averageHit).toBeCloseTo(slam!.hit.averageHit * 1.5);
+    expect(roar!.notChecked).toBeTruthy();
+    expect(r.best?.skill).toBe(slam!.skill);
   });
 
   it("deal-no-damage flags remove those damage types", () => {
     const s = new ModStore().add(mod({ name: "DealNoElemental", type: "FLAG", value: 1 }));
     const r = calcHit(s, { name: "t", keywords: [], base: { Fire: { min: 10, max: 10 }, Physical: { min: 5, max: 5 } }, baseRate: 1, baseCrit: 0 });
     expect(r.types.map((t) => t.type)).toEqual(["Physical"]);
+  });
+});
+
+describe("attacks, weapons, conversion, penetration", () => {
+  const MACE = "Metadata/Items/Weapons/TwoHandWeapons/TwoHandMaces/FourTwoHandMace1";
+  const BOW = "Metadata/Items/Weapons/TwoHandWeapons/Bows/FourBow1";
+
+  it("applies local weapon mods and quality to the weapon only", () => {
+    const w = weaponFromItem(gd, {
+      baseId: MACE,
+      rarity: "Rare",
+      quality: 20,
+      mods: [
+        { id: "LocalIncreasedPhysicalDamagePercent1", values: [40] },
+        { id: "LocalAddedPhysicalDamage1", values: [2, 5] },
+        { id: "LocalIncreasedAttackSpeed1", values: [5] },
+        { id: "Strength1", values: [8] },
+      ],
+    });
+    // (13 + 2) x 1.6 = 24, (18 + 5) x 1.6 = 36.8 -> 37
+    expect(w.damage.Physical).toEqual({ min: 24, max: 37 });
+    expect(w.attackTime).toBeCloseTo(0.909 / 1.05);
+    expect(w.critChance).toBe(5);
+    expect(w.globalMods.map((m) => m.name)).toEqual(["Str"]);
+  });
+
+  it("Boneshatter 20 uses the gem's 312% attack damage", () => {
+    const w = weaponFromItem(gd, { baseId: MACE, rarity: "Normal", mods: [] });
+    const hit = attackHit(gd, "BoneshatterPlayer", 20, w);
+    expect(hit.base.Physical).toEqual({ min: 13 * 3.12, max: 18 * 3.12 });
+    expect(hit.keywords).toContain("Melee");
+    expect(hit.keywords).toContain("TwoHandMace");
+    const r = calcHit(new ModStore(), hit);
+    expect(r.averageHit).toBeCloseTo(15.5 * 3.12);
+    expect(r.speed.rate).toBeCloseTo(1 / 0.909);
+    // Weapon-scoped stats reach it through the weapon family keywords.
+    expect(hit.keywords).toEqual(expect.arrayContaining(["Mace", "TwoHanded"]));
+    const maceMod = interpretStat("mace_damage_+%", 50).mods[0]!;
+    expect(maceMod).toMatchObject({ name: "Damage", keywords: ["Mace"] });
+    expect(calcHit(new ModStore().add(maceMod), hit).averageHit).toBeCloseTo(15.5 * 3.12 * 1.5);
+    expect(calcHit(new ModStore().add(interpretStat("bow_damage_+%", 50).mods[0]!), hit).averageHit).toBeCloseTo(15.5 * 3.12);
+  });
+
+  it("Lightning Arrow converts 80% of physical to lightning, then lightning mods apply", () => {
+    const w = weaponFromItem(gd, { baseId: BOW, rarity: "Normal", mods: [] });
+    const col = new StatCollector(gd);
+    const store = new ModStore().add(...skillStatMods(gd, col, "LightningArrowPlayer", 20, "gem:Lightning Arrow"));
+    store.add(mod({ name: "LightningDamage", type: "INC", value: 100 }), mod({ name: "PhysicalDamage", type: "INC", value: 1000 }));
+    const r = calcHit(store, attackHit(gd, "LightningArrowPlayer", 20, w));
+    const phys = r.types.find((t) => t.type === "Physical")!;
+    const light = r.types.find((t) => t.type === "Lightning")!;
+    const baseAvg = ((6 + 9) / 2) * 2.5;
+    expect(phys.average).toBeCloseTo(baseAvg * 0.2 * 11);
+    expect(light.average).toBeCloseTo(baseAvg * 0.8 * 2);
+    expect(r.conversion).toEqual([{ from: "Physical", to: "Lightning", kind: "convert", percent: 80 }]);
+  });
+
+  it("gain as extra and penetration", () => {
+    const store = new ModStore();
+    for (const i of interpretStats({ "non_skill_base_physical_damage_%_to_gain_as_fire": 20, "base_reduce_enemy_fire_resistance_%": 10 }, tr)) store.add(...i.mods);
+    const r = calcHit(store, { name: "t", keywords: ["Attack"], base: { Physical: { min: 100, max: 100 } }, baseRate: 1, baseCrit: 0 }, { enemy: { resists: { Fire: 30 }, evasion: 0 } });
+    const fire = r.types.find((t) => t.type === "Fire")!;
+    expect(fire).toMatchObject({ penetration: 10, resist: 20, convertedMin: 20 });
+    expect(fire.average).toBeCloseTo(20 * 0.8);
+    expect(r.types.find((t) => t.type === "Physical")!.average).toBe(100);
+  });
+});
+
+describe("ailments", () => {
+  const hit = calcHit(new ModStore(), { name: "t", keywords: ["Attack"], base: { Physical: { min: 100, max: 100 }, Fire: { min: 50, max: 50 } }, baseRate: 2, baseCrit: 0 });
+  it("bleed and ignite from their source damage, poison stacks with attack rate", () => {
+    const store = new ModStore().add(
+      mod({ name: "BleedChance", type: "BASE", value: 50 }),
+      mod({ name: "PoisonChance", type: "BASE", value: 100 }),
+      mod({ name: "IgniteChance", type: "BASE", value: 25 }),
+      mod({ name: "PoisonDamage", type: "INC", value: 50 }),
+    );
+    const r = Object.fromEntries(calcAilments(store, hit, ["Attack"]).map((a) => [a.ailment, a]));
+    expect(r.bleed!.perSecond).toBeCloseTo(15);
+    expect(r.bleed!.instances).toBe(1);
+    expect(r.ignite!.perSecond).toBeCloseTo(10);
+    expect(r.poison!.perSecond).toBeCloseTo(100 * 0.2 * 1.5);
+    expect(r.poison!.instances).toBeCloseTo(2 * 1 * 2);
+    expect(r.poison!.dps).toBeCloseTo(120);
+  });
+  it("no chance, no ailment", () => {
+    expect(calcAilments(new ModStore(), hit, [])).toEqual([]);
   });
 });

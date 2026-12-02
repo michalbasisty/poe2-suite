@@ -138,11 +138,10 @@ export class Translations {
     const t = this.byId.get(id);
     if (!t) return undefined;
     const idx = t.ids.indexOf(id);
+    // Pick the wording the game uses for a typical positive value (10), not edge cases like 1.
+    const probe = t.ids.map((_, i) => (i === idx ? 10 : 0));
     const positive =
-      t.variants.find((v) => {
-        const c = v.condition[idx];
-        return !c || c.min === undefined || c.min > 0;
-      }) ?? t.variants[0];
+      t.variants.find((v) => probe.every((val, i) => matches(v.condition[i], val))) ?? t.variants[0];
     const text = positive?.text.toLowerCase() ?? "";
     if (!text) return "other";
     if (/\b(increased|reduced)\b/.test(text)) return "increased";

@@ -31,6 +31,29 @@ Integration: Dec 9-10 (A + B + C + D on one branch), launch run Dec 11.
 | Coverage | "Not calculated" list will not be empty on day one | Target 80% of stat uses on tree and items by Dec 11 |
 | UI scope | Tree viewer is the largest UI piece | Start on Dec 2 with game tree coordinates; plain rendering first |
 
+## Contract changes
+
+- **Dec 2 (stream B):** additive only. `DefenceResult` gained optional `uncappedResists`, `spiritReserved`,
+  `accuracy`, `mitigation` (evade / deflect / block chances, armour vs hit sizes, armour vs elements,
+  mana before life), `recovery` and `breakdown` (StatLine per stat). Minion entries in `SkillResult`
+  gained optional `energyShield`, `armour`, `evasion`, `maxResists`. `Modifier` gained optional
+  `per: { stat, div }` ("+1% per 50 Strength"), `ModContext` optional `values`, and
+  `ModStore.resolved(values)` turns per-modifiers into plain ones before the hit pipeline.
+  `SkillLevel` gained `reservations` (spirit). `stats.ts` gained `EXACT_STATS` and generic
+  `_per_N_<attribute|level|charge>` parsing.
+- **Dec 2 (stream D):** additive only. `StatLine` gained optional `label`, `formula`, and `kind` / `text`
+  on parts. Minion entries are now the named type `MinionDetail` (stream B's fields kept) with optional
+  `block`, `movementSpeed`, `accuracy`, `modifiers` (player mods that reached the minion, used or not)
+  and `dataSource`; their skills are `MinionSkillDetail` with optional `hitChance`, `damage` per type,
+  `ailments` and `kind`. `SkillResult` gained `minionLimit`. `BuildResult` gained `breakdowns` (StatLines
+  for skill and minion numbers keyed by path, e.g. `skills.0.minions.1.skills.0.dps`) and `unverified`
+  (paths of numbers resting on formulas not checked in game). The planner reads
+  `DefenceResult.breakdown` for defences and calls `POST /api/planner/calc` on the local server.
+- **Config counters used by `calcBuild`:** `weaponSet` (1/2), `questSpirit` (default 100),
+  `resistPenalty` (negative, default 0), plus any charge counts (`EnduranceCharge`, ...).
+- **Tree choices:** `tree.choices[node]` is the option node hash for ascendancy choice nodes, and
+  `ATTRIBUTE_CHOICE` (1 Str, 2 Dex, 3 Int) for "+5 to any Attribute" nodes.
+
 ## Stream C notes (import)
 
 - `packages/import` writes builds with these conventions, which the engine and UI should read the same way:
