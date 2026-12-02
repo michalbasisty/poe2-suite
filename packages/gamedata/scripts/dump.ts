@@ -11,10 +11,10 @@
 // This is the only step that runs third-party code; `build` turns the dump into our data.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { decompressedBundleSize, decompressSliceInBundle, FileLoader, getDirContent, readIndexBundle, toCdnUrl } from "pathofexile-dat/bundles.js";
+import { decompressedBundleSize, decompressSliceInBundle, FileLoader, readIndexBundle, toCdnUrl } from "pathofexile-dat/bundles.js";
 import { getHeaderLength, readColumn, readDatFile, type Header } from "pathofexile-dat/dat.js";
 import { SCHEMA_URL, SCHEMA_VERSION } from "pathofexile-dat-schema";
-import { DUMP_FILE_DIRS, DUMP_TABLES } from "../src/dump-spec.ts";
+import { allPaths, DUMP_TABLES, isDumpedFile } from "../src/dump-spec.ts";
 
 const args = process.argv.slice(2);
 const flag = (n: string) => (args.includes(n) ? args[args.indexOf(n) + 1] : undefined);
@@ -131,22 +131,8 @@ for (const name of DUMP_TABLES) {
 
 // Raw files: every stat description file, and the passive skill graphs the tree tables name.
 const filePaths = new Set<string>();
-const walk = (dir: string) => {
-  const { files, dirs } = getDirContent(dir, pathReps, index.dirsInfo);
-  files.forEach((f) => filePaths.add(f));
-  dirs.forEach(walk);
-};
-for (const dir of DUMP_FILE_DIRS) {
-  // The index hashes folder paths; PoE 2 stores them in lower case.
-  let done = false;
-  for (const candidate of [dir, dir.toLowerCase()]) {
-    try {
-      walk(candidate);
-      done = true;
-      break;
-    } catch {}
-  }
-  if (!done) console.warn(`  ${dir}: folder not in the index`);
+for (const p of allPaths(pathReps, index.dirsInfo)) {
+  if (isDumpedFile(p)) filePaths.add(p);
 }
 try {
   const trees = (await import(join(out, "tables/PassiveSkillTrees.json"), { with: { type: "json" } })).default as any[];
