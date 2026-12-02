@@ -38,6 +38,12 @@ describe("stat interpreter", () => {
     expect(interpretStat("i_am_boss_of_tier", 1).status).toBe("ignored");
   });
 
+  it("gives 'allies in presence' stats to minions, needing presence", () => {
+    expect(interpretStat("allies_in_presence_attack_speed_+%", 10).mods[0]).toMatchObject({ name: "Speed", type: "INC", target: "minion", condition: "InPresence" });
+    expect(interpretStat("allies_in_presence_attack_minimum_added_fire_damage", 5).mods[0]).toMatchObject({ name: "FireMin", target: "minion", condition: "InPresence" });
+    expect(interpretStat("non_skill_base_physical_damage_%_to_convert_to_fire", 25).mods[0]).toMatchObject({ name: "ConvertPhysicalToFire", value: 25 });
+  });
+
   it("splits target, stem, marker and condition", () => {
     expect(splitStatId("minion_damage_+%_if_enemy_hit_recently")).toMatchObject({ target: "minion", stem: "damage", condition: "if_enemy_hit_recently" });
     expect(splitStatId("active_skill_attack_speed_+%_final")).toMatchObject({ target: "self", stem: "active_skill_attack_speed" });
