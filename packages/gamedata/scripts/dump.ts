@@ -132,7 +132,8 @@ for (const name of DUMP_TABLES) {
 // Raw files: every stat description file, and the passive skill graphs the tree tables name.
 const filePaths = new Set<string>();
 const indexPaths = allPaths(pathReps, index.dirsInfo);
-writeFileSync(join(out, "paths.txt"), indexPaths.join("\n"));
+// The full list is millions of paths; keep the game data folders for reference.
+writeFileSync(join(out, "paths.txt"), indexPaths.filter((p) => /^data\//i.test(p)).join("\n"));
 for (const p of indexPaths) if (isDumpedFile(p)) filePaths.add(p);
 try {
   const trees = (await import(join(out, "tables/PassiveSkillTrees.json"), { with: { type: "json" } })).default as any[];

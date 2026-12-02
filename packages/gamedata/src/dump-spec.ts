@@ -58,11 +58,16 @@ export const DUMP_TABLES = [
   "MonsterTypes",
   "MonsterResistances",
   "DisplayMinionMonsterType",
+  "SummonedSpecificMonsters",
+  "MinionStats",
+  "MinionGemLevelScaling",
+  "PlayerMinionIntrinsicStats",
+  "MinionCommands",
 ] as const;
 
 /** Raw files dumped by folder and extension: stat descriptions (UTF-16 text), item templates. */
 export const DUMP_FILES = [
-  { dir: "Metadata/StatDescriptions", ext: ".csd" },
+  { dir: "Data/StatDescriptions", ext: ".csd" },
   { dir: "Metadata/Items", ext: ".it" },
 ] as const;
 
