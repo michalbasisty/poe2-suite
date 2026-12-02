@@ -10,6 +10,8 @@ export type BuildAction =
   | { type: "deallocate"; nodes: number[] }
   | { type: "choice"; node: number; value?: number }
   | { type: "resetTree"; keep?: number[] }
+  | { type: "weaponSet"; set: 1 | 2 }
+  | { type: "weaponSetNode"; set: 1 | 2; nodes: number[]; on: boolean }
   | { type: "item"; slot: ItemSlot; item?: BuildItem }
   | { type: "addGroup"; group: BuildSkillGroup }
   | { type: "group"; index: number; group: BuildSkillGroup }
@@ -53,6 +55,20 @@ export function reduce(b: Build, a: BuildAction): Build {
     }
     case "resetTree":
       return { ...b, tree: { nodes: a.keep ?? [] } };
+    case "weaponSet":
+      return { ...b, config: { ...b.config, counters: { ...b.config.counters, weaponSet: a.set } } };
+    case "weaponSetNode": {
+      const key = a.set === 1 ? "weaponSet1" : "weaponSet2";
+      const cur = new Set(b.tree[key] ?? []);
+      for (const id of a.nodes) {
+        if (a.on) cur.add(id);
+        else cur.delete(id);
+      }
+      const list = [...cur].sort((x, y) => x - y);
+      const tree = { ...b.tree, [key]: list };
+      if (!list.length) delete tree[key];
+      return { ...b, tree };
+    }
     case "item": {
       const items = { ...b.items };
       if (a.item) items[a.slot] = a.item;

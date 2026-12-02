@@ -11,6 +11,7 @@
 // This is the only step that runs third-party code; `build` turns the dump into our data.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { decompressedBundleSize, decompressSliceInBundle, FileLoader, readIndexBundle, toCdnUrl } from "pathofexile-dat/bundles.js";
 import { getHeaderLength, readColumn, readDatFile, type Header } from "pathofexile-dat/dat.js";
 import { SCHEMA_URL, SCHEMA_VERSION } from "pathofexile-dat-schema";
@@ -136,7 +137,7 @@ const indexPaths = allPaths(pathReps, index.dirsInfo);
 writeFileSync(join(out, "paths.txt"), indexPaths.filter((p) => /^data\//i.test(p)).join("\n"));
 for (const p of indexPaths) if (isDumpedFile(p)) filePaths.add(p);
 try {
-  const trees = (await import(join(out, "tables/PassiveSkillTrees.json"), { with: { type: "json" } })).default as any[];
+  const trees = (await import(pathToFileURL(join(out, "tables/PassiveSkillTrees.json")).href, { with: { type: "json" } })).default as any[];
   for (const t of trees) if (t.PassiveSkillGraph) filePaths.add(`${t.PassiveSkillGraph}.psg`);
 } catch (e) {
   console.warn(`  passive skill graphs: ${e}`);

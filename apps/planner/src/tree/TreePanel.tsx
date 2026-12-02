@@ -11,7 +11,9 @@ export function TreePanel() {
   const main = cls.str >= cls.dex && cls.str >= cls.int ? ATTRIBUTE_CHOICE.str : cls.dex >= cls.int ? ATTRIBUTE_CHOICE.dex : ATTRIBUTE_CHOICE.int;
   const [pick, setPick] = useState<number>(main);
   const allocated = useMemo(() => new Set(build.tree.nodes), [build.tree.nodes]);
-  const points = countPoints(idx, build.tree.nodes);
+  const points = countPoints(idx, build.tree.nodes, build.tree.weaponSet1, build.tree.weaponSet2);
+  const [assignSet, setAssignSet] = useState<0 | 1 | 2>(0);
+  const activeSet = build.config.counters?.weaponSet === 2 ? 2 : 1;
   const available = availablePoints(build.level);
   const lost = useMemo(() => orphans(idx, cls, allocated), [idx, cls, allocated]);
   const missing = build.tree.nodes.filter((id) => !idx.has(id));
@@ -37,6 +39,21 @@ export function TreePanel() {
         <span className={points.ascendancy > MAX_ASCENDANCY_POINTS ? "bad" : ""}>
           Ascendancy {points.ascendancy} / {MAX_ASCENDANCY_POINTS}
         </span>
+        <label className="inline">
+          Clicks
+          <select value={assignSet} onChange={(e) => setAssignSet(Number(e.target.value) as 0 | 1 | 2)}>
+            <option value={0}>Tree</option>
+            <option value={1}>Set 1 ({points.weaponSet1})</option>
+            <option value={2}>Set 2 ({points.weaponSet2})</option>
+          </select>
+        </label>
+        <label className="inline">
+          Active set
+          <select value={activeSet} onChange={(e) => dispatch({ type: "weaponSet", set: Number(e.target.value) === 2 ? 2 : 1 })}>
+            <option value={1}>1</option>
+            <option value={2}>2</option>
+          </select>
+        </label>
         <label className="inline">
           New attribute nodes
           <select value={pick} onChange={(e) => setPick(Number(e.target.value))}>
@@ -75,7 +92,7 @@ export function TreePanel() {
         </div>
       )}
       <div className="tree-area">
-        <TreeView areaKey="main" search={search} height="100%" attributePick={pick} />
+        <TreeView areaKey="main" search={search} height="100%" attributePick={pick} assignSet={assignSet} />
         {build.ascendancy && showAsc && (
           <div className="asc-overlay">
             <div className="asc-title">{cls.ascendancies.find((a) => a.id === build.ascendancy)?.name}</div>
@@ -83,7 +100,7 @@ export function TreePanel() {
           </div>
         )}
       </div>
-      <div className="meta tree-help">Click a node to take it with the shortest path, click a taken node to remove it and what hangs off it. Right-click a taken attribute node to pick Str/Dex/Int, or a pick-one notable to change its option. Scroll to zoom, drag to move.</div>
+      <div className="meta tree-help">Click a node to take it with the shortest path, click a taken node to remove it and what hangs off it. Right-click a taken attribute node to pick Str/Dex/Int, or a pick-one notable to change its option. Scroll to zoom, drag to move. With Clicks set to Set 1 or Set 2, clicking a taken node toggles it into that weapon set (blue / red ring); the Active set decides which one the calculations use.</div>
       {big.length > 0 && (
         <div className="chips">
           {big.map((n) => (

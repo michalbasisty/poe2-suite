@@ -18,7 +18,7 @@ interface View {
   y: number;
 }
 
-export function TreeView({ areaKey, search, height, attributePick }: { areaKey: string; search: string; height: number | string; attributePick?: number }) {
+export function TreeView({ areaKey, search, height, attributePick, assignSet = 0 }: { areaKey: string; search: string; height: number | string; attributePick?: number; assignSet?: 0 | 1 | 2 }) {
   const { data, idx, build, cls, dispatch } = usePlanner();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -26,6 +26,8 @@ export function TreeView({ areaKey, search, height, attributePick }: { areaKey: 
   const [view, setView] = useState<View | null>(null);
   const [hover, setHover] = useState<{ node: TreeNode; sx: number; sy: number } | null>(null);
   const drag = useRef<{ x: number; y: number; vx: number; vy: number; moved: boolean } | null>(null);
+  const set1 = useMemo(() => new Set(build.tree.weaponSet1 ?? []), [build.tree.weaponSet1]);
+  const set2 = useMemo(() => new Set(build.tree.weaponSet2 ?? []), [build.tree.weaponSet2]);
 
   const nodes = useMemo(() => data.tree.nodes.filter((n) => area(n) === areaKey && !n.choiceOption), [data, areaKey]);
   const bounds = useMemo(() => {
@@ -152,6 +154,14 @@ export function TreeView({ areaKey, search, height, attributePick }: { areaKey: 
         g.arc(x, y, r + 4, 0, Math.PI * 2);
         g.stroke();
       }
+      // Weapon sets: a blue ring for set 1, a red ring for set 2.
+      if (on && (set1.has(n.id) || set2.has(n.id))) {
+        g.strokeStyle = set1.has(n.id) ? "#5f9ee0" : "#d0645a";
+        g.lineWidth = 2;
+        g.beginPath();
+        g.arc(x, y, r + 6.5, 0, Math.PI * 2);
+        g.stroke();
+      }
       // Attribute picks: a letter on taken attribute nodes once zoomed in.
       if (on && n.attribute && r > 6) {
         const pick = build.tree.choices?.[n.id];
@@ -169,7 +179,7 @@ export function TreeView({ areaKey, search, height, attributePick }: { areaKey: 
         g.fillText(n.kind === "classStart" && n.id === cls.start ? cls.name : n.name, x, y + r + 3);
       }
     }
-  }, [nodes, size, v, allocated, preview, matches, idx, areaKey, cls, build.tree.choices]);
+  }, [nodes, size, v, allocated, preview, matches, idx, areaKey, cls, build.tree.choices, set1, set2]);
 
   const nodeAt = (sx: number, sy: number): TreeNode | undefined => {
     let best: TreeNode | undefined;
@@ -227,12 +237,19 @@ export function TreeView({ areaKey, search, height, attributePick }: { areaKey: 
     const p = local(e);
     const n = nodeAt(p.x, p.y);
     if (!n || n.kind === "classStart" || n.kind === "ascendancyStart") return;
+    // Weapon-set mode: only allocated nodes can belong to a set; clicking toggles membership.
+    if (assignSet && allocated.has(n.id)) {
+      const inSet = (assignSet === 1 ? set1 : set2).has(n.id);
+      dispatch({ type: "weaponSetNode", set: assignSet, nodes: [n.id], on: !inSet });
+      return;
+    }
     if (allocated.has(n.id)) dispatch({ type: "deallocate", nodes: removalSet(idx, cls, allocated, n.id) });
     else {
       const path = pathTo(idx, cls, allocated, n.id);
       // New "+5 to any Attribute" nodes get the toolbar's pick; right-click changes one.
       const choices = attributePick ? Object.fromEntries(path.filter((id) => idx.get(id)?.attribute).map((id) => [id, attributePick])) : undefined;
       if (path.length) dispatch({ type: "allocate", nodes: path, choices });
+      if (assignSet && path.length) dispatch({ type: "weaponSetNode", set: assignSet, nodes: path, on: true });
     }
   };
   const onContext = (e: React.MouseEvent) => {

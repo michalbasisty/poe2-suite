@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { GameData, type MonsterVariety } from "@poe2/gamedata";
 import {
+  activeTreeNodes,
   armourReduction,
   ATTRIBUTE_CHOICE,
   calcBuild,
@@ -98,8 +99,18 @@ describe("items", () => {
     expect(calcBuild(gd, b, { quiet: true }).defence.resists.fire).toBe(15);
   });
 
-  it("weapon set 2 items and flasks are left out", () => {
+  it("counts only the active weapon set's nodes, and a node in both sets once", () => {
     const b = witch();
+    b.tree.nodes = [11, 22];
+    expect(activeTreeNodes(b)).toEqual([11, 22]);
+    b.tree.weaponSet1 = [22];
+    b.tree.weaponSet2 = [33];
+    expect(activeTreeNodes(b)).toEqual([11, 22]); // set 1 active: set 2's 33 is out, 22 is already there once
+    b.config.counters.weaponSet = 2;
+    expect(activeTreeNodes(b)).toEqual([11, 33]); // set 2 active: set 1's 22 is out
+  });
+
+  it("weapon set 2 items and flasks are left out", () => {    const b = witch();
     b.items["Weapon 2"] = { baseId: MANTLE, rarity: "Normal", mods: [] };
     b.items["Flask 1"] = { baseId: MANTLE, rarity: "Normal", mods: [] };
     const r = calcBuild(gd, b, { quiet: true });

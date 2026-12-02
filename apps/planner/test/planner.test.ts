@@ -84,6 +84,15 @@ describe("build state", () => {
     const s = { ...b, name: "Zoë's minions ☠" };
     expect(await fromShareCode(await toShareCode(s))).toEqual(s);
   });
+  it("assigns nodes to weapon sets and switches the active set", () => {
+    const s = { ...b, tree: { nodes: [100, 1] } };
+    const withSet = reduce(s, { type: "weaponSetNode", set: 1, nodes: [1], on: true });
+    expect(withSet.tree.weaponSet1).toEqual([1]);
+    const switched = reduce(withSet, { type: "weaponSet", set: 2 });
+    expect(switched.config.counters.weaponSet).toBe(2);
+    const cleared = reduce(withSet, { type: "weaponSetNode", set: 1, nodes: [1], on: false });
+    expect(cleared.tree.weaponSet1).toBeUndefined();
+  });
 });
 
 describe("mods", () => {

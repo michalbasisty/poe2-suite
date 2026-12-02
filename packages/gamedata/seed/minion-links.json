@@ -23,7 +23,19 @@
     "ManifestWeaponPlayer": ["Metadata/Monsters/AnimatedItem/AnimatedWeaponPlayerSummoned"],
     "SummonMercenaryCompanionPlayer": ["Metadata/Monsters/SummonedMercenaryCompanion"],
     "SupportingFirePlayer": ["Metadata/Monsters/Daemon/ArtilleryPlayer/SummonArtilleryDaemon"],
-    "RhoaMountPlayer": ["Metadata/Monsters/RhoaPlayerSummoned/RhoaPlayerSummoned"]
+    "RhoaMountPlayer": ["Metadata/Monsters/RhoaPlayerSummoned/RhoaPlayerSummoned"],
+    "SummonMistRavenPlayer": ["Metadata/Monsters/UniqueItemMonsters/MistRavenCompanion/MistRavenCompanion"],
+    "SummonSpiralingConspiracyPlayer": ["Metadata/Monsters/Daemon/TangmazuRavensDaemon/TangmazuRavensDaemon"],
+    "SummonFireDjinnPlayer": ["Metadata/Monsters/MarakethTimeDjinn/FireDjinn"],
+    "SummonSandDjinnPlayer": ["Metadata/Monsters/MarakethSamdDjinn/SandDjinn"],
+    "SummonWaterDjinnPlayer": ["Metadata/Monsters/MarakethWaterDjinn/WaterDjinn"],
+    "DemonMagusPlayer": ["Metadata/Monsters/MetaDemonCaster"],
+    "SpiritVesselPlayer": ["Metadata/Monsters/Companions/SpiritVessel"],
+    "SummonAzmerianWolfPlayer": ["Metadata/Monsters/UniqueItemMonsters/AzmerianPackleader/PackleaderWolfMinion"],
+    "AzmerianSwarmPlayer": ["Metadata/Monsters/UniqueItemMonsters/AzmerianSwarmMinion/AzmerianSwarmMinion"],
+    "BoneOfferingPlayer": ["Metadata/Monsters/OfferingSpike/BoneOfferingSpike"],
+    "PainOfferingPlayer": ["Metadata/Monsters/OfferingSpike/PainOfferingSpike"],
+    "WolfPackPlayer": ["Metadata/Monsters/Wolves/WolfCompanionPlayerSummoned"]
   },
   "anyMonster": ["SummonSpectrePlayer", "SummonBeastPlayer", "SoulCrystalPlayer"]
 }

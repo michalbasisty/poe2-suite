@@ -38,6 +38,18 @@ export interface CalcBuildOptions {
   quiet?: boolean;
 }
 
+/**
+ * Nodes that count for the active weapon set: tree.nodes holds every allocated node (weapon-set ones
+ * included, as the importers write it); the inactive set's nodes must not count and a node listed in
+ * both counts once.
+ */
+export function activeTreeNodes(build: Build): number[] {
+  const weaponSet = build.config.counters?.weaponSet === 2 ? 2 : 1;
+  const activeSet = weaponSet === 2 ? build.tree.weaponSet2 : build.tree.weaponSet1;
+  const inactiveSet = new Set(weaponSet === 2 ? (build.tree.weaponSet1 ?? []) : (build.tree.weaponSet2 ?? []));
+  return [...new Set([...build.tree.nodes, ...(activeSet ?? [])])].filter((id) => !inactiveSet.has(id));
+}
+
 export function calcBuild(gd: GameData, build: Build, opts: CalcBuildOptions = {}): BuildResult {
   const warnings: string[] = [];
   const collector = new StatCollector(gd);
@@ -53,7 +65,7 @@ export function calcBuild(gd: GameData, build: Build, opts: CalcBuildOptions = {
   if (cls) store.add(...characterMods(cls, build.level, questSpirit));
 
   // 2. Tree.
-  const treeNodes = [...build.tree.nodes, ...((weaponSet === 2 ? build.tree.weaponSet2 : build.tree.weaponSet1) ?? [])];
+  const treeNodes = activeTreeNodes(build);
   const start = classStartNode(gd, build.className);
   const check = start !== undefined ? checkTree(gd, { start, nodes: treeNodes }) : { orphans: [], missing: treeNodes.filter((n) => !gd.tree.nodes.has(n)) };
   if (start === undefined && treeNodes.length) warnings.push("No tree start node for this class: tree connections not checked.");
