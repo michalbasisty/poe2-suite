@@ -111,6 +111,9 @@ built → dump from `patch-poe2.poecdn.com/<ver>/Bundles2` → RePoE export → 
 reports (changes vs previous build, vs RePoE, coverage) in the run summary → cache build as the baseline.
 Last run on main: 2 Dec 16:48 UTC, green, game version 0.5.5.10.
 
+Local rehearsal on Windows (2 Dec): `dump` 46 s (871 files, passive graphs included after the
+`pathToFileURL` fix), `build` 5 s (602 files, 5152 passives) — the launch-day pipeline fits the 30-minute target.
+
 ## Status by part (2 Dec)
 
 | Part | State | PR |
@@ -160,13 +163,22 @@ Coverage on 0.5.5.10: stat uses understood 81.3% on the tree, 60.8% on item mods
 7. **Uniques without a match**: ~4% of poe2db lines don't map to mod ids and are kept as text. New 1.0 uniques show only
    their name until poe2db updates (usually within a day). Manual entry in the item editor is the fallback.
 8. **Minion links**: `DisplayMinionMonsterType` is empty in PoE 2, so skill → minion comes from `seed/minion-links.json`
-   + name matching. The build report lists guessed/unlinked skills; fix those in the seed file.
+   + name matching. On 2 Dec the seed gained 12 links read from the real dump (mist raven, the three djinns,
+   demon magus, spirit vessel, azmerian wolf/swarm, bone/pain offering spikes, wolf pack): linked skills
+   27 → 35, guessed 4 → 0. Still unlinked: SoulOfferingPlayer (no soul spike variety exists), SkyfallPlayer,
+   AncestralSpiritsPlayer, LightlessStalkerPlayer; the build report lists them.
 9. **Planner integration**: done on 2 Dec — `POST /api/planner/import` reads our build file, the canonical
    `p2s1_` share code (the planner no longer has its own base64 codec), PoB codes / XML / pobb.in links and
    GGG characters; the Import / export panel in the planner calls it and shows the import warnings.
-   Left: weapon-set points in the tree UI, rune sockets in the item editor, jewel radius.
-10. **Coverage**: target 80% of stat uses on tree and items by launch; work from `pnpm --filter @poe2/engine coverage`.
-    61.0% on item mods on 2 Dec (top unknown: `local_jewel_effect_base_radius`, `local_hand_wraps_*`, life/mana leech).
+   Weapon sets are in: "Clicks" tree / set 1 / set 2 assigns nodes (blue / red ring), "Active set" switches
+   the calculation, and `activeTreeNodes()` drops the inactive set and dedupes (imported builds list set
+   nodes in both `tree.nodes` and the set).
+   Left: rune sockets. `item.socketed` is imported and carried, but the engine warns instead of applying it:
+   runes need the game's `StatCategory` (1 weapon / 3 armour / 4 jewellery?) and `BondedStats` rules, which
+   are not verified — guessing them would put wrong numbers in the build. Also left: jewel radius display.
+10. **Coverage**: 80.1% of stat uses on item mods and 83.6% on the tree on 2 Dec (was 60.8% / 81.3%), both over
+    the 80% launch target. The interpreter now peels qualifiers, reads `_permyriad`, flags on/off stats, reads
+    curse-on-hit and thorns, and ignores item plumbing (display, veiled, jewel meta, league systems).
 11. **Minion planner milestone** (engine-plan Dec 5–9): 10 minion setups checked against in-game numbers.
 12. README's first paragraph still describes only the price checker and stash pricer; the planner sections below it are current.
 
