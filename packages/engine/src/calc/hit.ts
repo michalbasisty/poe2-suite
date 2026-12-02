@@ -1,4 +1,5 @@
 import { context, type ModStore } from "../mods.ts";
+import { applyConversion, type ConversionLine, type Ranges } from "./conversion.ts";
 
 /**
  * The core hit pipeline, shared by the player and every minion:
@@ -44,8 +45,13 @@ export interface TypeBreakdown {
   baseMax: number;
   addedMin: number;
   addedMax: number;
+  /** Net change from conversion / gain as extra (negative when converted away). */
+  convertedMin: number;
+  convertedMax: number;
   increased: number;
   more: number;
+  penetration: number;
+  /** Enemy resistance after penetration. */
   resist: number;
   min: number;
   max: number;
@@ -55,6 +61,7 @@ export interface TypeBreakdown {
 export interface HitResult {
   skill: string;
   types: TypeBreakdown[];
+  conversion: ConversionLine[];
   averageHit: number;
   crit: { chance: number; baseChance: number; increased: number; more: number; bonus: number; multiplier: number; effect: number };
   speed: { base: number; increased: number; more: number; rate: number };
@@ -89,20 +96,47 @@ export function calcHit(store: ModStore, skill: HitSkill, opts: { conditions?: I
   const types: TypeBreakdown[] = [];
   const dealsNo = (type: DamageType) =>
     (ELEMENTAL.has(type) && store.flag("DealNoElemental", ctx)) || store.flag(`DealNo${type}`, ctx);
+
+  // 1. Base + flat added, per type.
+  const pre = {} as Ranges;
+  const added = {} as Ranges;
   for (const type of DAMAGE_TYPES) {
-    if (dealsNo(type)) continue;
     const base = skill.base[type] ?? { min: 0, max: 0 };
-    const addedMin = store.sum("BASE", [`${type}Min`], ctx) * eff;
-    const addedMax = store.sum("BASE", [`${type}Max`], ctx) * eff;
-    if (base.min + base.max + addedMin + addedMax <= 0) continue;
+    added[type] = { min: store.sum("BASE", [`${type}Min`], ctx) * eff, max: store.sum("BASE", [`${type}Max`], ctx) * eff };
+    pre[type] = { min: base.min + added[type].min, max: base.max + added[type].max };
+  }
+  // 2. Conversion and gain as extra.
+  const { ranges, lines: conversion } = applyConversion(store, pre, ctx);
+
+  // 3. Modifiers of the final type, then enemy resistance minus penetration.
+  for (const type of DAMAGE_TYPES) {
+    const r = ranges[type];
+    if (dealsNo(type) || r.min + r.max <= 0) continue;
+    const base = skill.base[type] ?? { min: 0, max: 0 };
     const names = ["Damage", `${type}Damage`, ...(ELEMENTAL.has(type) ? ["ElementalDamage"] : [])];
     const increased = store.sum("INC", names, ctx);
     const more = store.more(names, ctx);
-    const resist = enemy.resists[type] ?? 0;
+    const penetration = store.sum("BASE", [`${type}Penetration`, ...(ELEMENTAL.has(type) ? ["ElementalPenetration"] : [])], ctx);
+    const resist = (enemy.resists[type] ?? 0) - penetration;
     const factor = Math.max(0, 1 + increased / 100) * more * (1 - resist / 100);
-    const min = (base.min + addedMin) * factor;
-    const max = (base.max + addedMax) * factor;
-    types.push({ type, baseMin: base.min, baseMax: base.max, addedMin, addedMax, increased, more, resist, min, max, average: (min + max) / 2 });
+    const min = r.min * factor;
+    const max = r.max * factor;
+    types.push({
+      type,
+      baseMin: base.min,
+      baseMax: base.max,
+      addedMin: added[type].min,
+      addedMax: added[type].max,
+      convertedMin: r.min - pre[type].min,
+      convertedMax: r.max - pre[type].max,
+      increased,
+      more,
+      penetration,
+      resist,
+      min,
+      max,
+      average: (min + max) / 2,
+    });
   }
   const averageHit = types.reduce((s, t) => s + t.average, 0);
 
@@ -127,6 +161,7 @@ export function calcHit(store: ModStore, skill: HitSkill, opts: { conditions?: I
   return {
     skill: skill.name,
     types,
+    conversion,
     averageHit,
     crit: { chance, baseChance, increased: critInc, more: critMore, bonus, multiplier, effect },
     speed: { base: skill.baseRate, increased: speedInc, more: speedMore, rate },

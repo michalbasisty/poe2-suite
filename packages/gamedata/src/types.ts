@@ -89,6 +89,8 @@ export interface SkillLevel {
   level: number;
   stats: Record<string, number>;
   costs: Record<string, number>;
+  /** Attack damage as % of the weapon's base ("Attack Damage: 140% of base"). 100 when absent. */
+  damageMultiplier: number;
   /** Text the game shows for the per-level stats, for display. */
   statText: Record<string, string>;
 }

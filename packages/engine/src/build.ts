@@ -47,7 +47,7 @@ export interface BuildSkillGroup {
   supports: BuildGem[];
   /** For minion skills: override how many are alive. */
   minionCount?: number;
-  /** For minion skills: minion level as shown in game, until derived from data. */
+  /** For minion skills: override the minion level (default: the game's level for the gem level). */
   minionLevel?: number;
   /** Skill granted by an item or node instead of a gem. */
   source?: "gem" | "item" | "tree";
