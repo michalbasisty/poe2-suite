@@ -38,6 +38,15 @@ export interface MinionSkillResult {
   dps: number;
   /** All of them. */
   totalDps: number;
+  /** Used through a Command skill ("is_commandable_skill"); gets "Command" stats. */
+  command?: boolean;
+  /** Seconds, after cooldown recovery. The skill can't be used more often than this. */
+  cooldown?: number;
+  /**
+   * Set when the skill has its own damage numbers we don't scale yet (minion spells and
+   * secondary hits). Its damage here is the minion's plain hit, so it is left out of `best`.
+   */
+  notChecked?: string;
 }
 
 export interface MinionResult {
@@ -80,7 +89,10 @@ export function calcMinion(gd: GameData, input: MinionInput): MinionResult {
 
   const skills: MinionSkillResult[] = variety.skills.map((skillId) => {
     const skill = gd.skills.get(skillId);
-    const keywords = skill?.types ?? ["Attack"];
+    const staticStats = skill?.statSets[0]?.levels.values().next().value?.stats ?? {};
+    const command = Boolean(staticStats.is_commandable_skill);
+    const keywords = [...(skill?.types ?? ["Attack"]), ...(command ? ["Command"] : [])];
+    const ownDamage = Object.keys(staticStats).some((id) => /(minimum|maximum)_base_\w+_damage$/.test(id));
     const hit = calcHit(
       store,
       {
@@ -92,9 +104,21 @@ export function calcMinion(gd: GameData, input: MinionInput): MinionResult {
       },
       { conditions: input.conditions, enemy: input.enemy },
     );
-    return { skill: hit.skill, hit, dps: hit.dps, totalDps: hit.dps * input.count };
+    // A cooldown caps the use rate: base cooldown / (1 + increased cooldown recovery).
+    const baseCooldown = gd.cooldown(skillId);
+    const cooldown = baseCooldown ? baseCooldown / (1 + store.sum("INC", ["CooldownRecovery"], context(keywords, input.conditions)) / 100) : undefined;
+    const dps = cooldown ? Math.min(hit.dps, hit.averageHit / cooldown) : hit.dps;
+    return {
+      skill: hit.skill,
+      hit,
+      dps,
+      totalDps: dps * input.count,
+      command: command || undefined,
+      cooldown,
+      notChecked: ownDamage ? "uses its own damage numbers, which aren't scaled to minion level yet" : undefined,
+    };
   });
 
-  const best = skills.reduce<MinionSkillResult | undefined>((b, s) => (!b || s.totalDps > b.totalDps ? s : b), undefined);
+  const best = skills.filter((s) => !s.notChecked).reduce<MinionSkillResult | undefined>((b, s) => (!b || s.totalDps > b.totalDps ? s : b), undefined);
   return { id: variety.id, name: variety.name, level: input.level, count: input.count, defence, skills, best, store };
 }

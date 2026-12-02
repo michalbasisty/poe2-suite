@@ -12,8 +12,10 @@ export interface MinionGemInput {
   skillId: string;
   level: number;
   supports?: { skillId: string; level?: number }[];
-  /** Minion level. Not yet derived from the gem (see plan); pass the in-game value. */
-  minionLevel: number;
+  /** Override the minion level. Default: the game's level for this gem level. */
+  minionLevel?: number;
+  /** Used only when the game data has no minion level for this skill (extraction not run). */
+  playerLevel?: number;
   /** Override how many are alive; default comes from the gem's limit stats. */
   count?: number;
   conditions?: string[];
@@ -25,19 +27,19 @@ export interface MinionGemResult {
   minions: MinionResult[];
   /** The gem's minion limit as the game data states it. */
   limit?: number;
+  /** The minion level used, and where it came from. "assumed" means the result needs checking. */
+  minionLevel: number;
+  minionLevelSource: "input" | "game" | "assumed";
   /** Stats from the gem and its supports that the engine couldn't use yet. */
   notCalculated: { source: string; stat: string; text: string }[];
 }
 
 /** Stats on one stat set of a skill at a level, interpreted as modifiers. */
-export function skillStatMods(gd: GameData, collector: StatCollector, skillId: string, level: number, source: string): Modifier[] {
-  const skill = gd.skills.get(skillId);
-  const out: Modifier[] = [];
-  for (const set of skill?.statSets ?? []) {
-    const lvl = set.levels.get(level) ?? set.levels.get(Math.max(...set.levels.keys()));
-    if (lvl) out.push(...collector.add(source, lvl.stats));
-  }
-  return out;
+export function skillStatMods(gd: GameData, collector: StatCollector, skillId: string, level: number, source: string, statSet = 0): Modifier[] {
+  const set = gd.skills.get(skillId)?.statSets[statSet];
+  if (!set) return [];
+  const lvl = set.levels.get(level) ?? set.levels.get(Math.max(...set.levels.keys()));
+  return lvl ? collector.add(source, lvl.stats) : [];
 }
 
 /** "base_number_of_zombies_allowed", "skill_desired_initial_amount", ... */
@@ -65,11 +67,19 @@ export function calcMinionGem(gd: GameData, collector: StatCollector, player: Mo
     return skillStatMods(gd, collector, s.skillId, s.level ?? 1, `support:${sup?.name ?? s.skillId}`).map((m) => ({ ...m, target: "self" as const }));
   });
 
+  const fromGame = gd.minionLevelFor(input.skillId, input.level);
+  const [minionLevel, minionLevelSource] =
+    input.minionLevel !== undefined
+      ? [input.minionLevel, "input" as const]
+      : fromGame !== undefined
+        ? [fromGame, "game" as const]
+        : [input.playerLevel ?? 1, "assumed" as const];
+
   const varieties: MonsterVariety[] = gd.minionsForSkill(input.skillId);
   const minions = varieties.map((variety) =>
     calcMinion(gd, {
       variety,
-      level: input.minionLevel,
+      level: minionLevel,
       player,
       extra: [...gemMods, ...supportMods],
       count: input.count ?? limit ?? 1,
@@ -83,5 +93,5 @@ export function calcMinionGem(gd: GameData, collector: StatCollector, player: Mo
       .filter((s) => s.status === "unknown")
       .map((s) => ({ source: r.source, stat: s.stat, text: gd.translations.describe({ [s.stat]: s.value })[0] ?? s.stat })),
   );
-  return { skill: skill.name, minions, limit, notCalculated };
+  return { skill: skill.name, minions, limit, minionLevel, minionLevelSource, notCalculated };
 }

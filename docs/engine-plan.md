@@ -63,7 +63,13 @@ Risks for launch day:
 
 ## Where we are (game 0.5.5.10)
 
-- Stat uses understood: 48.7% on the passive tree, 37.9% on item mods (most of the rest are
-  mechanics not modelled yet: ailments, stun, recoup, regen, ...).
+- Stat uses understood: 81.3% on the passive tree, 60.8% on item mods. "Understood" means the stat
+  becomes a named total; some totals (leech, stun buildup, flask recovery, ...) aren't read by a
+  calculation yet.
 - Hit chance uses PoE 1 constants until verified for PoE 2 (only matters against evasive enemies).
-- Minion level from gem level isn't modelled; it's an input for now.
+- Minion level comes from GrantedEffectsPerLevel.ActorLevel (extracted). Until the extraction has
+  run, results mark it as assumed.
+- Minion skills with their own damage numbers (minion spells, command skills like Shattering Roar)
+  aren't scaled to minion level yet: RePoE's per-level values for them grow implausibly (5.8M at
+  level 40), so the real formula has to come from the game tables. They're marked "not checked"
+  and left out of the best-skill pick. Cooldowns come from the same table.

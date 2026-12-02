@@ -628,8 +628,10 @@ export interface BuildResult {
  */
 export function buildMinions(dump: Dump, seedLinks?: { links?: Record<string, string[]>; anyMonster?: string[] }) {
   const t = dump.tables;
-  const { varieties, displayTypes } = minionsFromTables(t as DatTables);
   const links = linkMinionSkills(t as DatTables, seedLinks);
+  const summoners = new Set(Object.keys({ ...links.guessed, ...links.links }));
+  // Per-skill minion level (GrantedEffectsPerLevel.ActorLevel) for summoning skills, and cooldowns.
+  const { varieties, displayTypes, actorLevels, cooldowns } = minionsFromTables(t as DatTables, { actorLevelSkills: (id) => summoners.has(id) });
   const minionLevels: Record<number, number> = {};
   for (const r of t.MinionGemLevelScaling ?? []) minionLevels[r.GemLevel] = r.MinionLevel;
   const intrinsicStats: Record<string, number> = {};
@@ -647,6 +649,8 @@ export function buildMinions(dump: Dump, seedLinks?: { links?: Record<string, st
     unlinkedMinionSkills: links.unmatched,
     minionLevels,
     intrinsicStats,
+    actorLevels,
+    cooldowns,
   };
 }
 
