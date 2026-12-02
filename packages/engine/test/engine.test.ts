@@ -5,6 +5,7 @@ import { GameData, type MonsterVariety } from "@poe2/gamedata";
 import {
   addTree,
   attackHit,
+  calcAilments,
   calcMinionGem,
   interpretStats,
   skillStatMods,
@@ -247,5 +248,27 @@ describe("attacks, weapons, conversion, penetration", () => {
     expect(fire).toMatchObject({ penetration: 10, resist: 20, convertedMin: 20 });
     expect(fire.average).toBeCloseTo(20 * 0.8);
     expect(r.types.find((t) => t.type === "Physical")!.average).toBe(100);
+  });
+});
+
+describe("ailments", () => {
+  const hit = calcHit(new ModStore(), { name: "t", keywords: ["Attack"], base: { Physical: { min: 100, max: 100 }, Fire: { min: 50, max: 50 } }, baseRate: 2, baseCrit: 0 });
+  it("bleed and ignite from their source damage, poison stacks with attack rate", () => {
+    const store = new ModStore().add(
+      mod({ name: "BleedChance", type: "BASE", value: 50 }),
+      mod({ name: "PoisonChance", type: "BASE", value: 100 }),
+      mod({ name: "IgniteChance", type: "BASE", value: 25 }),
+      mod({ name: "PoisonDamage", type: "INC", value: 50 }),
+    );
+    const r = Object.fromEntries(calcAilments(store, hit, ["Attack"]).map((a) => [a.ailment, a]));
+    expect(r.bleed!.perSecond).toBeCloseTo(15);
+    expect(r.bleed!.instances).toBe(1);
+    expect(r.ignite!.perSecond).toBeCloseTo(10);
+    expect(r.poison!.perSecond).toBeCloseTo(100 * 0.2 * 1.5);
+    expect(r.poison!.instances).toBeCloseTo(2 * 1 * 2);
+    expect(r.poison!.dps).toBeCloseTo(120);
+  });
+  it("no chance, no ailment", () => {
+    expect(calcAilments(new ModStore(), hit, [])).toEqual([]);
   });
 });
