@@ -6,6 +6,7 @@
  */
 import { parsePsg } from "./psg.ts";
 import { decodeStatDescFile, parseStatDescriptions, type StatDescEntry } from "./statdesc.ts";
+import { applyHandler, matches } from "./translations.ts";
 
 export type Row = Record<string, any> & { _index: number };
 export type Tables = Record<string, Row[]>;
@@ -94,7 +95,10 @@ export function buildStatTranslations(dump: Dump, previous?: Map<string, any[]>)
 // ---------------------------------------------------------------------------------------------
 // Stats, mods, items
 
-export function buildMods(dump: Dump, describe?: (stats: { id: string; min: number; max: number }[]) => string): Record<string, unknown> {
+export function buildMods(
+  dump: Dump,
+  describe?: (stats: { id: string; min: number; max: number }[], domain: string) => string,
+): Record<string, unknown> {
   const t = dump.tables;
   const out: Record<string, unknown> = {};
   for (const m of t.Mods ?? []) {
@@ -124,7 +128,7 @@ export function buildMods(dump: Dump, describe?: (stats: { id: string; min: numb
         return { granted_effect_id: at(t.GrantedEffects, gepl?.GrantedEffect)?.Id, level: gepl?.Level };
       }),
       is_essence_only: !!m.IsEssenceOnlyModifier,
-      text: describe ? describe(stats) : "",
+      text: describe ? describe(stats, lower(enumName(dump, "ModDomains", m.Domain))) : "",
     };
   }
   return out;
@@ -571,45 +575,32 @@ export function buildGems(dump: Dump, previous?: Record<string, any>): Record<st
 export function rangeDescriber(entries: StatDescEntry[]): (stats: { id: string; min: number; max: number }[]) => string {
   const byId = new Map<string, StatDescEntry>();
   for (const e of entries) for (const id of e.ids) if (!byId.has(id)) byId.set(id, e);
-  const HANDLERS: Record<string, (v: number) => number> = {
-    negate: (v) => -v,
-    divide_by_one_hundred: (v) => v / 100,
-    divide_by_ten_1dp: (v) => v / 10,
-    divide_by_ten_0dp: (v) => Math.round(v / 10),
-    divide_by_one_thousand: (v) => v / 1000,
-    milliseconds_to_seconds: (v) => v / 1000,
-    milliseconds_to_seconds_2dp: (v) => v / 1000,
-    milliseconds_to_seconds_0dp: (v) => Math.round(v / 1000),
-    per_minute_to_per_second: (v) => v / 60,
-    per_minute_to_per_second_1dp: (v) => v / 60,
-    per_minute_to_per_second_2dp: (v) => v / 60,
-    double: (v) => 2 * v,
-    negate_and_double: (v) => -2 * v,
-  };
+
   const fmt = (n: number) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100));
   return (stats) => {
     const lines: string[] = [];
     const done = new Set<string>();
-    const values = new Map(stats.map((s) => [s.id, s]));
-    for (const s of stats) {
+    // Stats at 0 aren't shown (the game hides them, e.g. "+0 Suffix Modifier allowed").
+    const shown = stats.filter((s) => s.min !== 0 || s.max !== 0);
+    const values = new Map(shown.map((s) => [s.id, s]));
+    for (const s of shown) {
       if (done.has(s.id)) continue;
       const e = byId.get(s.id);
       if (!e) continue;
       e.ids.forEach((i) => done.add(i));
       const vals = e.ids.map((i) => values.get(i) ?? { id: i, min: 0, max: 0 });
-      const matches = (c: { min?: number; max?: number } | undefined, v: number) =>
-        !c || ((c.min === undefined || v >= c.min) && (c.max === undefined || v <= c.max));
       const variant = e.English.find((v) => vals.every((x, i) => matches(v.condition[i], x.max)));
       if (!variant || !variant.string) continue;
       lines.push(
         variant.string.replace(/\{(\d+)\}/g, (_m, idx: string) => {
           const i = Number(idx);
           const x = vals[i]!;
-          const apply = (v: number) => (variant.index_handlers[i] ?? []).reduce((acc, h) => (HANDLERS[h] ? HANDLERS[h]!(acc) : acc), v);
+          const apply = (v: number) => (variant.index_handlers[i] ?? []).reduce((acc, h) => applyHandler(h, acc), v);
           let [a, b] = [apply(x.min), apply(x.max)];
           if (a > b) [a, b] = [b, a];
-          const sign = variant.format[i] === "+#" && a >= 0 ? "+" : "";
-          return a === b ? `${sign}${fmt(a)}` : `${sign}(${fmt(a)}-${fmt(b)})`;
+          if (a === b) return `${variant.format[i] === "+#" && a >= 0 ? "+" : ""}${fmt(a)}`;
+          if (b < 0) return `-(${fmt(-b)}-${fmt(-a)})`;
+          return `${variant.format[i] === "+#" && b >= 0 ? "+" : ""}(${fmt(a)}-${fmt(b)})`;
         }),
       );
     }
@@ -643,8 +634,16 @@ export function buildFromDump(dump: Dump, previous: (file: string) => any = () =
   const main = translations.get("stat_translations/stat_descriptions.min.json") ?? [];
   if (!main.length) notes.push("No stat_descriptions file: mod text will be empty.");
   counts.statDescriptions = main.length;
-
-  const mods = buildMods(dump, rangeDescriber(main));
+  // Mod wording: the domain's own description file first (monsters, maps), then the general ones.
+  const fromFiles = (names: string[]) => names.flatMap((f) => translations.get(`stat_translations/${f}.min.json`) ?? []);
+  const general = ["stat_descriptions", "advanced_mod_stat_descriptions", "passive_skill_stat_descriptions", "skill_stat_descriptions", "gem_stat_descriptions"];
+  const describers: Record<string, ReturnType<typeof rangeDescriber>> = {
+    default: rangeDescriber(fromFiles(general)),
+    monster: rangeDescriber(fromFiles(["monster_stat_descriptions", ...general])),
+    area: rangeDescriber(fromFiles(["map_stat_descriptions", "endgame_map_stat_descriptions", ...general])),
+    atlas: rangeDescriber(fromFiles(["atlas_stat_descriptions", ...general])),
+  };
+  const mods = buildMods(dump, (stats, domain) => (describers[domain] ?? describers.default!)(stats));
   files.set("mods.min.json", mods);
   counts.mods = Object.keys(mods).length;
 

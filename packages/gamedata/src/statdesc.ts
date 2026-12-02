@@ -130,6 +130,7 @@ export function parseStatDescriptions(text: string): StatDescFile {
     const nIds = Number(idsLine[0]?.text ?? 0);
     const ids = idsLine.slice(1, 1 + nIds).map((t) => t.text);
     const entry: StatDescEntry = { ids, English: [] };
+    const restrictedVariants: StatDescVariant[] = [];
     if (desc[1]) entry.identifier = desc[1];
 
     // Language blocks: English first (no header), then `lang "X"` blocks we skip.
@@ -148,6 +149,9 @@ export function parseStatDescriptions(text: string): StatDescFile {
         if (q < 0) continue;
         if (language !== "English") continue;
         const conds = tokens.slice(0, q).filter((t) => CONDITION_TOKEN.test(t.text));
+        // Words before the text are restrictions (e.g. table_only, gem_quality): the line is
+        // only used in that context, never on items or the tree, so RePoE leaves it out too.
+        const restricted = tokens.slice(0, q).some((t) => !CONDITION_TOKEN.test(t.text));
         const { string, format } = normalisePlaceholders(tokens[q]!.text, nIds);
         const variant: StatDescVariant = {
           condition: Array.from({ length: nIds }, (_, j) => parseCondition(conds[j]?.text ?? "#")),
@@ -170,7 +174,7 @@ export function parseStatDescriptions(text: string): StatDescFile {
           while (r + 1 < rest.length && /^\d+$/.test(rest[r + 1]!)) indexes.push(Number(rest[++r]));
           for (const idx of indexes) variant.index_handlers[idx - 1]?.push(name);
         }
-        entry.English.push(variant);
+        (restricted ? restrictedVariants : entry.English).push(variant);
       }
       const save2 = i;
       const langLine = nextLine();
@@ -182,6 +186,13 @@ export function parseStatDescriptions(text: string): StatDescFile {
       i = save2;
       break;
     }
+    // Only restricted lines: keep them so the stat still has a wording.
+    if (!entry.English.length) entry.English = restrictedVariants;
+    if (!entry.English.length) continue;
+    // A later description of the same stats replaces an earlier one in the same file.
+    const key = ids.join("\n");
+    const dup = file.entries.findIndex((e) => e.ids.join("\n") === key);
+    if (dup >= 0) file.entries.splice(dup, 1);
     file.entries.push(entry);
   }
   return file;
