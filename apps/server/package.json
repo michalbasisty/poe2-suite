@@ -8,8 +8,10 @@
     "start": "tsx --env-file-if-exists=../../.env src/main.ts"
   },
   "dependencies": {
-    "@poe2/core": "workspace:*",
     "@hono/node-server": "^1.13.0",
+    "@poe2/core": "workspace:*",
+    "@poe2/engine": "workspace:*",
+    "@poe2/gamedata": "workspace:*",
     "hono": "^4.6.0"
   }
 }

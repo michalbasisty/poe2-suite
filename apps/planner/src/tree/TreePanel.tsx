@@ -1,0 +1,102 @@
+import { useMemo, useState } from "react";
+import { usePlanner } from "../context.tsx";
+import { ATTRIBUTE_CHOICE } from "../data/types.ts";
+import { availablePoints, countPoints, MAX_ASCENDANCY_POINTS, orphans } from "./logic.ts";
+import { TreeView } from "./TreeView.tsx";
+
+export function TreePanel() {
+  const { idx, build, cls, dispatch } = usePlanner();
+  const [search, setSearch] = useState("");
+  const [showAsc, setShowAsc] = useState(true);
+  const main = cls.str >= cls.dex && cls.str >= cls.int ? ATTRIBUTE_CHOICE.str : cls.dex >= cls.int ? ATTRIBUTE_CHOICE.dex : ATTRIBUTE_CHOICE.int;
+  const [pick, setPick] = useState<number>(main);
+  const allocated = useMemo(() => new Set(build.tree.nodes), [build.tree.nodes]);
+  const points = countPoints(idx, build.tree.nodes);
+  const available = availablePoints(build.level);
+  const lost = useMemo(() => orphans(idx, cls, allocated), [idx, cls, allocated]);
+  const missing = build.tree.nodes.filter((id) => !idx.has(id));
+  const attrs = { str: 0, dex: 0, int: 0, open: 0 };
+  for (const id of build.tree.nodes) {
+    const n = idx.get(id);
+    if (!n?.attribute) continue;
+    const c = build.tree.choices?.[id];
+    if (c === ATTRIBUTE_CHOICE.str) attrs.str++;
+    else if (c === ATTRIBUTE_CHOICE.dex) attrs.dex++;
+    else if (c === ATTRIBUTE_CHOICE.int) attrs.int++;
+    else attrs.open++;
+  }
+  const big = build.tree.nodes.map((id) => idx.get(id)).filter((n) => n && (n.kind === "notable" || n.kind === "keystone") && !n.ascendancy);
+
+  return (
+    <div className="tree-panel">
+      <div className="toolbar">
+        <input className="grow" placeholder="Search nodes (name or text)" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <span className={points.main > available ? "bad" : ""}>
+          Points {points.main} / {available}
+        </span>
+        <span className={points.ascendancy > MAX_ASCENDANCY_POINTS ? "bad" : ""}>
+          Ascendancy {points.ascendancy} / {MAX_ASCENDANCY_POINTS}
+        </span>
+        <label className="inline">
+          New attribute nodes
+          <select value={pick} onChange={(e) => setPick(Number(e.target.value))}>
+            <option value={ATTRIBUTE_CHOICE.str}>Str</option>
+            <option value={ATTRIBUTE_CHOICE.dex}>Dex</option>
+            <option value={ATTRIBUTE_CHOICE.int}>Int</option>
+          </select>
+        </label>
+        <span className="meta">
+          Attributes S{attrs.str} D{attrs.dex} I{attrs.int}
+          {attrs.open > 0 && (
+            <span className="bad">
+              {" "}· {attrs.open} unpicked{" "}
+              <button className="link-btn" onClick={() => dispatch({ type: "allocate", nodes: [], choices: Object.fromEntries(build.tree.nodes.filter((id) => idx.get(id)?.attribute && build.tree.choices?.[id] === undefined).map((id) => [id, pick])) })}>
+                set all to {pick === ATTRIBUTE_CHOICE.str ? "Str" : pick === ATTRIBUTE_CHOICE.dex ? "Dex" : "Int"}
+              </button>
+            </span>
+          )}
+        </span>
+        <button className="secondary small" onClick={() => setShowAsc((x) => !x)} disabled={!build.ascendancy}>
+          {showAsc ? "Hide" : "Show"} ascendancy
+        </button>
+        <button className="secondary small" onClick={() => confirmReset() && dispatch({ type: "resetTree", keep: [cls.start, ...(build.ascendancy ? [idx.ascendancyStarts.get(build.ascendancy)!] : [])] })}>
+          Reset tree
+        </button>
+      </div>
+      {(lost.length > 0 || missing.length > 0) && (
+        <div className="warn-bar">
+          {lost.length > 0 && (
+            <>
+              {lost.length} taken node{lost.length === 1 ? " doesn't" : "s don't"} link to your start.{" "}
+              <button className="secondary small" onClick={() => dispatch({ type: "deallocate", nodes: lost })}>Remove them</button>
+            </>
+          )}
+          {missing.length > 0 && <> {missing.length} node{missing.length === 1 ? " is" : "s are"} not in this tree version ({missing.slice(0, 5).join(", ")}).</>}
+        </div>
+      )}
+      <div className="tree-area">
+        <TreeView areaKey="main" search={search} height="100%" attributePick={pick} />
+        {build.ascendancy && showAsc && (
+          <div className="asc-overlay">
+            <div className="asc-title">{cls.ascendancies.find((a) => a.id === build.ascendancy)?.name}</div>
+            <TreeView areaKey={build.ascendancy} search={search} height={300} />
+          </div>
+        )}
+      </div>
+      <div className="meta tree-help">Click a node to take it with the shortest path, click a taken node to remove it and what hangs off it. Right-click a taken attribute node to pick Str/Dex/Int, or a pick-one notable to change its option. Scroll to zoom, drag to move.</div>
+      {big.length > 0 && (
+        <div className="chips">
+          {big.map((n) => (
+            <span key={n!.id} className={`chip ${n!.kind}`} title={n!.lines.join("\n")}>
+              {n!.name}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function confirmReset(): boolean {
+  return window.confirm("Remove every allocated node?");
+}

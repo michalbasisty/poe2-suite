@@ -41,6 +41,14 @@ Integration: Dec 9-10 (A + B + C + D on one branch), launch run Dec 11.
   `ModStore.resolved(values)` turns per-modifiers into plain ones before the hit pipeline.
   `SkillLevel` gained `reservations` (spirit). `stats.ts` gained `EXACT_STATS` and generic
   `_per_N_<attribute|level|charge>` parsing.
+- **Dec 2 (stream D):** additive only. `StatLine` gained optional `label`, `formula`, and `kind` / `text`
+  on parts. Minion entries are now the named type `MinionDetail` (stream B's fields kept) with optional
+  `block`, `movementSpeed`, `accuracy`, `modifiers` (player mods that reached the minion, used or not)
+  and `dataSource`; their skills are `MinionSkillDetail` with optional `hitChance`, `damage` per type,
+  `ailments` and `kind`. `SkillResult` gained `minionLimit`. `BuildResult` gained `breakdowns` (StatLines
+  for skill and minion numbers keyed by path, e.g. `skills.0.minions.1.skills.0.dps`) and `unverified`
+  (paths of numbers resting on formulas not checked in game). The planner reads
+  `DefenceResult.breakdown` for defences and calls `POST /api/planner/calc` on the local server.
 - **Config counters used by `calcBuild`:** `weaponSet` (1/2), `questSpirit` (default 100),
   `resistPenalty` (negative, default 0), plus any charge counts (`EnduranceCharge`, ...).
 - **Tree choices:** `tree.choices[node]` is the option node hash for ascendancy choice nodes, and
