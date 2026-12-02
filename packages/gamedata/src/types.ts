@@ -89,6 +89,8 @@ export interface SkillLevel {
   level: number;
   stats: Record<string, number>;
   costs: Record<string, number>;
+  /** What the skill reserves while active, e.g. { spirit: 30 }. */
+  reservations?: Record<string, number>;
   /** Text the game shows for the per-level stats, for display. */
   statText: Record<string, string>;
 }

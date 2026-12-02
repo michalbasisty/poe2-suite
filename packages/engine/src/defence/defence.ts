@@ -1,0 +1,177 @@
+import type { MonsterLevelStats } from "@poe2/gamedata";
+import type { DefenceResult, StatLine } from "../build.ts";
+import { hitChance } from "../calc/hit.ts";
+import { modValue, type ModContext, type ModStore } from "../mods.ts";
+import { calcAttributes } from "./character.ts";
+import { CHARACTER } from "./constants.ts";
+
+/**
+ * Character defences from a finished ModStore:
+ *   pool   = flat x (1 + increased) x more            (life, mana, ES, armour, evasion, spirit)
+ *   resist = sum of flat resists + penalty, capped at max (75 + max mods, never above 90)
+ *   block  = (shield block + flat block) x (1 + increased block), capped at max block
+ *   evade / deflect chance = 100 - the hit pipeline's hit chance for a monster's accuracy
+ *   armour = armour / (armour + 10 x hit), capped with other reduction at 90%
+ * Formula constants are in constants.ts with their source; unverified ones are reported.
+ */
+
+export interface DefenceOptions {
+  /** Level table row of the enemy we measure evasion / armour against. */
+  enemy?: MonsterLevelStats;
+  /** Resist penalty after the campaign, as a negative number. */
+  resistPenalty?: number;
+  /** Spirit reserved by skills. */
+  spiritReserved?: number;
+}
+
+type Resists = { fire: number; cold: number; lightning: number; chaos: number };
+const ELEMENTS = ["Fire", "Cold", "Lightning"] as const;
+
+/** Each source's flat part, then the increased and more parts, for breakdown views. */
+function line(store: ModStore, names: string[], incNames: string[], ctx: ModContext, value: number): StatLine {
+  const bySource = new Map<string, number>();
+  for (const m of store.matching("BASE", names, ctx)) bySource.set(m.source, (bySource.get(m.source) ?? 0) + modValue(m, ctx));
+  const parts = [...bySource].map(([source, v]) => ({ source, value: v }));
+  const inc = store.sum("INC", incNames, ctx);
+  if (inc) parts.push({ source: "increased %", value: inc });
+  const more = store.more(incNames, ctx);
+  if (more !== 1) parts.push({ source: "more x", value: more });
+  return { value, parts };
+}
+
+function pool(store: ModStore, ctx: ModContext, names: string[], incNames: string[] = names) {
+  const flat = store.sum("BASE", names, ctx);
+  const inc = store.sum("INC", incNames, ctx);
+  const value = Math.max(0, flat * Math.max(0, 1 + inc / 100) * store.more(incNames, ctx));
+  return { flat, inc, value };
+}
+
+export function armourReduction(armour: number, hit: number): number {
+  if (armour <= 0 || hit <= 0) return 0;
+  return (100 * armour) / (armour + CHARACTER.armourFactor.value * hit);
+}
+
+export function calcDefence(store: ModStore, ctx: ModContext, opts: DefenceOptions = {}): DefenceResult {
+  const breakdown: Record<string, StatLine> = {};
+  const attributes = calcAttributes(store, ctx);
+
+  const lifePool = pool(store, ctx, ["Life"]);
+  const lifeToEs = Math.min(100, store.sum("BASE", ["LifeToEnergyShield"], ctx));
+  const life = Math.floor(lifePool.value * (1 - lifeToEs / 100));
+  breakdown.life = line(store, ["Life"], ["Life"], ctx, life);
+  const mana = Math.floor(pool(store, ctx, ["Mana"]).value);
+  breakdown.mana = line(store, ["Mana"], ["Mana"], ctx, mana);
+
+  const esInc = ["EnergyShield", "ArmourAndEnergyShield", "EvasionAndEnergyShield", "Defences"];
+  const es = pool(store, ctx, ["EnergyShield"], esInc);
+  const energyShield = Math.floor(es.value + (lifePool.value * lifeToEs) / 100);
+  breakdown.energyShield = line(store, ["EnergyShield"], esInc, ctx, energyShield);
+
+  const armInc = ["Armour", "ArmourAndEvasion", "ArmourAndEnergyShield", "Defences"];
+  const armour = Math.floor(pool(store, ctx, ["Armour"], armInc).value);
+  breakdown.armour = line(store, ["Armour"], armInc, ctx, armour);
+
+  const evaInc = ["Evasion", "ArmourAndEvasion", "EvasionAndEnergyShield", "Defences"];
+  const evasion = Math.floor(pool(store, ctx, ["Evasion"], evaInc).value);
+  breakdown.evasion = line(store, ["Evasion"], evaInc, ctx, evasion);
+
+  const deflectFlat =
+    store.sum("BASE", ["Deflection"], ctx) +
+    (evasion * store.sum("BASE", ["DeflectionFromEvasion"], ctx)) / 100 +
+    (armour * store.sum("BASE", ["DeflectionFromArmour"], ctx)) / 100;
+  const deflection = Math.floor(deflectFlat * Math.max(0, 1 + store.sum("INC", ["Deflection"], ctx) / 100) * store.more(["Deflection"], ctx));
+  breakdown.deflection = { value: deflection, parts: [{ source: "flat and % of evasion / armour", value: deflectFlat }] };
+
+  const spirit = Math.floor(pool(store, ctx, ["Spirit"]).value);
+  breakdown.spirit = line(store, ["Spirit"], ["Spirit"], ctx, spirit);
+
+  const accuracy = Math.floor(pool(store, ctx, ["Accuracy"]).value);
+
+  const blockMax = CHARACTER.maxBlock.value + store.sum("BASE", ["BlockMax"], ctx);
+  const blockFlat = store.sum("BASE", ["ShieldBlock", "BlockChance"], ctx);
+  const block = Math.min(blockMax, blockFlat * Math.max(0, 1 + store.sum("INC", ["BlockChance"], ctx) / 100) * store.more(["BlockChance"], ctx));
+  breakdown.block = line(store, ["ShieldBlock", "BlockChance"], ["BlockChance"], ctx, block);
+
+  // Resistances.
+  const penalty = opts.resistPenalty ?? CHARACTER.resistPenalty.value;
+  const allMax = store.sum("BASE", ["AllResistMax"], ctx);
+  const resistOf = (el: string, elemental: boolean) =>
+    store.sum("BASE", [`${el}Resist`, "AllResist", ...(elemental ? ["ElementalResist"] : [])], ctx) + penalty;
+  const maxOf = (el: string, elemental: boolean) =>
+    Math.min(
+      CHARACTER.resistHardCap.value,
+      CHARACTER.maxResist.value + allMax + store.sum("BASE", [`${el}ResistMax`, ...(elemental ? ["ElementalResistMax"] : [])], ctx),
+    );
+  const uncapped: Resists = { fire: 0, cold: 0, lightning: 0, chaos: 0 };
+  const maxResists: Resists = { fire: 0, cold: 0, lightning: 0, chaos: 0 };
+  for (const el of [...ELEMENTS, "Chaos"] as const) {
+    const key = el.toLowerCase() as keyof Resists;
+    const elemental = el !== "Chaos";
+    uncapped[key] = resistOf(el, elemental);
+    maxResists[key] = maxOf(el, elemental);
+    breakdown[`${key}Resist`] = line(store, [`${el}Resist`, "AllResist", ...(elemental ? ["ElementalResist"] : [])], [], ctx, uncapped[key]);
+  }
+  const resists: Resists = {
+    fire: Math.min(uncapped.fire, maxResists.fire),
+    cold: Math.min(uncapped.cold, maxResists.cold),
+    lightning: Math.min(uncapped.lightning, maxResists.lightning),
+    chaos: Math.min(uncapped.chaos, maxResists.chaos),
+  };
+
+  const movementSpeed = Math.max(0, 1 + store.sum("INC", ["MovementSpeed"], ctx) / 100) * store.more(["MovementSpeed"], ctx);
+
+  // Mitigation against the configured enemy level.
+  const enemy = opts.enemy;
+  const evadeOf = (rating: number) =>
+    enemy && rating > 0 ? Math.min(CHARACTER.maxEvade.value, Math.max(0, 100 - hitChance(enemy.accuracy, rating))) : 0;
+  const physicalReduction = Math.min(CHARACTER.maxPhysicalReduction.value, store.sum("BASE", ["PhysicalDamageReduction"], ctx));
+  const hits = enemy ? [enemy.physicalDamage, enemy.physicalDamage * 5, enemy.physicalDamage * 20] : [100, 1000, 5000];
+  const mitigation = {
+    evadeChance: evadeOf(evasion),
+    deflectChance: evadeOf(deflection),
+    deflectPrevented: CHARACTER.deflectPrevented.value + store.sum("BASE", ["DeflectPrevented"], ctx),
+    blockChance: block,
+    physicalReduction,
+    armourVsElemental: {
+      fire: store.sum("BASE", ["ArmourAppliesToElemental", "ArmourAppliesToFire"], ctx),
+      cold: store.sum("BASE", ["ArmourAppliesToElemental", "ArmourAppliesToCold"], ctx),
+      lightning: store.sum("BASE", ["ArmourAppliesToElemental", "ArmourAppliesToLightning"], ctx),
+    },
+    manaBeforeLife: store.sum("BASE", ["ManaBeforeLife"], ctx),
+    armourVsHits: hits.map((hit) => ({
+      hit: Math.round(hit),
+      reduction: Math.min(CHARACTER.maxPhysicalReduction.value, armourReduction(armour, hit) + physicalReduction),
+    })),
+  };
+
+  // Recovery per second. Flat life regen is already per second (the game's display unit).
+  // "Recovery rate" scales every way of recovering that pool, regeneration included.
+  const rate = (name: string) => Math.max(0, 1 + store.sum("INC", [name], ctx) / 100);
+  const lifeRegen =
+    (store.sum("BASE", ["LifeRegenFlat"], ctx) + (life * store.sum("BASE", ["LifeRegenPercent"], ctx)) / 100 / 60) * rate("LifeRegen") * rate("LifeRecovery");
+  const manaRegen =
+    ((mana * CHARACTER.manaRegenPerMinute.value) / 100 / 60 + store.sum("BASE", ["ManaRegenFlat"], ctx)) * rate("ManaRegen") * rate("ManaRecovery");
+  const energyShieldRecharge =
+    ((energyShield * CHARACTER.energyShieldRechargePerMinute.value) / 100 / 60) * rate("EnergyShieldRecharge") * rate("EnergyShieldRecovery");
+
+  return {
+    life,
+    mana,
+    energyShield,
+    spirit,
+    spiritReserved: opts.spiritReserved ?? 0,
+    armour,
+    evasion,
+    deflection,
+    block,
+    resists,
+    uncappedResists: uncapped,
+    maxResists,
+    attributes,
+    movementSpeed,
+    accuracy,
+    mitigation,
+    recovery: { lifeRegen, manaRegen, energyShieldRecharge },
+    breakdown,
+  };
+}
