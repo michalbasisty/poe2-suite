@@ -90,8 +90,48 @@ export interface Build {
 
 export interface StatLine {
   value: number;
-  /** Where it came from, for breakdown views. */
-  parts?: { source: string; value: number }[];
+  /**
+   * Where it came from, for breakdown views. `kind` says how a part combines (for "more" the value
+   * is in percent); parts without a kind are shown as listed. `text` is the game text of the source line.
+   */
+  parts?: { source: string; value: number; kind?: "base" | "flat" | "inc" | "more" | "override" | "conversion"; text?: string }[];
+  /** Short label and how the parts combine, e.g. "(base + flat) x (1 + inc) x more". Optional, for the UI. */
+  label?: string;
+  formula?: string;
+}
+
+/** One skill a minion uses. Fields past the first line are optional so the engine can fill them over time. */
+export interface MinionSkillDetail {
+  name: string; dps: number; totalDps: number; averageHit: number; critChance: number; critMultiplier: number; speed: number;
+  hitChance?: number;
+  /** Damage per hit by type, after all modifiers. */
+  damage?: Partial<Record<"Physical" | "Fire" | "Cold" | "Lightning" | "Chaos", { min: number; max: number }>>;
+  /** Ailment DPS (ignite, bleed, poison) from this skill, one minion. */
+  ailments?: { name: string; dps: number }[];
+  /** "command", "empowered", ... */
+  kind?: string;
+}
+
+/** One minion type of a minion skill. */
+export interface MinionDetail {
+  id: string;
+  name: string;
+  count: number;
+  level: number;
+  life: number;
+  resists: { fire: number; cold: number; lightning: number; chaos: number };
+  energyShield?: number;
+  armour?: number;
+  evasion?: number;
+  maxResists?: { fire: number; cold: number; lightning: number; chaos: number };
+  block?: number;
+  movementSpeed?: number;
+  accuracy?: number;
+  skills: MinionSkillDetail[];
+  /** Player modifiers that reached this minion (tree, items, gems, supports), as game text, and whether the engine used them. */
+  modifiers?: { source: string; text: string; applied: boolean }[];
+  /** Where the minion's base numbers came from: "extracted", "manual". */
+  dataSource?: string;
 }
 
 export interface DefenceResult {
@@ -147,19 +187,9 @@ export interface SkillResult {
   speed: number;
   hitChance: number;
   /** Per minion type, for minion skills. */
-  minions?: {
-    id: string;
-    name: string;
-    count: number;
-    level: number;
-    life: number;
-    resists: { fire: number; cold: number; lightning: number; chaos: number };
-    energyShield?: number;
-    armour?: number;
-    evasion?: number;
-    maxResists?: { fire: number; cold: number; lightning: number; chaos: number };
-    skills: { name: string; dps: number; totalDps: number; averageHit: number; critChance: number; critMultiplier: number; speed: number }[];
-  }[];
+  minions?: MinionDetail[];
+  /** For minion skills: the limit the game data states. */
+  minionLimit?: number;
 }
 
 export interface BuildResult {
@@ -176,6 +206,14 @@ export interface BuildResult {
   /** Tree problems: orphaned or unknown nodes. */
   treeIssues: { orphans: number[]; missing: number[] };
   warnings: string[];
+  /**
+   * Breakdowns for numbers outside the defence block, keyed by the number's path in this result:
+   * "totalDps", "skills.0.hitDps", "skills.0.minions.1.life", "skills.0.minions.1.skills.0.dps".
+   * Defence numbers use DefenceResult.breakdown.
+   */
+  breakdowns?: Record<string, StatLine>;
+  /** Paths (as above, or "defence.life") of numbers resting on formulas not checked in game yet. */
+  unverified?: string[];
 }
 
 export function emptyBuild(gameVersion: string, className: string): Build {
