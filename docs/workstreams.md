@@ -26,8 +26,8 @@ Integration: Dec 9-10 (A + B + C + D on one branch), launch run Dec 11.
 |---|---|---|
 | 1.0 changes mechanics, not just numbers (new classes, new stats) | Day-one numbers wrong for new things | Change report + coverage on patch day; fix the top new stats first |
 | Formulas not in game data (hit chance, armour, ailment magnitudes, minion level) | Some numbers off | Mark each as unverified in the result; Michał checks in game on Dec 11 |
-| Unique mods not in client data | Uniques without stats | Trade site item data or wiki; manual entry in the item editor as fallback |
-| Running the extractor | No real data until the GitHub workflow runs | Merge PR #3; local run as backup |
+| Unique mods not in client data | Uniques without stats | Read from poe2db and matched to mod ids (`uniques`); manual entry in the item editor as fallback |
+| Running the extractor | No real data until the GitHub workflow runs | Workflow builds our own data on every push to `gamedata-launch`; the schedule needs PR #3 and Stream E merged to main; `update` locally as backup |
 | Coverage | "Not calculated" list will not be empty on day one | Target 80% of stat uses on tree and items by Dec 11 |
 | UI scope | Tree viewer is the largest UI piece | Start on Dec 2 with game tree coordinates; plain rendering first |
 
@@ -53,3 +53,18 @@ Integration: Dec 9-10 (A + B + C + D on one branch), launch run Dec 11.
   `resistPenalty` (negative, default 0), plus any charge counts (`EnduranceCharge`, ...).
 - **Tree choices:** `tree.choices[node]` is the option node hash for ascendancy choice nodes, and
   `ATTRIBUTE_CHOICE` (1 Str, 2 Dex, 3 Int) for "+5 to any Attribute" nodes.
+
+## Stream C notes (import)
+
+- `packages/import` writes builds with these conventions, which the engine and UI should read the same way:
+  - `tree.nodes` holds every allocated node, weapon-set ones included; `tree.weaponSet1/2` list the
+    weapon-set subsets (PoB's `WeaponSetN` and GGG's `specialisations.setN`).
+  - "+5 to any Attribute" nodes go in `tree.choices[node]` as `ATTRIBUTE_CHOICE` (1 Str, 2 Dex, 3 Int),
+    as stream B's `calcBuild` reads them.
+  - Jewel slots are named `Jewel <socket node hash>` (as PoB does), and `tree.jewels[hash]` points at them.
+  - Item mods carry `kind`; imported implicits are written as mods with `kind: "implicit"`, so calcBuild
+    uses the real implicit rolls. Lines no mod explains go to `extraStats` and are listed in the import report.
+- Additive change in gamedata: `Translations.list` (every stat description, file order), used to read
+  item text back to stat ids.
+- Needed from stream E: GGG's jewel slot order (`jewelSlots` in the tree export). GGG's character JSON
+  gives jewels by index into that list; until it's in game data the importer guesses and says so.

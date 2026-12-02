@@ -82,6 +82,12 @@ export interface PassiveTree {
   nodes: Map<number, PassiveNode>;
   /** Class start nodes. */
   roots: number[];
+  /**
+   * Jewel socket node ids in the game's PassiveJewelSlots order (our extraction only). GGG's
+   * character JSON places jewels by index into this list; the order is the table's, not yet
+   * checked against a real character.
+   */
+  jewelSlots?: number[];
 }
 
 /** A skill's stats at one level, after merging constant and per-level values. */
@@ -176,6 +182,10 @@ export interface MonsterVariety {
 export interface UniqueItem {
   name: string;
   itemClass: string;
-  /** Mod ids, when known. */
+  /** Explicit mod ids, when known (extracted/uniques.json, matched from poe2db's mod lines). */
   mods: string[];
+  /** Base item name, when known. */
+  base?: string;
+  /** Mod lines we couldn't turn into mod ids: enter by hand or show as not calculated. */
+  unmatchedLines?: string[];
 }

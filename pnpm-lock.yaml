@@ -111,6 +111,21 @@ importers:
       pathofexile-dat:
         specifier: 16.0.1
         version: 16.0.1
+      pathofexile-dat-schema:
+        specifier: 8.0.0
+        version: 8.0.0
+
+  packages/import:
+    dependencies:
+      '@poe2/core':
+        specifier: workspace:*
+        version: link:../core
+      '@poe2/engine':
+        specifier: workspace:*
+        version: link:../engine
+      '@poe2/gamedata':
+        specifier: workspace:*
+        version: link:../gamedata
 
 packages:
 

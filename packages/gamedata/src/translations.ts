@@ -28,26 +28,64 @@ export interface StatTranslation {
 /** How a stat's wording says it combines. */
 export type WordingKind = "increased" | "more" | "flat" | "chance" | "flag" | "other";
 
+/**
+ * The game's value handlers ("index_handlers" in stat descriptions): unit changes and sign
+ * flips applied before a number is shown. Rounding suffixes (_0dp, _2dp_if_required) only
+ * change display precision, so they are ignored here. Unknown handlers (lookups such as
+ * passive_hash) leave the value as is.
+ */
 const HANDLERS: Record<string, (v: number) => number> = {
   negate: (v) => -v,
-  divide_by_one_hundred: (v) => v / 100,
-  divide_by_ten_1dp: (v) => v / 10,
-  divide_by_ten_0dp: (v) => Math.round(v / 10),
-  divide_by_one_thousand: (v) => v / 1000,
-  milliseconds_to_seconds: (v) => v / 1000,
-  milliseconds_to_seconds_2dp: (v) => v / 1000,
-  milliseconds_to_seconds_0dp: (v) => Math.round(v / 1000),
-  per_minute_to_per_second: (v) => v / 60,
-  per_minute_to_per_second_1dp: (v) => v / 60,
-  per_minute_to_per_second_2dp: (v) => v / 60,
-  negate_and_double: (v) => -2 * v,
   double: (v) => 2 * v,
-  divide_by_two_0dp: (v) => Math.round(v / 2),
+  negate_and_double: (v) => -2 * v,
+  divide_by_two: (v) => v / 2,
+  divide_by_three: (v) => v / 3,
+  divide_by_four: (v) => v / 4,
+  divide_by_five: (v) => v / 5,
+  divide_by_six: (v) => v / 6,
+  divide_by_ten: (v) => v / 10,
+  divide_by_twelve: (v) => v / 12,
+  divide_by_fifteen: (v) => v / 15,
+  divide_by_twenty: (v) => v / 20,
+  divide_by_fifty: (v) => v / 50,
+  divide_by_one_hundred: (v) => v / 100,
+  divide_by_one_hundred_and_negate: (v) => -v / 100,
+  divide_by_one_thousand: (v) => v / 1000,
+  divide_by_ten_thousand: (v) => v / 10000,
+  divide_by_twenty_then_double: (v) => Math.round(v / 20) * 2,
+  milliseconds_to_seconds: (v) => v / 1000,
+  milliseconds_to_seconds_halved: (v) => v / 2000,
+  deciseconds_to_seconds: (v) => v / 10,
+  per_minute_to_per_second: (v) => v / 60,
+  "permyriad_per_minute_to_%_per_second": (v) => v / 100 / 60,
   times_twenty: (v) => 20 * v,
+  times_one_point_five: (v) => 1.5 * v,
   multiply_by_four: (v) => 4 * v,
+  multiply_by_ten: (v) => 10 * v,
+  multiply_by_one_hundred: (v) => 100 * v,
+  plus_two_hundred: (v) => v + 200,
+  add_one: (v) => v + 1,
+  subtract_one: (v) => v - 1,
+  one_hundred_divide_by_value: (v) => (v ? 100 / v : 0),
+  invert_chance: (v) => 100 - v,
+  locations_to_metres: (v) => v / 10,
   "60%_of_value": (v) => 0.6 * v,
   "30%_of_value": (v) => 0.3 * v,
+  multiplicative_damage_modifier: (v) => v + 100,
+  multiplicative_permyriad_damage_modifier: (v) => v / 100 + 100,
 };
+
+/** Apply one handler by name (precision suffixes like _2dp_if_required are stripped). */
+export function applyHandler(name: string, v: number): number {
+  const exact = HANDLERS[name];
+  if (exact) return exact(v);
+  const base = name.replace(/_(\d)dp(_if_required)?$/, "");
+  const f = HANDLERS[base];
+  if (!f) return v;
+  const out = f(v);
+  const dp = /_(\d)dp(_if_required)?$/.exec(name);
+  return dp && !dp[2] ? Number(out.toFixed(Number(dp[1]))) : out;
+}
 
 export function normaliseTranslations(raw: any[]): StatTranslation[] {
   return raw.map((e) => ({
@@ -62,11 +100,10 @@ export function normaliseTranslations(raw: any[]): StatTranslation[] {
   }));
 }
 
-function matches(cond: TranslationVariant["condition"][number] | undefined, v: number): boolean {
+export function matches(cond: TranslationVariant["condition"][number] | undefined, v: number): boolean {
   if (!cond) return true;
-  if (cond.min !== undefined && v < cond.min) return false;
-  if (cond.max !== undefined && v > cond.max) return false;
-  return true;
+  const inside = (cond.min === undefined || v >= cond.min) && (cond.max === undefined || v <= cond.max);
+  return cond.negated ? !inside : inside;
 }
 
 function fmt(n: number): string {
@@ -75,8 +112,11 @@ function fmt(n: number): string {
 
 export class Translations {
   private byId = new Map<string, StatTranslation>();
+  /** Every translation in file order (stat_descriptions first), for reading text back to stats. */
+  readonly list: readonly StatTranslation[];
 
   constructor(list: StatTranslation[]) {
+    this.list = list;
     // Earlier files win: pass stat_descriptions first, then the more specific ones.
     for (const t of list) for (const id of t.ids) if (!this.byId.has(id)) this.byId.set(id, t);
   }
@@ -105,7 +145,7 @@ export class Translations {
       const values = t.ids.map((i) => stats[i] ?? 0);
       const variant = t.variants.find((v) => values.every((val, i) => matches(v.condition[i], val)));
       if (!variant || !variant.text) continue; // the game hides this stat at these values
-      const shown = values.map((val, i) => (variant.handlers[i] ?? []).reduce((acc, h) => (HANDLERS[h] ? HANDLERS[h]!(acc) : acc), val));
+      const shown = values.map((val, i) => (variant.handlers[i] ?? []).reduce((acc, h) => applyHandler(h, acc), val));
       lines.push(
         variant.text.replace(/\{(\d+)(?::([^}]*))?\}/g, (_, i, spec?: string) => {
           const v = shown[Number(i)] ?? 0;
@@ -127,7 +167,7 @@ export class Translations {
     const idx = t.ids.indexOf(id);
     const variant = t.variants.find((v) => matches(v.condition[idx], value)) ?? t.variants[0];
     const handlers = (variant?.handlers[idx] ?? []).filter((h) => h !== "negate");
-    return handlers.reduce((acc, h) => (HANDLERS[h] ? HANDLERS[h]!(acc) : acc), value);
+    return handlers.reduce((acc, h) => applyHandler(h, acc), value);
   }
 
   /** What the positive wording of a stat says about how it stacks. */

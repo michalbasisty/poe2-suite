@@ -114,7 +114,8 @@ export function normaliseTree(raw: Json): PassiveTree {
       links: [...(links.get(id) ?? [])],
     });
   }
-  return { nodes, roots: [...roots] };
+  const jewelSlots = Array.isArray(raw.jewel_slots) ? raw.jewel_slots.map(Number) : undefined;
+  return { nodes, roots: [...roots], ...(jewelSlots ? { jewelSlots } : {}) };
 }
 
 /**

@@ -67,7 +67,7 @@ export function calcMinionGem(gd: GameData, collector: StatCollector, player: Mo
     return skillStatMods(gd, collector, s.skillId, s.level ?? 1, `support:${sup?.name ?? s.skillId}`).map((m) => ({ ...m, target: "self" as const }));
   });
 
-  const fromGame = gd.minionLevel(input.skillId, input.level);
+  const fromGame = gd.minionLevelFor(input.skillId, input.level);
   const [minionLevel, minionLevelSource] =
     input.minionLevel !== undefined
       ? [input.minionLevel, "input" as const]

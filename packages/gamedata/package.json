@@ -10,10 +10,16 @@
   },
   "scripts": {
     "fetch": "tsx scripts/fetch.ts",
-    "extract": "tsx scripts/extract.ts",
-    "diff": "tsx scripts/diff.ts"
+    "diff": "tsx scripts/diff.ts",
+    "dump": "tsx scripts/dump.ts",
+    "build-data": "tsx scripts/build.ts",
+    "compare": "tsx scripts/compare.ts",
+    "latest": "tsx scripts/latest.ts",
+    "update": "tsx scripts/update.ts",
+    "uniques": "tsx scripts/uniques.ts"
   },
   "devDependencies": {
-    "pathofexile-dat": "16.0.1"
+    "pathofexile-dat": "16.0.1",
+    "pathofexile-dat-schema": "8.0.0"
   }
 }
