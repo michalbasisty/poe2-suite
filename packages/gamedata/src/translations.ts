@@ -75,8 +75,11 @@ function fmt(n: number): string {
 
 export class Translations {
   private byId = new Map<string, StatTranslation>();
+  /** Every translation in file order (stat_descriptions first), for reading text back to stats. */
+  readonly list: readonly StatTranslation[];
 
   constructor(list: StatTranslation[]) {
+    this.list = list;
     // Earlier files win: pass stat_descriptions first, then the more specific ones.
     for (const t of list) for (const id of t.ids) if (!this.byId.has(id)) this.byId.set(id, t);
   }

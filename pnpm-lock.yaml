@@ -78,6 +78,18 @@ importers:
         specifier: 16.0.1
         version: 16.0.1
 
+  packages/import:
+    dependencies:
+      '@poe2/core':
+        specifier: workspace:*
+        version: link:../core
+      '@poe2/engine':
+        specifier: workspace:*
+        version: link:../engine
+      '@poe2/gamedata':
+        specifier: workspace:*
+        version: link:../gamedata
+
 packages:
 
   '@babel/code-frame@7.29.7':
