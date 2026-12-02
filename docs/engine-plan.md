@@ -24,12 +24,13 @@ stay current after every patch.
 
 | Data | Source now | Later |
 |---|---|---|
-| Tree, base items, mods, skills/gems per level, classes, monster level table, stat descriptions | RePoE PoE 2 export (extracted from the game with PyPoE), `pnpm --filter @poe2/gamedata fetch` | Same, or our own extraction |
-| Minion base stats (life/damage multipliers, attack time, resists, skills) | 2 seed entries copied from PoB, labelled | Our extraction of MonsterVarieties (M1) |
-| Unique item mods | missing (RePoE lists names only) | Our extraction (M1) |
+| Tree, base items, mods, skills/gems per level, classes, monster level table, stat descriptions | Our own extraction from GGG's patch CDN (`dump` + `build-data`, run by the Game data workflow). Checked against the RePoE export: identical on 0.5.5.10 except where RePoE truncates (see `compare`) | RePoE export stays as a cross-check and for trade site ids |
+| Minion base stats (life/damage multipliers, attack time, resists, skills) | Our extraction of MonsterVarieties, skill to minion links from `seed/minion-links.json` + name matching | Same |
+| Unique item mods | poe2db.tw unique list (one page), each line matched back to the game's unique mod ids (`uniques`); about 96% of lines match, the rest are kept as text | Same |
 
-GGG's patch CDN serves the game's bundle index for 0.5.5.10 from this environment, and
-`pathofexile-dat` (MIT) reads those bundles, so M1 can run in the cloud on each patch.
+GGG's patch CDN serves the game's bundles from GitHub Actions, and `pathofexile-dat` (MIT) reads
+them there. The cloud session itself does not run third-party code, so extraction runs in the
+workflow (or `pnpm --filter @poe2/gamedata update` on a local machine as a backup).
 
 ## Target: PoE 2 1.0 on 11 December 2026
 
@@ -54,12 +55,11 @@ After launch:
 | M6 | UI (after the desktop/web decision) | 4-6 weeks |
 
 Risks for launch day:
-- The RePoE export (tree, items, mods, skills) may lag 1.0 by days. Our extraction covers minions
-  from day one; extending it to the tree and skills removes that dependency (planned right after
-  the minion work if time allows).
-- Unique item mods are not stored in the client's data files. They need another source (trade
-  site item data or the wiki); not in the day-one scope.
-- Running the extractor needs either the GitHub workflow or a run on a local machine.
+- The RePoE export may lag 1.0 by days. We no longer depend on it: our extraction covers the
+  tree, items, mods, skills, gems and minions.
+- Unique item mods are not stored in the client's data files. We read them from poe2db, which
+  usually updates within a day of a patch; until then new uniques show only their name.
+- The scheduled workflow only runs from main, so this branch and PR #3 must be merged before Dec 10.
 
 ## Where we are (game 0.5.5.10)
 

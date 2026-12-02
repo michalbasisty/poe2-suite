@@ -26,7 +26,7 @@ Integration: Dec 9-10 (A + B + C + D on one branch), launch run Dec 11.
 |---|---|---|
 | 1.0 changes mechanics, not just numbers (new classes, new stats) | Day-one numbers wrong for new things | Change report + coverage on patch day; fix the top new stats first |
 | Formulas not in game data (hit chance, armour, ailment magnitudes, minion level) | Some numbers off | Mark each as unverified in the result; Michał checks in game on Dec 11 |
-| Unique mods not in client data | Uniques without stats | Trade site item data or wiki; manual entry in the item editor as fallback |
-| Running the extractor | No real data until the GitHub workflow runs | Merge PR #3; local run as backup |
+| Unique mods not in client data | Uniques without stats | Read from poe2db and matched to mod ids (`uniques`); manual entry in the item editor as fallback |
+| Running the extractor | No real data until the GitHub workflow runs | Workflow builds our own data on every push to `gamedata-launch`; the schedule needs PR #3 and Stream E merged to main; `update` locally as backup |
 | Coverage | "Not calculated" list will not be empty on day one | Target 80% of stat uses on tree and items by Dec 11 |
 | UI scope | Tree viewer is the largest UI piece | Start on Dec 2 with game tree coordinates; plain rendering first |
