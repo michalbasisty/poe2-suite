@@ -220,6 +220,23 @@ describe("minion gems with supports", () => {
     expect(at({}).minions[0]!.defence.life).toBeLessThan(at({ minionLevel: 50 }).minions[0]!.defence.life);
   });
 
+  it("command skills: Command stats, cooldown cap, unscaled spell damage kept out of best", () => {
+    const brute = { ...withTypes.monsterVarieties.get("RaisedZombie")!, id: "Brute", name: "Brute", attackTime: 1, skills: ["BoneshatterBruteMinion", "ShatteringRoarSkeletalBruteMinion"] };
+    const gdc = GameData.fromDir(join(import.meta.dirname, "../../gamedata/test/fixtures/repoe-mini"), {
+      monsterVarieties: [brute],
+      cooldowns: { BoneshatterBruteMinion: 4 },
+    });
+    const player = new ModStore().add(...interpretStat("minion_cooldown_speed_+%", 100).mods, ...interpretStat("minion_commanded_skill_damage_+%", 50).mods);
+    const r = calcMinion(gdc, { variety: brute, level: 20, player, count: 1 });
+    const [slam, roar] = r.skills;
+    expect(slam!.cooldown).toBeCloseTo(2);
+    expect(slam!.dps).toBeCloseTo(slam!.hit.averageHit / 2);
+    expect(roar!.command).toBe(true);
+    expect(roar!.hit.averageHit).toBeCloseTo(slam!.hit.averageHit * 1.5);
+    expect(roar!.notChecked).toBeTruthy();
+    expect(r.best?.skill).toBe(slam!.skill);
+  });
+
   it("deal-no-damage flags remove those damage types", () => {
     const s = new ModStore().add(mod({ name: "DealNoElemental", type: "FLAG", value: 1 }));
     const r = calcHit(s, { name: "t", keywords: [], base: { Fire: { min: 10, max: 10 }, Physical: { min: 5, max: 5 } }, baseRate: 1, baseCrit: 0 });

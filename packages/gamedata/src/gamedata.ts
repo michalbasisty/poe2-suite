@@ -64,6 +64,8 @@ export interface RawGameData {
   displayMinionTypes?: Record<number, string>;
   /** Skill id -> actor (minion) level per gem level, from the game's GrantedEffectsPerLevel. */
   actorLevels?: Record<string, number[]>;
+  /** Skill id -> cooldown in seconds (one value, or per gem level), from GrantedEffectsPerLevel. */
+  cooldowns?: Record<string, number | number[]>;
 }
 
 /** All game data the engine needs, indexed for lookups. */
@@ -80,6 +82,7 @@ export class GameData {
   readonly monsterVarieties = new Map<string, MonsterVariety>();
   readonly displayMinionTypes = new Map<number, string>();
   readonly actorLevels = new Map<string, number[]>();
+  readonly cooldowns = new Map<string, number | number[]>();
   readonly uniques: UniqueItem[];
   readonly tree: PassiveTree;
   readonly translations: Translations;
@@ -103,13 +106,14 @@ export class GameData {
     for (const v of raw.monsterVarieties ?? []) this.monsterVarieties.set(v.id, v);
     for (const [k, v] of Object.entries(raw.displayMinionTypes ?? {})) this.displayMinionTypes.set(Number(k), v);
     for (const [k, v] of Object.entries(raw.actorLevels ?? {})) this.actorLevels.set(k, v);
+    for (const [k, v] of Object.entries(raw.cooldowns ?? {})) this.cooldowns.set(k, v);
     this.uniques = normaliseUniques(raw.uniques as never);
     this.tree = normaliseTree(raw.tree);
     this.translations = new Translations((raw.translations ?? []).flatMap((f) => normaliseTranslations(f as never[])));
   }
 
   /** Read a RePoE export folder (see scripts/fetch.ts). */
-  static fromDir(dir: string, extra: Pick<RawGameData, "monsterVarieties" | "displayMinionTypes" | "actorLevels"> = {}): GameData {
+  static fromDir(dir: string, extra: Pick<RawGameData, "monsterVarieties" | "displayMinionTypes" | "actorLevels" | "cooldowns"> = {}): GameData {
     const read = (f: string) => JSON.parse(readFileSync(join(dir, f), "utf8"));
     // Written by scripts/extract.ts from the game's own files.
     const minions = existsSync(join(dir, EXTRACTED_MINIONS_FILE)) ? read(EXTRACTED_MINIONS_FILE) : undefined;
@@ -128,6 +132,7 @@ export class GameData {
       monsterVarieties: minions?.varieties,
       displayMinionTypes: minions?.displayTypes,
       actorLevels: minions?.actorLevels,
+      cooldowns: minions?.cooldowns,
       ...extra,
     });
   }
@@ -159,6 +164,14 @@ export class GameData {
     if (!levels?.length) return undefined;
     const v = levels[Math.min(gemLevel, levels.length) - 1];
     return v ? Math.floor(v) : undefined;
+  }
+
+  /** A skill's cooldown in seconds at a level, from the extracted game table. */
+  cooldown(skillId: string, level = 1): number | undefined {
+    const c = this.cooldowns.get(skillId);
+    if (c === undefined) return undefined;
+    if (typeof c === "number") return c;
+    return c[Math.min(Math.max(level, 1), c.length) - 1] || undefined;
   }
 
   monsterLevel(level: number): MonsterLevelStats {

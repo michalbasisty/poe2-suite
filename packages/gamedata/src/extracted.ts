@@ -20,7 +20,7 @@ export const EXTRACT_TABLES = [
   { name: "DisplayMinionMonsterType", columns: ["Id", "MonsterVarietiesKey"] },
   { name: "GrantedEffects", columns: ["Id"] },
   // ActorLevel: the level of the actor a skill creates (a minion's level) at each gem level.
-  { name: "GrantedEffectsPerLevel", columns: ["GrantedEffect", "Level", "ActorLevel"] },
+  { name: "GrantedEffectsPerLevel", columns: ["GrantedEffect", "Level", "ActorLevel", "Cooldown"] },
 ] as const;
 
 const num = (v: unknown, fallback = 0) => (typeof v === "number" && Number.isFinite(v) ? v : fallback);
@@ -32,6 +32,8 @@ export interface ExtractedMinions {
   displayTypes: Record<number, string>;
   /** Skill id -> actor (minion) level per gem level, index 0 = gem level 1. 0 where unknown. */
   actorLevels: Record<string, number[]>;
+  /** Skill id -> cooldown in seconds: one number when every level has the same, else per gem level. */
+  cooldowns: Record<string, number | number[]>;
 }
 
 /**
@@ -79,7 +81,25 @@ export function minionsFromTables(
       source: "extracted",
     });
   }
-  return { varieties, displayTypes, actorLevels: actorLevelsFromTable(t, opts.actorLevelSkills) };
+  return { varieties, displayTypes, actorLevels: actorLevelsFromTable(t, opts.actorLevelSkills), cooldowns: cooldownsFromTable(t) };
+}
+
+/** Cooldowns (ms in the table) from GrantedEffectsPerLevel; monster and minion skills have no other source. */
+export function cooldownsFromTable(t: DatTables): Record<string, number | number[]> {
+  const effects = t.GrantedEffects ?? [];
+  const per: Record<string, number[]> = {};
+  for (const row of t.GrantedEffectsPerLevel ?? []) {
+    const id = str(effects[num(row.GrantedEffect, -1)]?.Id);
+    const level = num(row.Level);
+    const ms = num(row.Cooldown);
+    if (!id || level < 1 || ms <= 0) continue;
+    const levels = (per[id] ??= []);
+    while (levels.length < level) levels.push(0);
+    levels[level - 1] = ms / 1000;
+  }
+  const out: Record<string, number | number[]> = {};
+  for (const [id, levels] of Object.entries(per)) out[id] = levels.every((v) => v === levels[0]) ? levels[0]! : levels;
+  return out;
 }
 
 /** Gem level -> actor level for each skill, from GrantedEffectsPerLevel. */
