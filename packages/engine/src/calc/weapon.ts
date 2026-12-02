@@ -86,10 +86,25 @@ export function attackHit(gd: GameData, skillId: string, level: number, weapon: 
   for (const [t, r] of Object.entries(weapon.damage)) base[t as DamageType] = { min: r.min * mult, max: r.max * mult };
   return {
     name: skill.name,
-    keywords: [...skill.types, weapon.itemClass.replace(/\s+/g, "")],
+    keywords: [...skill.types, ...weaponKeywords(weapon.itemClass)],
     base,
     baseRate: 1 / weapon.attackTime,
     baseCrit: weapon.critChance,
     addedEffectiveness: mult,
   };
+}
+
+/**
+ * Keywords an attack with this weapon class carries, matching the stat names:
+ * "Two Hand Mace" -> TwoHandMace, Mace, TwoHanded, Melee ("mace_damage_+%", "two_handed_...").
+ */
+export function weaponKeywords(itemClass: string): string[] {
+  const out = [itemClass.replace(/\s+/g, "")];
+  const m = /^(One|Two) Hand (\w+)$/.exec(itemClass);
+  const family = m ? m[2]! : itemClass.replace(/\s+/g, "");
+  if (m) out.push(family, m[1] === "One" ? "OneHanded" : "TwoHanded");
+  else if (["Bow", "Crossbow", "Staff", "Quarterstaff", "Spear"].includes(family)) out.push("TwoHanded");
+  else out.push("OneHanded");
+  if (!["Bow", "Crossbow", "Wand", "Staff", "Sceptre"].includes(family)) out.push("Melee");
+  return [...new Set(out)];
 }

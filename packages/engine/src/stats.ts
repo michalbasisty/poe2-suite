@@ -302,10 +302,27 @@ const ADDED = /^(attack_|spell_|global_|local_)?(minimum|maximum)_added_(physica
  * Support gems prefix their stats with the support's name: "support_brutality_physical_damage".
  * Drop leading words after "support_" until what is left is a stem we know.
  */
+const WEAPON_PREFIXES: [string, string[]][] = [
+  ["one_handed_melee_", ["OneHanded", "Melee"]],
+  ["two_handed_melee_", ["TwoHanded", "Melee"]],
+  ["one_handed_", ["OneHanded"]],
+  ["two_handed_", ["TwoHanded"]],
+  ...["sword", "axe", "mace", "bow", "crossbow", "spear", "quarterstaff", "staff", "dagger", "claw", "wand", "sceptre", "flail", "talisman"].map(
+    (w) => [`${w}_`, [cap(w)]] as [string, string[]],
+  ),
+  ["unarmed_", ["Unarmed"]],
+];
+
 function supportStem(stem: string): Stem | undefined {
   // "cold_spell_skill_gem_level" -> GemLevel [Cold, Spell]
   const gem = /^(.+)_skill_gem_level$/.exec(stem);
   if (gem) return { name: "GemLevel", keywords: gem[1]!.split("_").map(cap) };
+  // "mace_damage", "one_handed_melee_attack_speed", "bow_accuracy_rating": a weapon scope on a known stem.
+  for (const [prefix, kw] of WEAPON_PREFIXES) {
+    if (!stem.startsWith(prefix)) continue;
+    const inner = STEMS[stem.slice(prefix.length)];
+    if (inner) return { name: inner.name, keywords: [...(inner.keywords ?? []), ...kw] };
+  }
   if (!stem.startsWith("support_")) return undefined;
   const words = stem.slice("support_".length).split("_");
   for (let i = 1; i < words.length; i++) {

@@ -253,6 +253,12 @@ describe("attacks, weapons, conversion, penetration", () => {
     const r = calcHit(new ModStore(), hit);
     expect(r.averageHit).toBeCloseTo(15.5 * 3.12);
     expect(r.speed.rate).toBeCloseTo(1 / 0.909);
+    // Weapon-scoped stats reach it through the weapon family keywords.
+    expect(hit.keywords).toEqual(expect.arrayContaining(["Mace", "TwoHanded"]));
+    const maceMod = interpretStat("mace_damage_+%", 50).mods[0]!;
+    expect(maceMod).toMatchObject({ name: "Damage", keywords: ["Mace"] });
+    expect(calcHit(new ModStore().add(maceMod), hit).averageHit).toBeCloseTo(15.5 * 3.12 * 1.5);
+    expect(calcHit(new ModStore().add(interpretStat("bow_damage_+%", 50).mods[0]!), hit).averageHit).toBeCloseTo(15.5 * 3.12);
   });
 
   it("Lightning Arrow converts 80% of physical to lightning, then lightning mods apply", () => {
