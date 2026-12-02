@@ -96,6 +96,7 @@ export function createMockFetch(): typeof fetch {
   return (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
     const path = url.pathname;
+    if (url.hostname === "poe.ninja") return mockNinja(url);
     if (path === "/api/trade2/data/leagues") {
       return json(
         {
@@ -116,7 +117,7 @@ export function createMockFetch(): typeof fetch {
       const q = JSON.parse(body).query ?? {};
       const stack = !q.stats && !q.name;
       const nStats = q.stats?.[0]?.filters?.filter((f: { disabled?: boolean }) => !f.disabled).length ?? 0;
-      const total = Math.max(0, Math.floor(r() * 120) - nStats * 12 + 3);
+      const total = Math.max(3, Math.floor(r() * 120) - nStats * 12 + 3);
       const base = q.name ? 20 + r() * 200 : stack ? 0.1 + r() * 3 : 1 + r() * 10 * Math.max(1, nStats);
       const id = h.toString(36);
       searches.set(id, { total, base, currency: base > 150 ? "divine" : "exalted", stack });
@@ -149,4 +150,43 @@ export function createMockFetch(): typeof fetch {
     }
     return new Response("not found", { status: 404 });
   }) as typeof fetch;
+}
+
+const NINJA_EXCHANGE: Record<string, [string, number][]> = {
+  Currency: [
+    ["Divine Orb", 380],
+    ["Exalted Orb", 1],
+    ["Chaos Orb", 12],
+    ["Orb of Alchemy", 0.4],
+    ["Regal Orb", 0.6],
+    ["Orb of Annulment", 9],
+    ["Vaal Orb", 1.5],
+  ],
+  Runes: [
+    ["Greater Iron Rune", 2],
+    ["Soul Core of Tacati", 6],
+  ],
+};
+const NINJA_UNIQUES: Record<string, [string, number][]> = {
+  UniqueAccessory: [
+    ["Blackheart", 3],
+    ["Astramentis", 900],
+  ],
+  UniqueArmour: [["Kaom's Heart", 1400]],
+};
+
+function mockNinja(url: URL): Response {
+  const type = url.searchParams.get("type") ?? "";
+  let body: unknown = { lines: [] };
+  if (url.pathname.includes("/exchange/")) {
+    const rows = NINJA_EXCHANGE[type] ?? [];
+    body = {
+      core: { primary: "exalted", rates: { divine: 1 / 380, chaos: 1 / 12 } },
+      items: rows.map(([name], i) => ({ id: `${type}-${i}`, name })),
+      lines: rows.map(([, v], i) => ({ id: `${type}-${i}`, primaryValue: v })),
+    };
+  } else {
+    body = { lines: (NINJA_UNIQUES[type] ?? []).map(([name, v]) => ({ name, exaltedValue: v, chaosValue: v * 12 })) };
+  }
+  return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
 }

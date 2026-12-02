@@ -8,6 +8,8 @@ export const config = {
   league: process.env.POE2_LEAGUE ?? "Standard",
   userAgent: process.env.POE2_USER_AGENT ?? "poe2-suite/0.1 (local prototype)",
   poesessid: process.env.POESESSID || undefined,
+  /** Local data (imported stash, price overrides, net-worth snapshots). Mock mode uses its own folder. */
+  dataDir: process.env.POE2_DATA_DIR ?? new URL(process.env.POE2_MOCK === "1" ? "../../../.data-mock/" : "../../../.data/", import.meta.url).pathname,
   cacheDir: process.env.POE2_CACHE_DIR ?? new URL("../../../.cache/", import.meta.url).pathname,
 };
 

@@ -68,6 +68,11 @@ export class PriceChecker {
   async prepare(req: Omit<PriceCheckRequest, "fetchCount" | "summary">): Promise<PreparedSearch & { built: BuiltQuery }> {
     const item = parseItemText(req.text);
     if (!item.baseType && !item.name) throw new Error("Could not read an item from that text. Copy it in-game with Ctrl+C.");
+    return this.prepareParsed(item, req);
+  }
+
+  /** Same as prepare, for an item that is already parsed (stash JSON, another app). */
+  async prepareParsed(item: ParsedItem, req: { league: string; query?: QueryOptions }): Promise<PreparedSearch & { built: BuiltQuery }> {
     const needsStats = item.rarity === "Rare" || item.rarity === "Magic";
     const stats = needsStats ? await this.stats() : undefined;
     const built = buildQuery(item, stats, req.query);
@@ -92,7 +97,15 @@ export class PriceChecker {
 
   /** Full price check: prepare, then search and fetch listings from the trade API. */
   async check(req: PriceCheckRequest): Promise<PriceCheckResult> {
-    const { built, ...prep } = await this.prepare(req);
+    return this.run(await this.prepare(req), req);
+  }
+
+  /** Full price check for an already-parsed item. */
+  async checkParsed(item: ParsedItem, req: Omit<PriceCheckRequest, "text">): Promise<PriceCheckResult> {
+    return this.run(await this.prepareParsed(item, req), req);
+  }
+
+  private async run({ built, ...prep }: PreparedSearch & { built: BuiltQuery }, req: Omit<PriceCheckRequest, "text">): Promise<PriceCheckResult> {
     const search = await this.client.search(req.league, built.query);
     const n = Math.min(req.fetchCount ?? 20, 50, search.result.length);
     const listings = n ? await this.client.fetchListings(search.result.slice(0, n), search.id) : [];
