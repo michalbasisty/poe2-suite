@@ -8,7 +8,18 @@ packages/core     shared logic, no UI: item parser, trade API client + rate limi
                   stat matching, query builder, price summary, mock trade site
 apps/server       small local API (Hono) on 127.0.0.1, serves the built UI
 apps/web          React + Vite UI: Price check page and Stash page
+packages/gamedata PoE 2 game data (tree, items, mods, skills, gems, stat descriptions), keyed by game ids
+packages/engine   our own calculation engine: stat interpreter, hit pipeline, minions as actors
+apps/planner      build planner UI (React + Vite): tree, items, skills, minions, config, breakdowns
 apps/cli          `pnpm price < item.txt` from a terminal
+```
+
+The build planner engine is our own, built on game data rather than Path of Building. Plan and
+milestones: [docs/engine-plan.md](docs/engine-plan.md).
+
+```bash
+pnpm --filter @poe2/gamedata fetch     # game data for the current patch into .cache/gamedata/
+pnpm --filter @poe2/engine coverage    # how much of the game's stats the engine understands
 ```
 
 ## Run it
@@ -22,7 +33,13 @@ pnpm dev                    # UI on http://localhost:5173, API on :8787
 pnpm dev:mock               # same, but with generated data and no calls to pathofexile.com
 pnpm price --league "Standard" < packages/core/test/fixtures/rare-chest.txt
 pnpm test                   # unit tests (offline)
+pnpm planner                # build planner on http://localhost:5174 (engine through the API on :8787)
 ```
+
+`pnpm planner` first writes the planner's data bundle (`apps/planner/public/data/planner-data.json`)
+from the newest game data in `.cache/gamedata` (fetching it if there is none), then starts the API
+and the planner. Numbers come from `calcBuild` through `POST /api/planner/calc`; if the API isn't
+running, the planner falls back to a mock calculator and shows a red **MOCK numbers** badge.
 
 In game, hover an item and press **Ctrl+C** (or Ctrl+Alt+C for roll ranges), then paste it into the UI.
 

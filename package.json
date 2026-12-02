@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "pnpm --parallel --filter @poe2/server --filter @poe2/web dev",
     "dev:mock": "POE2_MOCK=1 pnpm dev",
+    "planner": "pnpm --filter @poe2/planner data && pnpm --parallel --filter @poe2/server --filter @poe2/planner dev",
     "build": "pnpm --filter @poe2/web build",
     "start": "pnpm --filter @poe2/server start",
     "price": "pnpm --filter @poe2/cli price",

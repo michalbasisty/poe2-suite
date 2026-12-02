@@ -1,6 +1,7 @@
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Hono } from "hono";
+import { plannerRoutes } from "./planner.ts";
 import { stashRoutes } from "./stash-routes.ts";
 import type { JsonStore } from "./store.ts";
 import { PriceChecker, RateLimitedError, TradeApiError, type StatsCache, type StatsResponse, type TradeClient } from "@poe2/core";
@@ -40,6 +41,7 @@ export function createApp(client: TradeClient, opts: { mock: boolean; directLook
     return c.json({ error: err.message }, 400);
   });
 
+  plannerRoutes(app);
   app.get("/api/health", (c) => c.json({ ok: true, mock: opts.mock, directLookup: opts.directLookup, defaultLeague: opts.league }));
   app.get("/api/leagues", async (c) => c.json({ leagues: await client.leagues(), mock: opts.mock }));
   app.get("/api/rate-limit", (c) => c.json({ policies: client.rateLimitStatus() }));

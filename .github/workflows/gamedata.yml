@@ -1,0 +1,66 @@
+# Pull game data for the newest PoE 2 patch and report what changed.
+# Runs every 6 hours and on demand (Actions tab > Game data > Run workflow). On a new patch it
+# extracts minion data straight from GGG's patch CDN and uploads the data and a change report.
+name: Game data
+on:
+  workflow_dispatch:
+    inputs:
+      patch:
+        description: Patch version to extract (empty = newest found)
+        required: false
+  schedule:
+    - cron: "17 */6 * * *"
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Fetch RePoE export (tree, items, mods, skills)
+        run: pnpm --filter @poe2/gamedata fetch
+      - name: Find newest patch on the CDN
+        id: patch
+        run: |
+          BASE=$(ls .cache/gamedata | sort | tail -1)
+          if [ -n "${{ inputs.patch }}" ]; then LATEST="${{ inputs.patch }}"; else LATEST=$(pnpm --silent --filter @poe2/gamedata extract --patch "$BASE" --print-latest | tail -1); fi
+          echo "base=$BASE" >> "$GITHUB_OUTPUT"
+          echo "latest=$LATEST" >> "$GITHUB_OUTPUT"
+          echo "RePoE export: $BASE, newest on CDN: $LATEST" >> "$GITHUB_STEP_SUMMARY"
+      - name: Restore previous extraction
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/previous
+          key: gamedata-previous-none
+          restore-keys: gamedata-previous-
+      - name: Extract minion data from the game files
+        run: |
+          mkdir -p .cache/gamedata/${{ steps.patch.outputs.latest }}
+          [ "${{ steps.patch.outputs.latest }}" = "${{ steps.patch.outputs.base }}" ] || cp -r .cache/gamedata/${{ steps.patch.outputs.base }}/. .cache/gamedata/${{ steps.patch.outputs.latest }}/
+          pnpm --filter @poe2/gamedata extract --patch ${{ steps.patch.outputs.latest }}
+      - name: Change report
+        run: |
+          NEW=.cache/gamedata/${{ steps.patch.outputs.latest }}
+          if [ -d .cache/previous ]; then
+            pnpm --silent --filter @poe2/gamedata diff "$PWD/.cache/previous" "$PWD/$NEW" --out "$PWD/changes.md"
+          else
+            echo "First run: no previous data to compare." > changes.md
+          fi
+          head -c 60000 changes.md >> "$GITHUB_STEP_SUMMARY"
+          pnpm --filter @poe2/engine coverage "$PWD/$NEW" >> coverage.txt || true
+          rm -rf .cache/previous && cp -r "$NEW" .cache/previous
+      - uses: actions/cache/save@v4
+        with:
+          path: .cache/previous
+          key: gamedata-previous-${{ steps.patch.outputs.latest }}-${{ github.run_id }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gamedata-${{ steps.patch.outputs.latest }}
+          path: |
+            .cache/gamedata/${{ steps.patch.outputs.latest }}
+            changes.md
+            coverage.txt
