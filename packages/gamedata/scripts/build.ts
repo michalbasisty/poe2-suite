@@ -32,7 +32,8 @@ export function loadDump(dir: string): Dump {
 const started = Date.now();
 const dump = loadDump(dumpDir);
 const readPrev = (f: string) => (previousDir && existsSync(join(previousDir, f)) ? JSON.parse(readFileSync(join(previousDir, f), "utf8")) : undefined);
-const result = buildFromDump(dump, readPrev);
+const minionLinks = JSON.parse(readFileSync(join(import.meta.dirname, "../seed/minion-links.json"), "utf8"));
+const result = buildFromDump(dump, readPrev, { minionLinks });
 for (const [file, data] of result.files) {
   const target = join(outDir, file);
   mkdirSync(dirname(target), { recursive: true });

@@ -4,6 +4,7 @@
  * read, plus a few extras, are written. Where RePoE adds data that isn't in the game files
  * (release state, trade site ids), we carry it over from a previous export when given one.
  */
+import { linkMinionSkills, minionsFromTables, type DatTables } from "./extracted.ts";
 import { parsePsg } from "./psg.ts";
 import { decodeStatDescFile, parseStatDescriptions, type StatDescEntry } from "./statdesc.ts";
 import { applyHandler, matches } from "./translations.ts";
@@ -360,7 +361,10 @@ export function buildPassiveTrees(dump: Dump): Map<string, unknown> {
         passives: g.nodes.map((n) => ({ hash: n.hash, radius: n.radius, position_clockwise: n.position, connections: n.connections, splines: n.splines })),
       };
     });
-    trees.set(tree.Id, { roots: psg.roots, skills_per_orbit: psg.skillsPerOrbit, orbit_radii: ORBIT_RADII, groups, passives: nodes });
+    const jewelSlots = (t.PassiveJewelSlots ?? [])
+      .map((j) => at(t.PassiveSkills, j.Slot)?.PassiveSkillGraphId as number | undefined)
+      .filter((h): h is number => h !== undefined && !!nodes[h]);
+    trees.set(tree.Id, { roots: psg.roots, skills_per_orbit: psg.skillsPerOrbit, orbit_radii: ORBIT_RADII, groups, passives: nodes, jewel_slots: jewelSlots });
   }
   return trees;
 }
@@ -618,7 +622,39 @@ export interface BuildResult {
  * Build every data file from a dump. `previous(file)` returns the same file from an older build
  * or RePoE export (for release states and trade site ids that aren't in the game files).
  */
-export function buildFromDump(dump: Dump, previous: (file: string) => any = () => undefined): BuildResult {
+/**
+ * Minion data: monster varieties, which skills summon which minions, minion level by gem level,
+ * and the stats every player minion has.
+ */
+export function buildMinions(dump: Dump, seedLinks?: { links?: Record<string, string[]>; anyMonster?: string[] }) {
+  const t = dump.tables;
+  const { varieties, displayTypes } = minionsFromTables(t as DatTables);
+  const links = linkMinionSkills(t as DatTables, seedLinks);
+  const minionLevels: Record<number, number> = {};
+  for (const r of t.MinionGemLevelScaling ?? []) minionLevels[r.GemLevel] = r.MinionLevel;
+  const intrinsicStats: Record<string, number> = {};
+  for (const r of t.PlayerMinionIntrinsicStats ?? []) {
+    const id = at(t.Stats, r.Stat)?.Id;
+    if (id) intrinsicStats[id] = (intrinsicStats[id] ?? 0) + (r.Value ?? 0);
+  }
+  return {
+    patch: dump.patch,
+    varieties,
+    displayTypes,
+    skillMinions: { ...links.guessed, ...links.links },
+    guessedSkillMinions: Object.keys(links.guessed),
+    anyMonsterSkills: links.anyMonster,
+    unlinkedMinionSkills: links.unmatched,
+    minionLevels,
+    intrinsicStats,
+  };
+}
+
+export function buildFromDump(
+  dump: Dump,
+  previous: (file: string) => any = () => undefined,
+  seeds: { minionLinks?: { links?: Record<string, string[]>; anyMonster?: string[] } } = {},
+): BuildResult {
   const files = new Map<string, unknown>();
   const notes: string[] = [];
   const counts: Record<string, number> = {};
@@ -664,6 +700,14 @@ export function buildFromDump(dump: Dump, previous: (file: string) => any = () =
   const uniques = buildUniques(dump);
   files.set("uniques.min.json", uniques);
   counts.uniques = Object.keys(uniques).length;
+
+  const minions = buildMinions(dump, seeds.minionLinks);
+  files.set("extracted/minions.json", minions);
+  counts.monsterVarieties = minions.varieties.length;
+  counts.linkedMinionSkills = Object.keys(minions.skillMinions).length;
+  if (minions.guessedSkillMinions.length) notes.push(`Minion links guessed by name (check): ${minions.guessedSkillMinions.join(", ")}`);
+  if (minions.unlinkedMinionSkills.length) notes.push(`Minion skills without a minion: ${minions.unlinkedMinionSkills.join(", ")}`);
+  if (!Object.keys(minions.minionLevels).length) notes.push("No MinionGemLevelScaling rows: minion level by gem level unknown.");
 
   for (const [id, tree] of buildPassiveTrees(dump)) files.set(`passive_skill_trees/${id}.min.json`, tree);
   const tree = files.get("passive_skill_trees/Default.min.json") as any;

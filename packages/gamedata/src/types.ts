@@ -82,6 +82,12 @@ export interface PassiveTree {
   nodes: Map<number, PassiveNode>;
   /** Class start nodes. */
   roots: number[];
+  /**
+   * Jewel socket node ids in the game's PassiveJewelSlots order (our extraction only). GGG's
+   * character JSON places jewels by index into this list; the order is the table's, not yet
+   * checked against a real character.
+   */
+  jewelSlots?: number[];
 }
 
 /** A skill's stats at one level, after merging constant and per-level values. */

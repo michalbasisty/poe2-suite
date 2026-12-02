@@ -1,0 +1,29 @@
+{
+  "_note": "Summoning skill (granted effect id) -> monster variety ids it creates. Matched by name to the game's player-summoned monsters on 0.5.5.10 and read over by hand; not yet checked in game. Skills under 'anyMonster' summon a monster the player picks (spectres, tamed beasts). The extraction guesses links for minion skills not listed here and reports them.",
+  "links": {
+    "RaiseZombiePlayer": ["Metadata/Monsters/Zombies/PlayerSummoned/PlayerSummonedZombie_"],
+    "SummonSkeletalWarriorsPlayer": ["Metadata/Monsters/Skeletons/PlayerSummoned/SkeletonWarriorPlayerSummoned"],
+    "SummonSkeletalReaversPlayer": ["Metadata/Monsters/Skeletons/PlayerSummoned/SkeletonReaverPlayerSummoned"],
+    "SummonSkeletalBrutesPlayer": ["Metadata/Monsters/Skeletons/PlayerSummoned/SkeletonBrutePlayerSummoned_"],
+    "SummonSkeletalSnipersPlayer": ["Metadata/Monsters/Skeletons/PlayerSummoned/SkeletonArcherPlayerSummoned"],
+    "SummonSkeletalFrostMagesPlayer": ["Metadata/Monsters/Skeletons/PlayerSummoned/SkeletonFrostMagePlayerSummoned"],
+    "SummonSkeletalStormMagesPlayer": ["Metadata/Monsters/Skeletons/PlayerSummoned/SkeletonStormMagePlayerSummoned_"],
+    "SummonSkeletalArsonistsPlayer": ["Metadata/Monsters/Skeletons/PlayerSummoned/SkeletonArsonistPlayerSummoned"],
+    "SummonSkeletalClericsPlayer": ["Metadata/Monsters/Skeletons/PlayerSummoned/SkeletonClericPlayerSummoned_"],
+    "UnearthPlayer": ["Metadata/Monsters/SkeletalConstruct/BoneConstructPlayerSummoned"],
+    "SummonInfernalHoundPlayer": ["Metadata/Monsters/Hellhound/HellhoundPlayerSummoned"],
+    "RagingSpiritsPlayer": ["Metadata/Monsters/RagingSpirit/RagingSpiritPlayerSummoned"],
+    "CorpseBeetlesPlayer": ["Metadata/Monsters/Monsters/CorpseBeetlePlayerSummoned"],
+    "HyenaCacklePlayer": ["Metadata/Monsters/HyenaMonster/HyenaCompanionPlayerSummoned"],
+    "WildProtectorPlayer": ["Metadata/Monsters/CompanionBear/CompanionBearPlayerSummoned"],
+    "HydraPlayer": ["Metadata/Monsters/Mirage/HydraPlayer"],
+    "RavenousSwarmPlayer": ["Metadata/Monsters/Daemon/RavenousSwarmPlayer/RavenousSwarmPlayerSummoned"],
+    "WardboundMinionsPlayer": ["Metadata/Monsters/LeagueExpeditionNew/PlayerSummoned/WardboundMinionPlayerSummoned"],
+    "VerisiumManifestationPlayer": ["Metadata/Monsters/LeagueExpeditionNew/PlayerSummoned/KalguurManifestationWispPlayerSummoned_"],
+    "ManifestWeaponPlayer": ["Metadata/Monsters/AnimatedItem/AnimatedWeaponPlayerSummoned"],
+    "SummonMercenaryCompanionPlayer": ["Metadata/Monsters/SummonedMercenaryCompanion"],
+    "SupportingFirePlayer": ["Metadata/Monsters/Daemon/ArtilleryPlayer/SummonArtilleryDaemon"],
+    "RhoaMountPlayer": ["Metadata/Monsters/RhoaPlayerSummoned/RhoaPlayerSummoned"]
+  },
+  "anyMonster": ["SummonSpectrePlayer", "SummonBeastPlayer", "SoulCrystalPlayer"]
+}

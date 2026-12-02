@@ -62,6 +62,12 @@ export interface RawGameData {
   monsterVarieties?: MonsterVariety[];
   /** display_minion_monster_type stat value -> variety id, from our extraction. */
   displayMinionTypes?: Record<number, string>;
+  /** Summoning skill id -> monster variety ids, from our extraction. */
+  skillMinions?: Record<string, string[]>;
+  /** Gem level -> minion level (MinionGemLevelScaling), from our extraction. */
+  minionLevels?: Record<number, number>;
+  /** Stats every player minion has (PlayerMinionIntrinsicStats), from our extraction. */
+  minionIntrinsicStats?: Record<string, number>;
 }
 
 /** All game data the engine needs, indexed for lookups. */
@@ -77,6 +83,9 @@ export class GameData {
   readonly monsterLevels = new Map<number, MonsterLevelStats>();
   readonly monsterVarieties = new Map<string, MonsterVariety>();
   readonly displayMinionTypes = new Map<number, string>();
+  readonly skillMinions = new Map<string, string[]>();
+  readonly minionLevels = new Map<number, number>();
+  readonly minionIntrinsicStats: Record<string, number>;
   readonly uniques: UniqueItem[];
   readonly tree: PassiveTree;
   readonly translations: Translations;
@@ -99,13 +108,19 @@ export class GameData {
     for (const l of normaliseMonsterLevels(raw.monsterLevels as never)) this.monsterLevels.set(l.level, l);
     for (const v of raw.monsterVarieties ?? []) this.monsterVarieties.set(v.id, v);
     for (const [k, v] of Object.entries(raw.displayMinionTypes ?? {})) this.displayMinionTypes.set(Number(k), v);
+    for (const [k, v] of Object.entries(raw.skillMinions ?? {})) this.skillMinions.set(k, v);
+    for (const [k, v] of Object.entries(raw.minionLevels ?? {})) this.minionLevels.set(Number(k), v);
+    this.minionIntrinsicStats = raw.minionIntrinsicStats ?? {};
     this.uniques = normaliseUniques(raw.uniques as never);
     this.tree = normaliseTree(raw.tree);
     this.translations = new Translations((raw.translations ?? []).flatMap((f) => normaliseTranslations(f as never[])));
   }
 
   /** Read a RePoE export folder (see scripts/fetch.ts). */
-  static fromDir(dir: string, extra: Pick<RawGameData, "monsterVarieties" | "displayMinionTypes"> = {}): GameData {
+  static fromDir(
+    dir: string,
+    extra: Pick<RawGameData, "monsterVarieties" | "displayMinionTypes" | "skillMinions" | "minionLevels" | "minionIntrinsicStats"> = {},
+  ): GameData {
     const read = (f: string) => JSON.parse(readFileSync(join(dir, f), "utf8"));
     // Written by scripts/extract.ts from the game's own files.
     const minions = existsSync(join(dir, EXTRACTED_MINIONS_FILE)) ? read(EXTRACTED_MINIONS_FILE) : undefined;
@@ -123,6 +138,9 @@ export class GameData {
       translations: REPOE_TRANSLATION_FILES.filter((f) => existsSync(join(dir, f))).map(read),
       monsterVarieties: minions?.varieties,
       displayMinionTypes: minions?.displayTypes,
+      skillMinions: minions?.skillMinions,
+      minionLevels: minions?.minionLevels,
+      minionIntrinsicStats: minions?.intrinsicStats,
       ...extra,
     });
   }
@@ -134,6 +152,12 @@ export class GameData {
   minionsForSkill(skillId: string): MonsterVariety[] {
     const skill = this.skills.get(skillId);
     const out: MonsterVariety[] = [];
+    // Our extraction links skills to minions directly (the display type table is empty in PoE 2).
+    for (const id of this.skillMinions.get(skillId) ?? []) {
+      const v = this.monsterVarieties.get(id);
+      if (v && !out.includes(v)) out.push(v);
+    }
+    if (out.length) return out;
     for (const set of skill?.statSets ?? []) {
       const first = set.levels.values().next().value;
       const type = first?.stats.display_minion_monster_type;
@@ -142,6 +166,18 @@ export class GameData {
       if (v && !out.includes(v)) out.push(v);
     }
     return out;
+  }
+
+  /**
+   * Minion level for a minion skill gem's level, from the game's MinionGemLevelScaling table.
+   * Undefined when the data has no table (RePoE export) or the level is out of range.
+   */
+  minionLevel(gemLevel: number): number | undefined {
+    if (this.minionLevels.has(gemLevel)) return this.minionLevels.get(gemLevel);
+    const levels = [...this.minionLevels.keys()].sort((a, b) => a - b);
+    if (!levels.length) return undefined;
+    const top = levels[levels.length - 1]!;
+    return gemLevel > top ? this.minionLevels.get(top) : undefined;
   }
 
   monsterLevel(level: number): MonsterLevelStats {
