@@ -1,10 +1,12 @@
 // Build planner calculations: POST /api/planner/calc with a Build, answers calcBuild's BuildResult.
+// Build import (our build file / share code, PoB, GGG character): POST /api/planner/import.
 // Game data is read once from the newest folder in .cache/gamedata (or POE2_GAMEDATA_DIR).
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { Hono } from "hono";
 import { calcBuild, type Build } from "@poe2/engine";
 import { GameData } from "@poe2/gamedata";
+import { decodeShareCode, fetchGggCharacter, fetchPobCode, importGggCharacter, importPob, ItemResolver, readBuildFile } from "@poe2/import";
 
 const CACHE = resolve(import.meta.dirname, "../../../.cache/gamedata");
 
@@ -39,4 +41,41 @@ export function plannerRoutes(app: Hono): void {
     }
     return c.json(calcBuild(gd, build, { quiet: true }));
   });
+
+  app.post("/api/planner/import", async (c) => {
+    const b: { kind?: string; text?: string; account?: string; character?: string } = await c.req
+      .json<{ kind?: string; text?: string; account?: string; character?: string }>()
+      .catch(() => ({}));
+    const text = (b.text ?? "").trim();
+    try {
+      if (b.kind === "build" || b.kind === "share" || b.kind === "pob" || b.kind === "ggg") {
+        if (b.kind === "build") return c.json({ build: readBuildFile(text), warnings: [], items: [] });
+        if (b.kind === "share") return c.json({ build: await decodeShareCode(text), warnings: [], items: [] });
+        const gd = gameData(); // throws with a clear message when there is no game data
+        const resolver = itemResolver();
+        if (b.kind === "pob") {
+          const code = /^https?:\/\//i.test(text) ? await fetchPobCode(text, uaFetch) : text;
+          return c.json(await importPob(gd, resolver, code));
+        }
+        if (!b.account || !b.character) return c.json({ error: "Need the account and character name" }, 400);
+        return c.json(importGggCharacter(gd, resolver, await fetchGggCharacter(b.account, b.character, uaFetch)));
+      }
+      return c.json({ error: "kind must be build, share, pob or ggg" }, 400);
+    } catch (e) {
+      return c.json({ error: (e as Error).message }, 400);
+    }
+  });
 }
+
+/** ItemResolver compiles every stat description: build it once, not per import. */
+let resolver: ItemResolver | undefined;
+function itemResolver(): ItemResolver {
+  return (resolver ??= new ItemResolver(gameData()));
+}
+
+/** GGG asks for a descriptive User-Agent; character-window is not the trade API, so it has no limiter. */
+const uaFetch: typeof fetch = (input, init) => {
+  const headers = new Headers(init?.headers);
+  if (!headers.has("User-Agent")) headers.set("User-Agent", process.env.POE2_USER_AGENT ?? "poe2-suite/0.1 (local prototype)");
+  return fetch(input, { ...init, headers });
+};

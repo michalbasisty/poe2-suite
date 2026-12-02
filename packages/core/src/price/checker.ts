@@ -97,12 +97,18 @@ export class PriceChecker {
 
   /** Full price check: prepare, then search and fetch listings from the trade API. */
   async check(req: PriceCheckRequest): Promise<PriceCheckResult> {
-    return this.run(await this.prepare(req), req);
+    return this.price(await this.prepare(req), req);
   }
 
   /** Full price check for an already-parsed item. */
   async checkParsed(item: ParsedItem, req: Omit<PriceCheckRequest, "text">): Promise<PriceCheckResult> {
-    return this.run(await this.prepareParsed(item, req), req);
+    return this.price(await this.prepareParsed(item, req), req);
+  }
+
+  /** Search and fetch for a prepared item. Public so callers can price currency another way first. */
+  async price(prep: PreparedSearch & { built: BuiltQuery }, req: Omit<PriceCheckRequest, "text">): Promise<PriceCheckResult> {
+    const { built, ...rest } = prep;
+    return this.run({ built, ...rest }, req);
   }
 
   private async run({ built, ...prep }: PreparedSearch & { built: BuiltQuery }, req: Omit<PriceCheckRequest, "text">): Promise<PriceCheckResult> {

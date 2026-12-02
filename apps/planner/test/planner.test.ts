@@ -80,9 +80,9 @@ describe("build state", () => {
     expect(reduce(s, { type: "removeGroup", index: 0 }).mainSkill).toBe(1);
     expect(reduce(s, { type: "moveGroup", index: 2, to: 1 }).mainSkill).toBe(1);
   });
-  it("round-trips share codes", () => {
+  it("round-trips share codes", async () => {
     const s = { ...b, name: "Zoë's minions ☠" };
-    expect(fromShareCode(toShareCode(s))).toEqual(s);
+    expect(await fromShareCode(await toShareCode(s))).toEqual(s);
   });
 });
 

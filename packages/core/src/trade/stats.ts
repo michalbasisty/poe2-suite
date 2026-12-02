@@ -45,10 +45,13 @@ export class StatIndex {
       for (const e of group.entries) {
         // Some stat texts span lines ("...\n..."); match on the first line too.
         for (const t of new Set([e.text, e.text.split("\n")[0]!])) {
-          const key = toTemplate(t);
-          const list = map.get(key) ?? [];
-          list.push({ id: e.id, text: e.text });
-          map.set(key, list);
+          // Live trade texts omit the leading "+" that copied item text has ("# to maximum Life"),
+          // so index both forms. Without this every "+life"/"+resist" mod fails to match.
+          for (const key of new Set([toTemplate(t), toTemplate(t.replace(/^[+-]/, ""))])) {
+            const list = map.get(key) ?? [];
+            list.push({ id: e.id, text: e.text });
+            map.set(key, list);
+          }
         }
       }
       this.byGroup.set(group.id, map);
@@ -78,7 +81,11 @@ export class StatIndex {
   match(mod: ParsedMod, localItem = false): StatMatch | undefined {
     const groups = SOURCE_TO_GROUP[mod.source];
     const average = mod.values.length ? mod.values.reduce((a, b) => a + b, 0) / mod.values.length : undefined;
-    const candidates: { template: string; value: number | undefined }[] = [{ template: toTemplate(mod.text), value: average }];
+    const base = toTemplate(mod.text);
+    const candidates: { template: string; value: number | undefined }[] = [{ template: base, value: average }];
+    // Copied text carries a leading "+" ("+87 to maximum Life") that live trade texts drop.
+    const unsigned = base.replace(/^[+-]/, "");
+    if (unsigned !== base) candidates.push({ template: unsigned, value: average });
 
     // "-10% to Cold Resistance" is listed as "+#% to Cold Resistance" with a negative value.
     if (/^-/.test(mod.text)) candidates.push({ template: toTemplate(mod.text.replace(/^-/, "+")), value: average });

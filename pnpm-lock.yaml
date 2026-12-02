@@ -35,6 +35,9 @@ importers:
       '@poe2/gamedata':
         specifier: workspace:*
         version: link:../../packages/gamedata
+      '@poe2/import':
+        specifier: workspace:*
+        version: link:../../packages/import
       react:
         specifier: ^18.3.1
         version: 18.3.1
@@ -69,6 +72,9 @@ importers:
       '@poe2/gamedata':
         specifier: workspace:*
         version: link:../../packages/gamedata
+      '@poe2/import':
+        specifier: workspace:*
+        version: link:../../packages/import
       hono:
         specifier: ^4.6.0
         version: 4.13.23

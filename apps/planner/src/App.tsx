@@ -9,6 +9,7 @@ import { ItemsPanel } from "./items/ItemsPanel.tsx";
 import { MinionsPanel } from "./minions/MinionsPanel.tsx";
 import { SkillsPanel } from "./skills/SkillsPanel.tsx";
 import { fromShareCode, historyReducer, loadSaved, newBuild, save, toShareCode, type History } from "./state/build.ts";
+import { readBuildFile } from "@poe2/import/buildfile";
 import { NotCalculatedPanel } from "./stats/NotCalculatedPanel.tsx";
 import { BreakdownDrawer, StatsSidebar } from "./stats/StatsSidebar.tsx";
 import { TreePanel } from "./tree/TreePanel.tsx";
@@ -161,17 +162,58 @@ function Planner({ data }: { data: PlannerData }) {
 }
 
 function SharePanel({ build, onLoad, onNew }: { build: Build; onLoad: (b: Build) => void; onNew: () => void }) {
-  const code = useMemo(() => toShareCode(build), [build]);
+  const [code, setCode] = useState("");
   const [input, setInput] = useState("");
+  const [account, setAccount] = useState("");
+  const [character, setCharacter] = useState("");
   const [err, setErr] = useState<string>();
-  const load = (text: string) => {
+  const [note, setNote] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void toShareCode(build).then((c) => live && setCode(c));
+    return () => {
+      live = false;
+    };
+  }, [build]);
+
+  async function load(text: string) {
+    const t = text.trim();
+    if (!t) return;
+    setErr(undefined);
+    setNote(undefined);
+    setBusy(true);
     try {
-      const t = text.trim();
-      onLoad(t.startsWith("{") ? (JSON.parse(t) as Build) : fromShareCode(t));
+      if (t.startsWith("{")) onLoad(readBuildFile(t));
+      else if (t.startsWith("p2s1_")) onLoad(await fromShareCode(t));
+      // Anything else is a PoB code, PoB XML or a pobb.in link: the server has the game data to read it.
+      else report(await apiImport({ kind: "pob", text: t }));
     } catch (e) {
       setErr(`Couldn't read that: ${(e as Error).message}`);
+    } finally {
+      setBusy(false);
     }
-  };
+  }
+
+  function report(res: { build: Build; warnings?: string[] }) {
+    onLoad(res.build);
+    const n = res.warnings?.length ?? 0;
+    setNote(n ? `Imported with ${n} warning${n === 1 ? "" : "s"}: ${res.warnings!.slice(0, 3).join("; ")}${n > 3 ? "…" : ""}` : "Imported.");
+  }
+
+  async function importCharacter() {
+    setErr(undefined);
+    setNote(undefined);
+    setBusy(true);
+    try {
+      report(await apiImport({ kind: "ggg", account, character }));
+    } catch (e) {
+      setErr(`Couldn't import that character: ${(e as Error).message}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const download = () => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify(build, null, 2)], { type: "application/json" }));
@@ -182,7 +224,7 @@ function SharePanel({ build, onLoad, onNew }: { build: Build; onLoad: (b: Build)
     <div className="share card">
       <div className="row">
         <label className="grow">
-          Share code (this planner's own format)
+          Share code (poe2-suite format, p2s1_)
           <input readOnly value={code} onFocus={(e) => e.target.select()} />
         </label>
         <button className="secondary small" onClick={() => void navigator.clipboard?.writeText(code)}>Copy</button>
@@ -190,15 +232,36 @@ function SharePanel({ build, onLoad, onNew }: { build: Build; onLoad: (b: Build)
         <button className="secondary small" onClick={onNew}>New build</button>
       </div>
       <div className="row">
-        <textarea className="grow" rows={2} placeholder="Paste a share code or build JSON" value={input} onChange={(e) => setInput(e.target.value)} />
-        <button onClick={() => load(input)} disabled={!input.trim()}>Load</button>
+        <textarea className="grow" rows={2} placeholder="Share code, build JSON, PoB code / XML, or a pobb.in link" value={input} onChange={(e) => setInput(e.target.value)} />
+        <button onClick={() => void load(input)} disabled={!input.trim() || busy}>Load</button>
         <label className="secondary small file-btn">
           Open file
-          <input type="file" accept=".json" hidden onChange={(e) => e.target.files?.[0]?.text().then(load)} />
+          <input type="file" accept=".json,.txt" hidden onChange={(e) => e.target.files?.[0]?.text().then((t) => void load(t))} />
         </label>
       </div>
+      <div className="row">
+        <label className="grow">
+          GGG account
+          <input value={account} onChange={(e) => setAccount(e.target.value)} placeholder="Account name" />
+        </label>
+        <label className="grow">
+          Character
+          <input value={character} onChange={(e) => setCharacter(e.target.value)} placeholder="Character name" />
+        </label>
+        <button className="secondary" onClick={() => void importCharacter()} disabled={!account.trim() || !character.trim() || busy}>
+          Import character
+        </button>
+      </div>
       {err && <div className="bad">{err}</div>}
-      <div className="meta">PoB codes and GGG character import come with the import package (stream C).</div>
+      {note && <div className="meta">{note}</div>}
+      <div className="meta">The profile and its characters tab must be public. PoB and character import use the local server (game data).</div>
     </div>
   );
+}
+
+async function apiImport(body: Record<string, string>): Promise<{ build: Build; warnings?: string[] }> {
+  const r = await fetch("/api/planner/import", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const j = (await r.json()) as { build?: Build; warnings?: string[]; error?: string };
+  if (!r.ok || !j.build) throw new Error(j.error ?? `HTTP ${r.status}`);
+  return { build: j.build, warnings: j.warnings };
 }

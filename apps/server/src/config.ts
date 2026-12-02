@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { createMockFetch, TradeClient, type TradeClientOptions } from "@poe2/core";
 
 export const config = {
@@ -9,8 +10,8 @@ export const config = {
   userAgent: process.env.POE2_USER_AGENT ?? "poe2-suite/0.1 (local prototype)",
   poesessid: process.env.POESESSID || undefined,
   /** Local data (imported stash, price overrides, net-worth snapshots). Mock mode uses its own folder. */
-  dataDir: process.env.POE2_DATA_DIR ?? new URL(process.env.POE2_MOCK === "1" ? "../../../.data-mock/" : "../../../.data/", import.meta.url).pathname,
-  cacheDir: process.env.POE2_CACHE_DIR ?? new URL("../../../.cache/", import.meta.url).pathname,
+  dataDir: process.env.POE2_DATA_DIR ?? fileURLToPath(new URL(process.env.POE2_MOCK === "1" ? "../../../.data-mock/" : "../../../.data/", import.meta.url)),
+  cacheDir: process.env.POE2_CACHE_DIR ?? fileURLToPath(new URL("../../../.cache/", import.meta.url)),
 };
 
 export function makeClient(): TradeClient {

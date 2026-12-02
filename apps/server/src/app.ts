@@ -4,9 +4,24 @@ import { Hono } from "hono";
 import { plannerRoutes } from "./planner.ts";
 import { stashRoutes } from "./stash-routes.ts";
 import type { JsonStore } from "./store.ts";
-import { PriceChecker, RateLimitedError, TradeApiError, type StatsCache, type StatsResponse, type TradeClient } from "@poe2/core";
+import { NinjaPrices, PriceChecker, RateLimitedError, TradeApiError, type ParsedItem, type StatsCache, type StatsResponse, type TradeClient } from "@poe2/core";
 
 const STATS_TTL_MS = 24 * 3600 * 1000;
+
+/** Currency, runes, fragments: traded in bulk, not through the item search. */
+function isStackable(item: ParsedItem): boolean {
+  return item.rarity === "Currency" || /stackable currency/i.test(item.itemClass);
+}
+
+/** Price one stackable from poe.ninja's exchange table (the same source the stash pricer uses). */
+async function ninjaPrice(ninja: NinjaPrices, item: ParsedItem, league: string): Promise<{ amount: number; currency: string; confidence: "medium" } | undefined> {
+  try {
+    const p = (await ninja.priceMany([{ id: "unit", tabId: "", quantity: 1, item }], league)).get("unit");
+    return p ? { amount: p.amount, currency: p.currency, confidence: "medium" } : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 /** Stat definitions change only with patches: cache them on disk for a day. */
 export function fileStatsCache(dir: string): StatsCache {
@@ -30,6 +45,7 @@ export function fileStatsCache(dir: string): StatsCache {
 
 export function createApp(client: TradeClient, opts: { mock: boolean; directLookup: boolean; league: string; cache?: StatsCache; store: JsonStore; hasSession?: boolean }) {
   const checker = new PriceChecker(client, opts.cache);
+  const ninja = new NinjaPrices(client);
   const app = new Hono();
 
   app.onError((err, c) => {
@@ -87,9 +103,29 @@ export function createApp(client: TradeClient, opts: { mock: boolean; directLook
       baseCurrency?: string;
     }>();
     if (!body.text?.trim()) return c.json({ error: "Paste an item (Ctrl+C in game) into `text`." }, 400);
-    const result = await checker.check({
-      text: body.text,
-      league: body.league || opts.league,
+    const league = body.league || opts.league;
+    const prepared = await checker.prepare({ text: body.text, league, query: queryOpts(body) });
+    // Currency, runes and fragments: the item search matches waystone-priced noise, so price
+    // them from poe.ninja's exchange table instead.
+    if (isStackable(prepared.item)) {
+      const { built: _built, ...prep } = prepared;
+      const price = await ninjaPrice(ninja, prepared.item, league);
+      return c.json({
+        ...prep,
+        searchId: "",
+        searchUrl: prep.tradeLink,
+        total: 0,
+        summary: {
+          listings: [],
+          byCurrency: price ? [{ currency: price.currency, count: 1, min: price.amount, median: price.amount, suggested: price.amount }] : [],
+          mainCurrency: price?.currency,
+          suggested: price,
+        },
+        mock: opts.mock,
+      });
+    }
+    const result = await checker.price(prepared, {
+      league,
       fetchCount: body.fetchCount,
       query: queryOpts(body),
       summary: { rates: body.rates, baseCurrency: body.baseCurrency },

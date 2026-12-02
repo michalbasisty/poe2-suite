@@ -12,6 +12,7 @@
   "dependencies": {
     "@poe2/engine": "workspace:*",
     "@poe2/gamedata": "workspace:*",
+    "@poe2/import": "workspace:*",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },

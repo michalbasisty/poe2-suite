@@ -73,7 +73,7 @@ Local data (all gitignored): `.cache/gamedata/<patch>/` (game data the app reads
 ```bash
 pnpm install
 cp .env.example .env            # set POE2_USER_AGENT with a contact, POE2_LEAGUE (exact league name)
-pnpm test                       # offline unit tests: 139 pass, 1 skipped (2 Dec)
+pnpm test                       # 147 pass (139 of them offline; the rest need .cache/gamedata) on 2 Dec
 pnpm typecheck
 
 pnpm dev                        # price checker + stash UI on :5173, API on :8787
@@ -121,8 +121,9 @@ Last run on main: 2 Dec 16:48 UTC, green, game version 0.5.5.10.
 | Import: build file, share code, PoB PoE 2 import, GGG character import, item text -> mod ids | merged, live fetch untested | #6 |
 | Planner UI | merged | #7 |
 | Launch-day game data: own extraction, uniques, patch workflow | merged, workflow live | #8 |
-| Price checker | on main since the start, never tested against live trade | — |
-| Stash pricer | merged into main with this handoff | #2 |
+| Price checker | live-tested on 2 Dec (rare with all mods matched, currency via poe.ninja); two matching bugs fixed | — |
+| Stash pricer | merged; poe.ninja exchange verified live, uniques now via trade lookups | #2 |
+| Planner import (build file, p2s1_ code, PoB, GGG character) | server route + UI merged on 2 Dec; PoB verified end-to-end locally | — |
 
 Coverage on 0.5.5.10: stat uses understood 81.3% on the tree, 60.8% on item mods (defence stats 78.6%).
 
@@ -130,12 +131,21 @@ Coverage on 0.5.5.10: stat uses understood 81.3% on the tree, 60.8% on item mods
 
 **Needs Michał's PC / the live game** (the cloud can't reach GGG trade or poe.ninja: `/api/trade2/*` returns 403 to cloud IPs):
 
-1. **Live trade test of the price checker.** `pnpm dev` with a real `POE2_USER_AGENT`, paste items of each kind
-   (rare, unique, currency, gem). Check `ITEM_CLASS_CATEGORY` and stat matching against live data, and `GET /api/rate-limit`.
-2. **poe.ninja PoE 2 URLs** in `packages/core/src/stash/sources.ts` (`exchangeUrl`, `itemUrl`) are guesses. Open them in a
-   browser, fix the paths and response shape if needed.
+1. **Live trade test of the price checker.** Done on this PC, 2 Dec (Runes of Aldur): a real rare
+   (Brimstone Ward, 5 mods) priced at ~100 divine from 2 live listings with all mods matched. Two bugs
+   found and fixed: `pathname` on Windows broke `.cache` (every rare item failed with ENOENT; now
+   `fileURLToPath`), and live stat texts have no leading `+` (`# to maximum Life`) while copied text does,
+   so every `+life`/`+resist` mod was unmatched (now indexed and tried both ways). Still open: a pasted
+   unique returns 0 listings when the trade filter for `corrupted` excludes the league's stock — the
+   query is right, the UI should say "no listings for these filters" more clearly.
+2. **poe.ninja PoE 2 URLs** in `packages/core/src/stash/sources.ts`: checked live on 2 Dec. The exchange
+   overview works for Currency, Fragments, Runes, Essences, SoulCores, Expedition, Ritual, Delirium,
+   Breach, Abyss, UncutGems, LineageSupportGems and Idols (Omens is empty but 200). The item overview
+   (uniques) returns 404, so `uniqueTypes` is now empty and uniques are priced by trade lookups.
 3. **Stash import**: try the experimental `POST /api/stash/fetch` with `POESESSID` (may not serve PoE 2 at all).
-4. **GGG character import** (`fetchGggCharacter`, character-window realm=poe2) and **pobb.in** fetch in `packages/import`: untested live.
+4. **GGG character import** (`fetchGggCharacter`, character-window realm=poe2) is wired behind
+   `POST /api/planner/import` {kind:"ggg"} and the planner's Import / export panel, but has not been run
+   against a real public profile yet.
 5. **Defence/base constants** in `packages/engine/src/defence/constants.ts`, all `verified: false`: life per level 12,
    mana per level 4, +2 life per Str, +2 mana per Int, +6 accuracy per Dex, base evasion 27, armour factor 10
    (AR / (AR + 10 × hit)), deflect prevents 40%, max block 75, max res 75 / hard cap 90, quest spirit 100, no default
@@ -151,9 +161,12 @@ Coverage on 0.5.5.10: stat uses understood 81.3% on the tree, 60.8% on item mods
    their name until poe2db updates (usually within a day). Manual entry in the item editor is the fallback.
 8. **Minion links**: `DisplayMinionMonsterType` is empty in PoE 2, so skill → minion comes from `seed/minion-links.json`
    + name matching. The build report lists guessed/unlinked skills; fix those in the seed file.
-9. **Planner integration** left from stream D: import (`@poe2/import`) behind server routes and UI, weapon-set points,
-   rune sockets, jewel radius. GGG jewel index → socket needs `jewelSlots` from the tree extraction (now extracted; check it's used).
+9. **Planner integration**: done on 2 Dec — `POST /api/planner/import` reads our build file, the canonical
+   `p2s1_` share code (the planner no longer has its own base64 codec), PoB codes / XML / pobb.in links and
+   GGG characters; the Import / export panel in the planner calls it and shows the import warnings.
+   Left: weapon-set points in the tree UI, rune sockets in the item editor, jewel radius.
 10. **Coverage**: target 80% of stat uses on tree and items by launch; work from `pnpm --filter @poe2/engine coverage`.
+    61.0% on item mods on 2 Dec (top unknown: `local_jewel_effect_base_radius`, `local_hand_wraps_*`, life/mana leech).
 11. **Minion planner milestone** (engine-plan Dec 5–9): 10 minion setups checked against in-game numbers.
 12. README's first paragraph still describes only the price checker and stash pricer; the planner sections below it are current.
 
@@ -169,7 +182,12 @@ Coverage on 0.5.5.10: stat uses understood 81.3% on the tree, 60.8% on item mods
 
 - The scheduled workflow only runs from `main`.
 - `pathofexile-dat` and PoB Lua were blocked in the cloud sessions; locally you can run `update` directly.
+- GGG's 429 response carries no `X-Rate-Limit-*` headers, only `Retry-After`; the limiter falls back to
+  that and keeps its default tiers until a 200 arrives, so a fresh process can fire once into a still-active
+  IP penalty. Wait it out instead of restarting the server to "reset" the limit — the penalty is on the IP.
 - poe2wiki answers 403 to automated fetches; poe2db works.
+- Real live items' `explicitMods` in GGG item JSON are objects with a `description` that contains
+  `[Type|Display]` markup (not plain strings); strip it when rebuilding copied text.
 - GGG asks tools to send a descriptive User-Agent with contact info; keep all GGG/poe.ninja HTTP inside `TradeClient`.
 - `POESESSID` is a password: only in `.env`, only sent to pathofexile.com, never committed.
 - `/mnt/project-files/poe2-suite` in the cloud project is an old copy; GitHub `main` is the source of truth.

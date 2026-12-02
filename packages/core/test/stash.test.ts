@@ -101,8 +101,39 @@ describe("valueStash", () => {
     expect(list.map((l) => l.note)).toEqual(["~price 1.9 divine", "~price 19 exalted"]);
   });
 
-  it("diffs snapshots", () => {
-    const d = diffSnapshots(
+  it("sends uniques to trade lookups, since poe.ninja has no PoE 2 unique prices", async () => {
+    const item = (id: string, rarity: "Unique" | "Normal" | "Rare", mods: number): StashItem => ({
+      id,
+      tabId: "t",
+      quantity: 1,
+      item: {
+        itemClass: "Rings",
+        rarity,
+        name: id,
+        baseType: "Iron Ring",
+        corrupted: false,
+        unidentified: false,
+        mirrored: false,
+        properties: [],
+        requirements: {},
+        mods: Array.from({ length: mods }, (_, i) => ({ text: `mod ${i}`, source: "explicit", values: [i + 1] })),
+        unparsed: [],
+      },
+    });
+    const looked: string[] = [];
+    const checker = {
+      checkParsed: async (it: { name: string }) => {
+        looked.push(it.name);
+        return { summary: { suggested: { amount: 1, currency: "exalted", confidence: "high" } } };
+      },
+    } as unknown as PriceChecker;
+    const trade = new TradePrices(checker);
+    const priced = await trade.priceMany([item("Blackheart", "Unique", 2), item("Plain Base", "Normal", 0), item("Rare Ring", "Rare", 5)], "L");
+    expect(looked).toEqual(["Blackheart", "Rare Ring"]);
+    expect(priced.get("Blackheart")).toMatchObject({ amount: 1, source: "trade" });
+  });
+
+  it("diffs snapshots", () => {    const d = diffSnapshots(
       { at: "1", league: "L", baseCurrency: "exalted", total: 100, tabs: [{ tabId: "a", name: "A", value: 100 }] },
       { at: "2", league: "L", baseCurrency: "exalted", total: 150, tabs: [{ tabId: "a", name: "A", value: 120 }, { tabId: "b", name: "B", value: 30 }] },
     );

@@ -105,7 +105,9 @@ const NINJA_DEFAULTS: Required<NinjaOptions> = {
   exchangeUrl: "https://poe.ninja/poe2/api/economy/exchange/current/overview?league={league}&type={type}",
   exchangeTypes: ["Currency", "Fragments", "Runes", "Essences", "SoulCores", "Omens", "Expedition", "Ritual", "Delirium", "Breach", "Abyss", "UncutGems", "LineageSupportGems", "Idols"],
   itemUrl: "https://poe.ninja/poe2/api/economy/stash/current/item/overview?league={league}&type={type}",
-  uniqueTypes: ["UniqueWeapon", "UniqueArmour", "UniqueAccessory", "UniqueFlask", "UniqueJewel", "UniqueRelic"],
+  // poe.ninja's PoE 2 item endpoint 404s (uniques have no bulk source any more), so uniques are
+  // priced by trade lookups instead — see TradePrices below.
+  uniqueTypes: [],
   gemTypes: [],
   ttlMs: 30 * 60 * 1000,
 };
@@ -202,7 +204,12 @@ export class TradePrices implements PriceSource {
 
   async priceMany(items: StashItem[], league: string): Promise<Map<string, UnitPrice>> {
     this.stoppedEarly = undefined;
-    const filter = this.opts.filter ?? ((s) => s.item.rarity === "Rare" && !s.item.unidentified && s.item.mods.length >= 3);
+    const filter =
+      this.opts.filter ??
+      ((s) =>
+        (s.item.rarity === "Rare" && !s.item.unidentified && s.item.mods.length >= 3) ||
+        // Uniques have no bulk source: poe.ninja's PoE 2 item endpoint is gone, so one trade lookup each.
+        s.item.rarity === "Unique");
     const todo = items.filter(filter).slice(0, this.opts.maxLookups ?? 15);
     const out = new Map<string, UnitPrice>();
     for (const s of todo) {

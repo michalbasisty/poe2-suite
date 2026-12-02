@@ -58,6 +58,31 @@ describe("buildQuery", () => {
     expect(b.strategy).toBe("by-type");
     expect(b.query.query.type).toBe("Exalted Orb");
   });
+
+  it("matches '+' item mods against live trade texts that omit the plus", () => {
+    // The live /api/trade2/data/stats uses "# to maximum Life"; copied items say "+87 to maximum Life".
+    const live = {
+      result: [
+        {
+          id: "explicit",
+          label: "Explicit",
+          entries: [
+            { id: "explicit.stat_3299347043", text: "# to maximum Life", type: "explicit" },
+            { id: "explicit.stat_3372524247", text: "#% to Fire Resistance", type: "explicit" },
+            { id: "explicit.stat_4220027924", text: "#% to Cold Resistance", type: "explicit" },
+          ],
+        },
+      ],
+    };
+    const b = buildQuery(fx("rare-chest.txt"), new StatIndex(live));
+    const ids = b.matched.map((m) => m.statId);
+    expect(ids).toContain("explicit.stat_3299347043");
+    expect(ids).toContain("explicit.stat_3372524247");
+    expect(ids).toContain("explicit.stat_4220027924");
+    const filters = b.query.query.stats![0]!.filters;
+    expect(filters.find((f) => f.id === "explicit.stat_3299347043")?.value).toEqual({ min: 73 });
+    expect(filters.find((f) => f.id === "explicit.stat_4220027924")?.value).toEqual({ max: -8 });
+  });
 });
 
 describe("tradeSearchLink", () => {

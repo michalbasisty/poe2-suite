@@ -131,19 +131,5 @@ export function newBuild(version: string, className: string, start: number): Bui
   return { ...b, level: 90, tree: { nodes: [start] } };
 }
 
-/** Plain share code until stream C's format lands: base64url of the build JSON. */
-export function toShareCode(build: Build): string {
-  const bytes = new TextEncoder().encode(JSON.stringify(build));
-  let bin = "";
-  bytes.forEach((x) => (bin += String.fromCharCode(x)));
-  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-export function fromShareCode(code: string): Build {
-  const b64 = code.trim().replace(/-/g, "+").replace(/_/g, "/");
-  const bin = atob(b64 + "===".slice((b64.length + 3) % 4));
-  const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
-  const build = JSON.parse(new TextDecoder().decode(bytes)) as Build;
-  if (!build || typeof build !== "object" || !Array.isArray(build.tree?.nodes)) throw new Error("Not a planner build");
-  return build;
-}
+/** Share codes use @poe2/import's canonical `p2s1_` format (compressed build JSON). */
+export { encodeShareCode as toShareCode, decodeShareCode as fromShareCode } from "@poe2/import/buildfile";

@@ -1,7 +1,7 @@
 # poe2-suite
 
-Path of Exile 2 tools that share one core. So far: the **price checker** and the **stash pricer**.
-The stash pricer and build planner will reuse `@poe2/core` (item parsing, trade client, pricing).
+Path of Exile 2 tools that share one core: the **price checker**, the **stash pricer**, and a **build
+planner** with our own calculation engine on game data (not Path of Building).
 
 ```
 packages/core     shared logic, no UI: item parser, trade API client + rate limiter,
@@ -74,10 +74,13 @@ not taking new API applications), so there are three ways in:
 Importing a tab with an id that already exists replaces it, so re-importing refreshes a tab.
 
 **Pricing.** `valueStash` tries sources in order and the first price wins:
-manual overrides you set ("Set price") → poe.ninja bulk prices (currency, runes, fragments,
-uniques...; cached 30 min per league) → trade lookups for identified rares (capped per run,
-default 10, rate limited; stops cleanly if the limit would be hit). Everything is converted
-into one currency with poe.ninja's rates.
+manual overrides you set ("Set price") → poe.ninja bulk prices (currency, runes, fragments, essences,
+soul cores, omens...; cached 30 min per league) → trade lookups for identified rares and uniques
+(capped per run, default 10, rate limited; stops cleanly if the limit would be hit). Everything is
+converted into one currency with poe.ninja's rates.
+
+Uniques have no poe.ninja bulk source any more (its PoE 2 item overview endpoint returns 404), so each
+unique gets one trade lookup by name + base type.
 
 **Managing.** Totals per tab and rarity, a "worth listing" list with ready-to-paste
 `~price` notes (5% undercut, currency left out since it sells on the Currency Exchange), and a
@@ -85,8 +88,10 @@ snapshot after every run so you can see value change over time.
 
 Data is stored as JSON in `.data/` (`.data-mock/` in mock mode), set with `POE2_DATA_DIR`.
 
-The poe.ninja URLs in `NinjaPrices` are best guesses at its PoE 2 API and are configurable;
-they could not be checked from the build environment.
+The poe.ninja URLs in `NinjaPrices` are configurable. Checked live on 2 Dec 2026: the exchange
+overview works for currency, fragments, runes, essences, soul cores, expedition, ritual, delirium,
+breach, abyss, uncut gems, lineage support gems and idols; the item overview (uniques) is gone, so
+uniques are priced by trade lookups instead.
 
 ## Rate limits
 
@@ -112,4 +117,6 @@ instead of hanging. `GET /api/rate-limit` shows current usage.
 - The trade2 endpoints are what the official site uses; GGG does not document them for third
   parties. Popular tools use them the same way. Keep the rate limiter in the path.
 - `ITEM_CLASS_CATEGORY` and stat matching need checking against live data after each patch.
-- Not yet tested against the live site from this prototype's build environment (network blocked there).
+  First live check (local, 2 Dec 2026, Runes of Aldur): all categories and all mod lines of real
+  items matched; live stat texts omit the leading `+` that copied text has (`# to maximum Life`
+  vs `+87 to maximum Life`), which `StatIndex` now handles.

@@ -12,6 +12,7 @@
     "@poe2/core": "workspace:*",
     "@poe2/engine": "workspace:*",
     "@poe2/gamedata": "workspace:*",
+    "@poe2/import": "workspace:*",
     "hono": "^4.6.0"
   }
 }
