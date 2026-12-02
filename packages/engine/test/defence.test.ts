@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { GameData, type MonsterVariety } from "@poe2/gamedata";
@@ -184,5 +184,35 @@ describe("skills in calcBuild", () => {
     expect(d.life).toBe(Math.floor(lvl.allyLife * 0.7 * 1.5));
     expect(d.armour).toBe(Math.floor(lvl.armour));
     expect(d.resists).toEqual({ fire: 75, cold: 75, lightning: 75, chaos: 20 });
+  });
+});
+
+// Full game data from `pnpm --filter @poe2/gamedata fetch`, when present (skipped in CI without it).
+const cacheRoot = join(import.meta.dirname, "../../../.cache/gamedata");
+const cacheDir = existsSync(cacheRoot) ? readdirSync(cacheRoot).sort().map((d) => join(cacheRoot, d)).pop() : undefined;
+
+describe.skipIf(!cacheDir)("calcBuild on full game data", () => {
+  it("level 90 Warrior with a mace, armour and shield", () => {
+    const full = GameData.fromDir(cacheDir!);
+    const pick = (cls: string, f: (p: Record<string, unknown>) => boolean) =>
+      [...full.baseItems.values()].filter((b) => b.itemClass === cls && b.releaseState === "released" && f(b.properties)).sort((a, b) => b.dropLevel - a.dropLevel)[0]!;
+    const b = emptyBuild(full.version, "Warrior");
+    b.level = 90;
+    const mace = pick("One Hand Mace", () => true);
+    const body = pick("Body Armour", (p) => !!p.armour && !p.evasion && !p.energy_shield);
+    const shield = pick("Shield", (p) => !!p.armour && !p.evasion && !p.energy_shield);
+    b.items["Weapon 1"] = { baseId: mace.id, rarity: "Normal", mods: [] };
+    b.items["Body Armour"] = { baseId: body.id, rarity: "Normal", quality: 20, mods: [] };
+    b.items["Offhand 1"] = { baseId: shield.id, rarity: "Normal", mods: [] };
+    const skill = [...full.skills.values()].find((s) => s.id.endsWith("Player") && s.types.includes("Attack") && s.types.includes("Melee") && s.statSets[0]?.levels.has(10))!;
+    b.skills = [{ active: { skillId: skill.id, level: 10 }, supports: [] }];
+    const r = calcBuild(full, b, { quiet: true });
+    const p = (x: { armour?: unknown; block?: unknown; movement_speed?: unknown }, k: "armour") => (x[k] as { max: number }).max;
+    expect(r.defence.armour).toBe(Math.round(p(body.properties, "armour") * 1.2) + p(shield.properties, "armour"));
+    expect(r.defence.block).toBe(shield.properties.block);
+    expect(r.defence.life).toBe(16 + 12 * 90 + 2 * 15);
+    expect(r.defence.movementSpeed).toBeLessThan(1);
+    expect(r.treeIssues).toEqual({ orphans: [], missing: [] });
+    expect(r.main?.hitDps ?? 0).toBeGreaterThan(0);
   });
 });

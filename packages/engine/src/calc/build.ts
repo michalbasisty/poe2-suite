@@ -8,7 +8,9 @@ import { calcDefence } from "../defence/defence.ts";
 import { addBuildItem, type ItemDefence } from "../defence/items.ts";
 import { minionDefence } from "../defence/minion.ts";
 import { calcMinionGem, skillStatMods } from "./gems.ts";
-import { calcHit, DAMAGE_TYPES, type DamageType, type Enemy, type HitResult, type HitSkill } from "./hit.ts";
+import { calcAilments } from "./ailments.ts";
+import { calcHit, type DamageType, type Enemy, type HitResult, type HitSkill } from "./hit.ts";
+import { attackHit, weaponFromItem } from "./weapon.ts";
 import { spellHit } from "./skill.ts";
 
 /**
@@ -244,16 +246,17 @@ function calcSkillGroup(
   local.add(...own);
 
   let hitSkill: HitSkill | undefined;
-  if (skill.types.includes("Attack")) hitSkill = weaponAttack(gd, build, skill.name, skill.types);
+  if (skill.types.includes("Attack")) hitSkill = weaponAttack(gd, build, skill.id, group.active.level);
   else if (skill.types.includes("Spell")) hitSkill = spellHit(gd, skill.id, group.active.level);
   if (!hitSkill) return undefined;
   const hit: HitResult = calcHit(local, hitSkill, { conditions, enemy });
+  const dotDps = calcAilments(local, hit, hitSkill.keywords, { conditions }).reduce((sum, a) => sum + a.dps, 0);
   return {
     group: index,
     name: skill.name,
     hitDps: hit.dps,
-    dotDps: 0,
-    totalDps: hit.dps,
+    dotDps,
+    totalDps: hit.dps + dotDps,
     averageHit: hit.averageHit,
     critChance: hit.crit.chance,
     critMultiplier: hit.crit.multiplier,
@@ -262,40 +265,11 @@ function calcSkillGroup(
   };
 }
 
-/**
- * Plain weapon attack from the main-hand base and its local mods. Placeholder until stream A's
- * weapon pipeline (attack damage scaling per skill, dual wield, quality) replaces it.
- */
-function weaponAttack(gd: GameData, build: Build, name: string, keywords: string[]): HitSkill | undefined {
+/** Attack with the active weapon set's main hand, through the damage pipeline's weapon model. */
+function weaponAttack(gd: GameData, build: Build, skillId: string, level: number): HitSkill | undefined {
   const set = build.config.counters?.weaponSet === 2 ? 2 : 1;
-  const item = build.items[`Weapon ${set}` as ItemSlot];
-  const base = item ? gd.baseItems.get(item.baseId) : undefined;
-  const num = (k: string) => {
-    const p = base?.properties[k];
-    return typeof p === "number" ? p : (p?.max ?? 0);
-  };
-  if (!item || !base || !num("attack_time")) return undefined;
-  const local = new ModStore();
-  const collector = new StatCollector(gd);
-  local.add(...collector.add("local", Object.fromEntries(item.mods.flatMap((m) => (gd.mods.get(m.id)?.stats ?? []).map((s, i) => [s.id, m.values?.[i] ?? s.max])))));
-  const ctx = context([]);
-  const physInc = local.sum("INC", ["LocalPhysicalDamage"], ctx) + (item.quality ?? 0);
-  const out: HitSkill["base"] = {};
-  for (const t of DAMAGE_TYPES) {
-    const baseMin = t === "Physical" ? num("physical_damage_min") : 0;
-    const baseMax = t === "Physical" ? num("physical_damage_max") : 0;
-    const min = baseMin + local.sum("BASE", [`Local${t}Min`], ctx);
-    const max = baseMax + local.sum("BASE", [`Local${t}Max`], ctx);
-    if (min + max <= 0) continue;
-    const f = t === "Physical" ? 1 + physInc / 100 : 1;
-    out[t] = { min: min * f, max: max * f };
-  }
-  const time = num("attack_time") / 1000;
-  return {
-    name,
-    keywords: ["Attack", ...keywords],
-    base: out,
-    baseRate: (1 / time) * (1 + local.sum("INC", ["LocalAttackSpeed"], ctx) / 100),
-    baseCrit: (num("critical_strike_chance") / 100) * (1 + local.sum("INC", ["LocalCritChance"], ctx) / 100) + local.sum("BASE", ["LocalCritChance"], ctx),
-  };
+  const slot = `Weapon ${set}` as ItemSlot;
+  const item = build.items[slot];
+  if (!item || !gd.baseItems.has(item.baseId)) return undefined;
+  return attackHit(gd, skillId, level, weaponFromItem(gd, item, slot));
 }

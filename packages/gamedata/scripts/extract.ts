@@ -62,11 +62,20 @@ if (run.status !== 0) throw new Error(`pathofexile-dat failed (${run.status})`);
 
 const tables: DatTables = {};
 for (const t of EXTRACT_TABLES) tables[t.name] = JSON.parse(readFileSync(join(work, "tables/English", `${t.name}.json`), "utf8"));
-const minions = minionsFromTables(tables);
+// Keep actor levels only for skills that summon something (RePoE marks them), to keep the file small.
+const skillsFile = join(out, "skills.min.json");
+const summoners = existsSync(skillsFile)
+  ? new Set(
+      Object.entries(JSON.parse(readFileSync(skillsFile, "utf8")) as Record<string, unknown>)
+        .filter(([, v]) => JSON.stringify(v).includes("display_minion_monster_type"))
+        .map(([k]) => k),
+    )
+  : undefined;
+const minions = minionsFromTables(tables, { actorLevelSkills: summoners ? (id) => summoners.has(id) : undefined });
 const target = join(out, EXTRACTED_MINIONS_FILE);
 mkdirSync(dirname(target), { recursive: true });
 writeFileSync(target, JSON.stringify({ patch, ...minions }, null, 1));
-console.log(`${minions.varieties.length} monster varieties, ${Object.keys(minions.displayTypes).length} minion display types -> ${target}`);
+console.log(`${minions.varieties.length} monster varieties, ${Object.keys(minions.displayTypes).length} minion display types, ${Object.keys(minions.actorLevels).length} skills with minion levels -> ${target}`);
 
 // Sanity check units against values checked by hand.
 const seed = JSON.parse(readFileSync(join(import.meta.dirname, "../seed/monster-varieties.json"), "utf8"));

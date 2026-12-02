@@ -5,7 +5,7 @@ import { EXACT_STATS, STEMS } from "../stats.ts";
  *   Str Dex Int AllAttributes, Life Mana EnergyShield Spirit, Armour Evasion Deflection,
  *   ArmourAndEvasion ArmourAndEnergyShield EvasionAndEnergyShield Defences (global hybrids),
  *   Local* (one item's own numbers), FireResist ... ChaosResist ElementalResist AllResist,
- *   *ResistMax, BlockChance BlockMax, MovementSpeed, LifeRegen*, ManaRegen, EnergyShieldRecharge.
+ *   *ResistMax, BlockChance BlockChanceMax, MovementSpeed, LifeRegen*, ManaRegen, EnergyShieldRecharge.
  */
 Object.assign(STEMS, {
   strength: { name: "Str" },
@@ -27,7 +27,6 @@ Object.assign(STEMS, {
 
   additional_block: { name: "BlockChance" },
   block_chance: { name: "BlockChance" },
-  additional_maximum_block: { name: "BlockMax" },
   local_additional_block_chance: { name: "LocalBlockChance" },
   local_block_chance: { name: "LocalBlockChance" },
 
@@ -56,24 +55,17 @@ Object.assign(STEMS, {
   life: { name: "Life" },
   mana: { name: "Mana" },
   evasion: { name: "Evasion" },
-  life_recovery_rate: { name: "LifeRecovery" },
   mana_recovery_rate: { name: "ManaRecovery" },
   energy_shield_recovery_rate: { name: "EnergyShieldRecovery" },
-  base_damage_removed_from_mana_before_life: { name: "ManaBeforeLife" },
-  damage_removed_from_mana_before_life: { name: "ManaBeforeLife" },
+  damage_removed_from_mana_before_life: { name: "DamageTakenFromManaFirst" },
 });
 
 Object.assign(EXACT_STATS, {
-  "base_deflection_rating_%_of_evasion_rating": { name: "DeflectionFromEvasion", type: "BASE" },
   "base_deflection_rating_%_of_armour": { name: "DeflectionFromArmour", type: "BASE" },
-  "base_damage_%_deflected": { name: "DeflectPrevented", type: "BASE" },
   "armour_%_applies_to_fire_cold_lightning_damage": { name: "ArmourAppliesToElemental", type: "BASE" },
   "maximum_life_%_to_convert_to_maximum_energy_shield": { name: "LifeToEnergyShield", type: "BASE" },
   "base_maximum_spirit": { name: "Spirit", type: "BASE" },
   "base_physical_damage_reduction_rating_no_display": { name: "Armour", type: "BASE" },
-  "base_armour_%_applies_to_fire_damage": { name: "ArmourAppliesToFire", type: "BASE" },
-  "base_armour_%_applies_to_cold_damage": { name: "ArmourAppliesToCold", type: "BASE" },
-  "base_armour_%_applies_to_lightning_damage": { name: "ArmourAppliesToLightning", type: "BASE" },
   "base_life_regeneration_rate_per_minute": { name: "LifeRegenFlat", type: "BASE" },
   "life_regeneration_rate_per_minute_%": { name: "LifeRegenPercent", type: "BASE" },
   "energy_shield_recharge_rate_+%": { name: "EnergyShieldRecharge", type: "INC" },

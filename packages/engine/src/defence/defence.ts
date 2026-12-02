@@ -87,7 +87,7 @@ export function calcDefence(store: ModStore, ctx: ModContext, opts: DefenceOptio
 
   const accuracy = Math.floor(pool(store, ctx, ["Accuracy"]).value);
 
-  const blockMax = CHARACTER.maxBlock.value + store.sum("BASE", ["BlockMax"], ctx);
+  const blockMax = CHARACTER.maxBlock.value + store.sum("BASE", ["BlockChanceMax"], ctx);
   const blockFlat = store.sum("BASE", ["ShieldBlock", "BlockChance"], ctx);
   const block = Math.min(blockMax, blockFlat * Math.max(0, 1 + store.sum("INC", ["BlockChance"], ctx) / 100) * store.more(["BlockChance"], ctx));
   breakdown.block = line(store, ["ShieldBlock", "BlockChance"], ["BlockChance"], ctx, block);
@@ -129,7 +129,7 @@ export function calcDefence(store: ModStore, ctx: ModContext, opts: DefenceOptio
   const mitigation = {
     evadeChance: evadeOf(evasion),
     deflectChance: evadeOf(deflection),
-    deflectPrevented: CHARACTER.deflectPrevented.value + store.sum("BASE", ["DeflectPrevented"], ctx),
+    deflectPrevented: CHARACTER.deflectPrevented.value + store.sum("BASE", ["DeflectedDamage"], ctx),
     blockChance: block,
     physicalReduction,
     armourVsElemental: {
@@ -137,7 +137,7 @@ export function calcDefence(store: ModStore, ctx: ModContext, opts: DefenceOptio
       cold: store.sum("BASE", ["ArmourAppliesToElemental", "ArmourAppliesToCold"], ctx),
       lightning: store.sum("BASE", ["ArmourAppliesToElemental", "ArmourAppliesToLightning"], ctx),
     },
-    manaBeforeLife: store.sum("BASE", ["ManaBeforeLife"], ctx),
+    manaBeforeLife: store.sum("BASE", ["DamageTakenFromManaFirst"], ctx),
     armourVsHits: hits.map((hit) => ({
       hit: Math.round(hit),
       reduction: Math.min(CHARACTER.maxPhysicalReduction.value, armourReduction(armour, hit) + physicalReduction),
@@ -148,7 +148,7 @@ export function calcDefence(store: ModStore, ctx: ModContext, opts: DefenceOptio
   // "Recovery rate" scales every way of recovering that pool, regeneration included.
   const rate = (name: string) => Math.max(0, 1 + store.sum("INC", [name], ctx) / 100);
   const lifeRegen =
-    (store.sum("BASE", ["LifeRegenFlat"], ctx) + (life * store.sum("BASE", ["LifeRegenPercent"], ctx)) / 100 / 60) * rate("LifeRegen") * rate("LifeRecovery");
+    (store.sum("BASE", ["LifeRegenFlat"], ctx) + (life * store.sum("BASE", ["LifeRegenPercent"], ctx)) / 100 / 60) * rate("LifeRegen") * rate("LifeRecoveryRate");
   const manaRegen =
     ((mana * CHARACTER.manaRegenPerMinute.value) / 100 / 60 + store.sum("BASE", ["ManaRegenFlat"], ctx)) * rate("ManaRegen") * rate("ManaRecovery");
   const energyShieldRecharge =
