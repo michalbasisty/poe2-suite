@@ -19,6 +19,8 @@ export const EXTRACT_TABLES = [
   { name: "MonsterResistances", columns: ["Id", "Fire1", "Cold1", "Lightning1", "Chaos1"] },
   { name: "DisplayMinionMonsterType", columns: ["Id", "MonsterVarietiesKey"] },
   { name: "GrantedEffects", columns: ["Id"] },
+  // ActorLevel: the level of the actor a skill creates (a minion's level) at each gem level.
+  { name: "GrantedEffectsPerLevel", columns: ["GrantedEffect", "Level", "ActorLevel"] },
 ] as const;
 
 const num = (v: unknown, fallback = 0) => (typeof v === "number" && Number.isFinite(v) ? v : fallback);
@@ -28,6 +30,8 @@ export interface ExtractedMinions {
   varieties: MonsterVariety[];
   /** display_minion_monster_type stat value -> variety id. */
   displayTypes: Record<number, string>;
+  /** Skill id -> actor (minion) level per gem level, index 0 = gem level 1. 0 where unknown. */
+  actorLevels: Record<string, number[]>;
 }
 
 /**
@@ -35,7 +39,10 @@ export interface ExtractedMinions {
  * percent (75 = 0.75), attack speed as milliseconds per attack, damage spread as percent.
  * `checkAgainstSeed` in the extract script compares a few against known values after each run.
  */
-export function minionsFromTables(t: DatTables, opts: { onlyMinions?: boolean } = {}): ExtractedMinions {
+export function minionsFromTables(
+  t: DatTables,
+  opts: { onlyMinions?: boolean; actorLevelSkills?: (skillId: string) => boolean } = {},
+): ExtractedMinions {
   const types = t.MonsterTypes ?? [];
   const resists = t.MonsterResistances ?? [];
   const effects = t.GrantedEffects ?? [];
@@ -72,7 +79,23 @@ export function minionsFromTables(t: DatTables, opts: { onlyMinions?: boolean } 
       source: "extracted",
     });
   }
-  return { varieties, displayTypes };
+  return { varieties, displayTypes, actorLevels: actorLevelsFromTable(t, opts.actorLevelSkills) };
+}
+
+/** Gem level -> actor level for each skill, from GrantedEffectsPerLevel. */
+export function actorLevelsFromTable(t: DatTables, keep: (skillId: string) => boolean = () => true): Record<string, number[]> {
+  const effects = t.GrantedEffects ?? [];
+  const out: Record<string, number[]> = {};
+  for (const row of t.GrantedEffectsPerLevel ?? []) {
+    const id = str(effects[num(row.GrantedEffect, -1)]?.Id);
+    const level = num(row.Level);
+    const actor = num(row.ActorLevel);
+    if (!id || level < 1 || actor <= 0 || !keep(id)) continue;
+    const levels = (out[id] ??= []);
+    while (levels.length < level) levels.push(0);
+    levels[level - 1] = actor;
+  }
+  return out;
 }
 
 /** Compare extracted values with hand-checked ones; returns readable mismatches. */

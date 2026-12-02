@@ -185,6 +185,24 @@ describe("minion gems with supports", () => {
     expect(plain.notCalculated.map((n) => n.stat)).toContain("power_charged_zombie_hit_damage_+%_final");
   });
 
+  it("takes the minion level from the game's table for the gem level", () => {
+    const leveled = GameData.fromDir(join(import.meta.dirname, "../../gamedata/test/fixtures/repoe-mini"), {
+      monsterVarieties: JSON.parse(readFileSync(join(import.meta.dirname, "../../gamedata/seed/monster-varieties.json"), "utf8")) as MonsterVariety[],
+      displayMinionTypes: { 1: "RaisedZombie" },
+      actorLevels: { RaiseZombiePlayer: [1, 3, 6.5] },
+    });
+    const col = new StatCollector(leveled);
+    const at = (input: Partial<Parameters<typeof calcMinionGem>[3]>) =>
+      calcMinionGem(leveled, col, new ModStore(), { skillId: "RaiseZombiePlayer", level: 3, ...input });
+    expect(at({})).toMatchObject({ minionLevel: 6, minionLevelSource: "game" });
+    expect(at({ level: 30 })).toMatchObject({ minionLevel: 6, minionLevelSource: "game" });
+    expect(at({ minionLevel: 50 })).toMatchObject({ minionLevel: 50, minionLevelSource: "input" });
+    // Without extracted data the level is a guess, and the result says so.
+    const plain = calcMinionGem(withTypes, col, new ModStore(), { skillId: "RaiseZombiePlayer", level: 3, playerLevel: 70 });
+    expect(plain).toMatchObject({ minionLevel: 70, minionLevelSource: "assumed" });
+    expect(at({}).minions[0]!.defence.life).toBeLessThan(at({ minionLevel: 50 }).minions[0]!.defence.life);
+  });
+
   it("deal-no-damage flags remove those damage types", () => {
     const s = new ModStore().add(mod({ name: "DealNoElemental", type: "FLAG", value: 1 }));
     const r = calcHit(s, { name: "t", keywords: [], base: { Fire: { min: 10, max: 10 }, Physical: { min: 5, max: 5 } }, baseRate: 1, baseCrit: 0 });
