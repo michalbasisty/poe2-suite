@@ -23,11 +23,25 @@ export interface Modifier {
   stat: string;
   /** Where it came from: "tree:Heart of the Warrior", "item:Helmet", "gem:Brutality", ... */
   source: string;
+  /**
+   * "per N <thing>" scaling: the value counts once per whole N of ctx.values[stat]
+   * ("+1% block per 50 Strength" -> { stat: "Str", div: 50 }). Without a value it counts 0 times.
+   */
+  per?: { stat: string; div: number };
 }
 
 export interface ModContext {
   keywords: ReadonlySet<string>;
   conditions: ReadonlySet<string>;
+  /** Numbers that "per" modifiers scale with: Str, Dex, Int, Level, charges and counters. */
+  values?: ReadonlyMap<string, number>;
+}
+
+/** A modifier's value after "per N <thing>" scaling. */
+export function modValue(m: Modifier, ctx: ModContext): number {
+  if (!m.per) return m.value;
+  const n = ctx.values?.get(m.per.stat) ?? 0;
+  return m.value * Math.floor(n / (m.per.div || 1));
 }
 
 export interface Contribution {
@@ -55,16 +69,25 @@ export class ModStore {
 
   /** Sum of BASE or INC values. */
   sum(type: "BASE" | "INC", names: readonly string[], ctx: ModContext): number {
-    return this.matching(type, names, ctx).reduce((s, m) => s + m.value, 0);
+    return this.matching(type, names, ctx).reduce((s, m) => s + modValue(m, ctx), 0);
   }
 
   /** Product of MORE modifiers as a factor (20 and -10 -> 1.2 * 0.9). */
   more(names: readonly string[], ctx: ModContext): number {
-    return this.matching("MORE", names, ctx).reduce((p, m) => p * (1 + m.value / 100), 1);
+    return this.matching("MORE", names, ctx).reduce((p, m) => p * (1 + modValue(m, ctx) / 100), 1);
   }
 
   flag(name: string, ctx: ModContext): boolean {
-    return this.matching("FLAG", [name], ctx).some((m) => m.value !== 0);
+    return this.matching("FLAG", [name], ctx).some((m) => modValue(m, ctx) !== 0);
+  }
+
+  /**
+   * A copy where every "per N <thing>" modifier is replaced by its value for these numbers, so code
+   * that builds its own context (the hit pipeline) sees "+1% per 10 Str" as a plain number.
+   */
+  resolved(values: ReadonlyMap<string, number>): ModStore {
+    const ctx = { keywords: new Set<string>(), conditions: new Set<string>(), values };
+    return new ModStore().add(...this.mods.map((m) => (m.per ? { ...m, value: modValue(m, ctx), per: undefined } : m)));
   }
 
   /** Modifiers for minions, re-targeted at the minion itself. */
@@ -73,6 +96,6 @@ export class ModStore {
   }
 }
 
-export function context(keywords: Iterable<string>, conditions: Iterable<string> = []): ModContext {
-  return { keywords: new Set(keywords), conditions: new Set(conditions) };
+export function context(keywords: Iterable<string>, conditions: Iterable<string> = [], values?: ReadonlyMap<string, number>): ModContext {
+  return { keywords: new Set(keywords), conditions: new Set(conditions), values };
 }

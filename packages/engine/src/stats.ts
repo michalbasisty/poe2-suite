@@ -409,6 +409,31 @@ for (const t of DAMAGE_TYPES) {
   STEMS[`attack_${t}_damage`] = { name: `${cap(t)}Damage`, keywords: ["Attack"] };
 }
 
+/**
+ * Whole stat ids with a fixed meaning, checked before the stem/marker split. For ids whose shape
+ * the split gets wrong ("base_deflection_rating_%_of_evasion_rating" is not a condition).
+ * Filled by the parts of the engine that own those stats (see defence/stems.ts).
+ */
+export const EXACT_STATS: Record<string, Stem & { type: ModType; condition?: string; target?: ModTarget; scale?: number }> = {};
+
+/** "..._per_50_strength": the part before and what it scales with. */
+const PER_THINGS: Record<string, string> = {
+  strength: "Str",
+  dexterity: "Dex",
+  intelligence: "Int",
+  level: "Level",
+  endurance_charge: "EnduranceCharge",
+  frenzy_charge: "FrenzyCharge",
+  power_charge: "PowerCharge",
+};
+const PER = new RegExp(`^(.+)_per_(?:(\\d+)_)?(${Object.keys(PER_THINGS).join("|")})$`);
+
+export function splitPer(id: string): { rest: string; per: { stat: string; div: number } } | undefined {
+  const m = PER.exec(id);
+  if (!m) return undefined;
+  return { rest: m[1]!, per: { stat: PER_THINGS[m[3]!]!, div: m[2] ? Number(m[2]) : 1 } };
+}
+
 /** Stats about other game systems (maps, atlas, heist...) that never touch a character. */
 const IGNORED_PREFIXES = [
   "map_", "atlas_", "heist_", "expedition_", "sanctum_", "delve_", "ritual_", "breach_", "display_",
@@ -422,7 +447,7 @@ const IGNORED_PREFIXES = [
  * Ids whose "%" sits mid-name, so the marker split would cut them wrongly:
  * "base_deflection_rating_%_of_evasion_rating" is one BASE stat, not a stat with a condition.
  */
-const EXACT: Record<string, Stem> = {
+const EXACT_BASE: Record<string, Stem> = {
   "base_deflection_rating_%_of_evasion_rating": { name: "DeflectionFromEvasion" },
   "recover_%_maximum_life_on_kill": { name: "LifeOnKillPercent" },
   "damage_taken_goes_to_life_over_4_seconds_%": { name: "DamageRecoupLife" },
@@ -439,6 +464,7 @@ const EXACT: Record<string, Stem> = {
   "base_damage_%_deflected": { name: "DeflectedDamage" },
   "base_chance_to_pierce_%": { name: "PierceChance" },
 };
+for (const [id, stem] of Object.entries(EXACT_BASE)) EXACT_STATS[id] = { ...stem, type: "BASE" };
 
 /** Type markers in id order of precedence. Value sign: "-%" ids store reductions as positives. */
 const MARKERS: { token: string; type: ModType; negate: boolean }[] = [
@@ -529,18 +555,48 @@ export function splitStatId(id: string): { target: ModTarget; stem: string; mark
   return { target, stem: rest, condition: pre };
 }
 
+function typeFromWording(wording: string | undefined): ModType | undefined {
+  if (wording === "increased") return "INC";
+  if (wording === "more") return "MORE";
+  if (wording === "flat" || wording === "chance") return "BASE";
+  if (wording === "flag") return "FLAG";
+  return undefined;
+}
+
 export function interpretStat(id: string, rawValue: number, opts: InterpretOptions = {}): InterpretedStat {
   const source = opts.source ?? "unknown";
   const base = { stat: id, value: rawValue };
   if (IGNORED_PREFIXES.some((p) => id.startsWith(p))) return { ...base, status: "ignored", mods: [] };
 
-  const exact = EXACT[id];
-  if (exact) {
-    const v = opts.translations ? opts.translations.displayValue(id, rawValue) : rawValue;
-    return { ...base, status: "ok", mods: [{ name: exact.name, type: "BASE", value: v, keywords: exact.keywords ?? [], target: "self", stat: id, source }] };
-  }
-  const { target, stem, marker, condition } = splitStatId(id);
   const value = opts.translations ? opts.translations.displayValue(id, rawValue) : rawValue;
+
+  const exact = EXACT_STATS[id];
+  if (exact) {
+    const mod: Modifier = {
+      name: exact.name,
+      type: exact.type,
+      value: value * (exact.scale ?? 1),
+      keywords: exact.keywords ?? [],
+      condition: exact.condition,
+      target: exact.target ?? (id.startsWith("minion_") ? "minion" : "self"),
+      stat: id,
+      source,
+    };
+    return { ...base, status: exact.condition ? "conditional" : "ok", mods: [mod] };
+  }
+
+  // "+1% block chance per 50 Strength": interpret the part before "_per_", then scale.
+  const per = splitPer(id);
+  if (per) {
+    // Units and wording belong to the full id, so read them there.
+    const inner = interpretStat(per.rest, value, { source });
+    if (inner.status === "ok" || inner.status === "conditional") {
+      const type = typeFromWording(opts.translations?.wording(id));
+      return { ...base, status: inner.status, mods: inner.mods.map((m) => ({ ...m, type: type ?? m.type, stat: id, per: per.per })) };
+    }
+  }
+
+  const { target, stem, marker, condition } = splitStatId(id);
 
   // Conversion and gain-as: "physical_damage_%_to_convert_to_lightning", "non_skill_base_physical_damage_%_to_gain_as_fire".
   const idNoMinion = id.replace(/^(minion_|allies_in_presence_)/, "");
@@ -568,12 +624,7 @@ export function interpretStat(id: string, rawValue: number, opts: InterpretOptio
   if (!known) return { ...base, status: "unknown", mods: [] };
 
   // Wording beats the id suffix: "base_critical_strike_multiplier_+" reads "increased".
-  let type: ModType = marker?.type ?? "BASE";
-  const wording = opts.translations?.wording(id);
-  if (wording === "increased") type = "INC";
-  else if (wording === "more") type = "MORE";
-  else if (wording === "flat" || wording === "chance") type = "BASE";
-  else if (wording === "flag") type = "FLAG";
+  const type: ModType = typeFromWording(opts.translations?.wording(id)) ?? marker?.type ?? "BASE";
 
   const signed = marker?.negate ? -value : value;
   const mod: Modifier = {

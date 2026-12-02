@@ -91,6 +91,8 @@ export interface SkillLevel {
   costs: Record<string, number>;
   /** Attack damage as % of the weapon's base ("Attack Damage: 140% of base"). 100 when absent. */
   damageMultiplier: number;
+  /** What the skill reserves while active, e.g. { spirit: 30 }. */
+  reservations?: Record<string, number>;
   /** Text the game shows for the per-level stats, for display. */
   statText: Record<string, string>;
 }

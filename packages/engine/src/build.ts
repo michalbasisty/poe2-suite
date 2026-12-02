@@ -107,6 +107,31 @@ export interface DefenceResult {
   maxResists: { fire: number; cold: number; lightning: number; chaos: number };
   attributes: { str: number; dex: number; int: number };
   movementSpeed: number;
+  /** Resists before the max-resist cap, to show overcap. */
+  uncappedResists?: { fire: number; cold: number; lightning: number; chaos: number };
+  /** Spirit reserved by persistent skills (spirit is the total). */
+  spiritReserved?: number;
+  accuracy?: number;
+  /** Against a monster of the configured enemy level. Chances in percent. */
+  mitigation?: {
+    evadeChance: number;
+    deflectChance: number;
+    /** Share of a deflected hit's damage prevented. */
+    deflectPrevented: number;
+    blockChance: number;
+    /** Additional physical damage reduction, not from armour. */
+    physicalReduction: number;
+    /** Share of armour that also applies to each element's hits, in percent. */
+    armourVsElemental?: { fire: number; cold: number; lightning: number };
+    /** Share of damage taken from mana before life, in percent. */
+    manaBeforeLife?: number;
+    /** Armour's physical damage reduction against hits of these sizes. */
+    armourVsHits: { hit: number; reduction: number }[];
+  };
+  /** Per second. */
+  recovery?: { lifeRegen: number; manaRegen: number; energyShieldRecharge: number };
+  /** Where each number comes from: life, mana, energyShield, armour, evasion, ... */
+  breakdown?: Record<string, StatLine>;
 }
 
 export interface SkillResult {
@@ -129,6 +154,10 @@ export interface SkillResult {
     level: number;
     life: number;
     resists: { fire: number; cold: number; lightning: number; chaos: number };
+    energyShield?: number;
+    armour?: number;
+    evasion?: number;
+    maxResists?: { fire: number; cold: number; lightning: number; chaos: number };
     skills: { name: string; dps: number; totalDps: number; averageHit: number; critChance: number; critMultiplier: number; speed: number }[];
   }[];
 }

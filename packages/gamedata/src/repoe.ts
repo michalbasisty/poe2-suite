@@ -144,6 +144,7 @@ function normaliseStatSet(set: Json, skillPerLevel: Record<string, Json>): Skill
       stats,
       costs: skillPerLevel[key]?.costs ?? {},
       damageMultiplier: typeof row.damage_multiplier === "number" ? row.damage_multiplier : 100,
+      reservations: skillPerLevel[key]?.reservations ?? {},
       statText: { ...(set.static?.stat_text ?? {}), ...(row.stat_text ?? {}) },
     });
   }
