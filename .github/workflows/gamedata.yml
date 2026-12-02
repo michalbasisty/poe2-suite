@@ -1,22 +1,29 @@
-# Pull game data for the newest PoE 2 patch and report what changed.
-# Runs every 6 hours and on demand (Actions tab > Game data > Run workflow). On a new patch it
-# extracts minion data straight from GGG's patch CDN and uploads the data and a change report.
+# Build our game data for the newest PoE 2 patch, straight from GGG's patch CDN.
+# Runs every 6 hours, every 15 minutes around the 1.0 launch (10-12 Dec), and on demand
+# (Actions tab > Game data > Run workflow). A scheduled run stops early when the patch was
+# already built. Output: artifact gamedata-<patch> with the data folder, a change report against
+# the previous build, a check against the RePoE export when it has the same patch, and the
+# engine's stat coverage.
 name: Game data
 on:
   workflow_dispatch:
     inputs:
       patch:
-        description: Patch version to extract (empty = newest found)
+        description: Patch version to build (empty = newest found)
         required: false
   schedule:
     - cron: "17 */6 * * *"
+    - cron: "*/15 * 10-12 12 *"
   push:
     branches: [gamedata-launch]
+    paths: ["packages/gamedata/**", ".github/workflows/gamedata.yml"]
+concurrency:
+  group: gamedata
+  cancel-in-progress: false
 jobs:
-  dump:
-    # Raw game tables and files for one patch, for building and checking our own extraction.
-    if: github.event_name == 'push'
+  build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -25,62 +32,79 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @poe2/gamedata dump --patch 0.5.5.10 --out "$PWD/.cache/dump/0.5.5.10"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dump-0.5.5.10
-          path: .cache/dump/0.5.5.10
-  extract:
-    if: github.event_name != 'push'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: Fetch RePoE export (tree, items, mods, skills)
-        run: pnpm --filter @poe2/gamedata fetch
-      - name: Find newest patch on the CDN
-        id: patch
-        run: |
-          BASE=$(ls .cache/gamedata | sort | tail -1)
-          if [ -n "${{ inputs.patch }}" ]; then LATEST="${{ inputs.patch }}"; else LATEST=$(pnpm --silent --filter @poe2/gamedata extract --patch "$BASE" --print-latest | tail -1); fi
-          echo "base=$BASE" >> "$GITHUB_OUTPUT"
-          echo "latest=$LATEST" >> "$GITHUB_OUTPUT"
-          echo "RePoE export: $BASE, newest on CDN: $LATEST" >> "$GITHUB_STEP_SUMMARY"
-      - name: Restore previous extraction
+      - name: Restore the last build
         uses: actions/cache/restore@v4
         with:
           path: .cache/previous
-          key: gamedata-previous-none
-          restore-keys: gamedata-previous-
-      - name: Extract minion data from the game files
+          key: gamedata-build-none
+          restore-keys: gamedata-build-
+      - name: Find the patch
+        id: patch
         run: |
-          mkdir -p .cache/gamedata/${{ steps.patch.outputs.latest }}
-          [ "${{ steps.patch.outputs.latest }}" = "${{ steps.patch.outputs.base }}" ] || cp -r .cache/gamedata/${{ steps.patch.outputs.base }}/. .cache/gamedata/${{ steps.patch.outputs.latest }}/
-          pnpm --filter @poe2/gamedata extract --patch ${{ steps.patch.outputs.latest }}
-      - name: Change report
-        run: |
-          NEW=.cache/gamedata/${{ steps.patch.outputs.latest }}
-          if [ -d .cache/previous ]; then
-            pnpm --silent --filter @poe2/gamedata diff "$PWD/.cache/previous" "$PWD/$NEW" --out "$PWD/changes.md"
+          PREV=$(cat .cache/previous/VERSION 2>/dev/null || true)
+          if [ -n "${{ inputs.patch }}" ]; then
+            P="${{ inputs.patch }}"
           else
-            echo "First run: no previous data to compare." > changes.md
+            P=$(pnpm --silent --filter @poe2/gamedata latest --from "${PREV:-0.5.5.10}" | tail -1)
           fi
-          head -c 60000 changes.md >> "$GITHUB_STEP_SUMMARY"
-          pnpm --filter @poe2/engine coverage "$PWD/$NEW" >> coverage.txt || true
-          rm -rf .cache/previous && cp -r "$NEW" .cache/previous
+          echo "patch=$P" >> "$GITHUB_OUTPUT"
+          echo "previous=$PREV" >> "$GITHUB_OUTPUT"
+          if [ "$P" = "$PREV" ] && [ "${{ github.event_name }}" = "schedule" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "Patch $P already built." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "## Game data $P (previous build: ${PREV:-none})" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Dump tables and files from the CDN
+        if: steps.patch.outputs.skip != 'true'
+        run: pnpm --filter @poe2/gamedata dump --patch ${{ steps.patch.outputs.patch }} --out "$PWD/.cache/dump"
+      - name: RePoE export (trade site ids, release states, and a cross-check)
+        if: steps.patch.outputs.skip != 'true'
+        continue-on-error: true
+        run: pnpm --filter @poe2/gamedata fetch --out "$PWD/.cache/repoe"
+      - name: Build our data
+        if: steps.patch.outputs.skip != 'true'
+        run: |
+          OUT=.cache/gamedata/${{ steps.patch.outputs.patch }}
+          PREV_ARG=""
+          if [ -f .cache/repoe/VERSION ]; then PREV_ARG="--previous $PWD/.cache/repoe"; elif [ -f .cache/previous/VERSION ]; then PREV_ARG="--previous $PWD/.cache/previous"; fi
+          pnpm --filter @poe2/gamedata build-data --dump "$PWD/.cache/dump" --out "$PWD/$OUT" $PREV_ARG | tee build.log
+          { echo '### Build'; echo '```'; cat build.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Reports
+        if: steps.patch.outputs.skip != 'true'
+        run: |
+          OUT="$PWD/.cache/gamedata/${{ steps.patch.outputs.patch }}"
+          mkdir -p reports
+          if [ -f .cache/previous/VERSION ]; then
+            pnpm --silent --filter @poe2/gamedata diff "$PWD/.cache/previous" "$OUT" --out "$PWD/reports/changes.md"
+          else
+            echo "First build: no previous data to compare." > reports/changes.md
+          fi
+          if [ "$(cat .cache/repoe/VERSION 2>/dev/null)" = "${{ steps.patch.outputs.patch }}" ]; then
+            pnpm --silent --filter @poe2/gamedata compare "$OUT" "$PWD/.cache/repoe" --out "$PWD/reports/vs-repoe.md" > /dev/null
+          else
+            echo "RePoE has $(cat .cache/repoe/VERSION 2>/dev/null || echo nothing) , not ${{ steps.patch.outputs.patch }}: no cross-check." > reports/vs-repoe.md
+          fi
+          pnpm --silent --filter @poe2/engine coverage "$OUT" > reports/coverage.txt 2>&1 || true
+          { echo '### Changes'; head -c 30000 reports/changes.md; echo; echo '### Against RePoE'; head -c 15000 reports/vs-repoe.md; echo; echo '### Coverage'; echo '```'; head -c 8000 reports/coverage.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          cp reports/* "$OUT/"
+      - name: Keep this build for the next run
+        if: steps.patch.outputs.skip != 'true' && github.ref == 'refs/heads/main'
+        run: rm -rf .cache/previous && cp -r ".cache/gamedata/${{ steps.patch.outputs.patch }}" .cache/previous
       - uses: actions/cache/save@v4
+        if: steps.patch.outputs.skip != 'true' && github.ref == 'refs/heads/main'
         with:
           path: .cache/previous
-          key: gamedata-previous-${{ steps.patch.outputs.latest }}-${{ github.run_id }}
+          key: gamedata-build-${{ steps.patch.outputs.patch }}-${{ github.run_id }}
       - uses: actions/upload-artifact@v4
+        if: steps.patch.outputs.skip != 'true'
         with:
-          name: gamedata-${{ steps.patch.outputs.latest }}
-          path: |
-            .cache/gamedata/${{ steps.patch.outputs.latest }}
-            changes.md
-            coverage.txt
+          name: gamedata-${{ steps.patch.outputs.patch }}
+          path: .cache/gamedata/${{ steps.patch.outputs.patch }}
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        if: steps.patch.outputs.skip != 'true' && github.event_name == 'push'
+        with:
+          name: dump-${{ steps.patch.outputs.patch }}
+          path: .cache/dump
+          retention-days: 7

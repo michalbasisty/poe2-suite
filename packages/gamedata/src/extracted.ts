@@ -110,6 +110,46 @@ export function patchIndexUrl(version: string): string {
   return `https://patch-poe2.poecdn.com/${version}/Bundles2/_.index.bin`;
 }
 
+/** The newest patch we have checked by hand; probing for new patches starts here. */
+export const BASELINE_PATCH = "0.5.5.10";
+
+/** Sort patch versions numerically ("0.5.5.10" after "0.5.5.9"). */
+export function comparePatches(a: string, b: string): number {
+  const pa = a.split(".").map(Number);
+  const pb = b.split(".").map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (d) return d;
+  }
+  return 0;
+}
+
+/**
+ * Walk forward from a known patch: try each candidate (next hotfix, next minor, 1.0.0.x...)
+ * with a HEAD request on its bundle index and follow the first that exists.
+ */
+export async function findLatestPatch(
+  from: string,
+  log: (msg: string) => void = () => {},
+  exists: (version: string) => Promise<boolean> = async (v) => (await fetch(patchIndexUrl(v), { method: "HEAD" })).ok,
+): Promise<string> {
+  let current = from;
+  for (let round = 0; round < 20; round++) {
+    let next: string | undefined;
+    for (const candidate of nextPatchCandidates(current)) {
+      if (comparePatches(candidate, current) <= 0) continue;
+      if (await exists(candidate)) {
+        next = candidate;
+        break;
+      }
+    }
+    if (!next) return current;
+    log(`Found newer patch ${next}`);
+    current = next;
+  }
+  return current;
+}
+
 // ---------------------------------------------------------------------------------------------
 // Which minions a skill summons
 
@@ -193,4 +233,42 @@ export function linkMinionSkills(t: DatTables, seed: { links?: Record<string, st
     else out.unmatched.push(id);
   }
   return out;
+}
+
+/**
+ * Ask GGG's patch server which patch is live (what the game client does on start). The reply
+ * holds the CDN URL, e.g. https://patch-poe2.poecdn.com/0.5.5.10/, as UTF-16 text. Resolves
+ * undefined if the server can't be reached (cloud networks often block the port).
+ */
+export async function latestFromPatchServer(timeoutMs = 10000): Promise<string | undefined> {
+  const net = await import("node:net");
+  return new Promise((resolveVersion) => {
+    let done = false;
+    const finish = (v?: string) => {
+      if (done) return;
+      done = true;
+      socket.destroy();
+      resolveVersion(v);
+    };
+    const socket = net.connect({ host: "patch.pathofexile2.com", port: 13060 }, () => socket.write(Buffer.from([1, 7])));
+    let buf = Buffer.alloc(0);
+    socket.on("data", (d: Buffer) => {
+      buf = Buffer.concat([buf, d]);
+      const v = patchFromServerReply(buf);
+      if (v) finish(v);
+    });
+    socket.on("error", () => finish());
+    socket.on("end", () => finish(patchFromServerReply(buf)));
+    setTimeout(() => finish(), timeoutMs);
+  });
+}
+
+/** Find the patch version in a patch server reply (UTF-16 or plain text URL). */
+export function patchFromServerReply(buf: Uint8Array): string | undefined {
+  const b = Buffer.from(buf);
+  for (const text of [b.toString("utf16le"), b.subarray(1).toString("utf16le"), b.toString("latin1")]) {
+    const m = /patch-poe2\.poecdn\.com\/(\d+(?:\.\d+){2,4})\//.exec(text);
+    if (m) return m[1];
+  }
+  return undefined;
 }
