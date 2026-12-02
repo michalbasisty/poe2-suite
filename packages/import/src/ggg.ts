@@ -34,7 +34,8 @@ const FRAME_RARITY: Record<number, BuildItem["rarity"]> = { 0: "Normal", 1: "Mag
 export interface GggImportOptions {
   /**
    * Jewel socket node hashes in GGG's order (the tree export's "jewelSlots"); a jewel's x is an
-   * index into it. Without it we use the sockets sorted by hash and say so.
+   * index into it. Defaults to the tree's jewelSlots when game data has them; otherwise we use
+   * the sockets sorted by hash and say so.
    */
   jewelSlots?: number[];
 }
@@ -154,8 +155,10 @@ export function importGggCharacter(gd: GameData, resolver: ItemResolver, json: J
 
   // Jewels in the tree
   const jewelSockets = [...gd.tree.nodes.values()].filter((n) => n.kind === "jewel" && !n.ascendancy).map((n) => n.id).sort((a, b) => a - b);
-  const slots = opts.jewelSlots ?? jewelSockets;
-  if (!opts.jewelSlots && (ch.jewels ?? []).length) warnings.push("Jewel sockets placed by guessed socket order (game's jewel slot list not loaded); check jewel positions");
+  // The game's jewel slot order comes with our own tree extraction (stream E), not with RePoE.
+  const known = opts.jewelSlots ?? (gd.tree as { jewelSlots?: number[] }).jewelSlots;
+  const slots = known?.length ? known : jewelSockets;
+  if (!known?.length && (ch.jewels ?? []).length) warnings.push("Jewel sockets placed by guessed socket order (game's jewel slot list not loaded); check jewel positions");
   for (const jewel of (ch.jewels ?? []) as Json[]) {
     const node = slots[Number(jewel.x)];
     if (node === undefined) {

@@ -71,6 +71,18 @@ describe("GGG character import", () => {
     expect(resolveClass(gd, "Witch")).toEqual({ className: "Witch" });
   });
 
+  it("uses the tree's jewel slot order when game data has it", () => {
+    const tree = gd.tree as { jewelSlots?: number[] };
+    tree.jewelSlots = [17788];
+    try {
+      const { build, warnings } = importGggCharacter(gd, resolver, CHARACTER);
+      expect(build.tree.jewels).toEqual({ 17788: "Jewel 17788" });
+      expect(warnings.join("\n")).not.toMatch(/guessed/);
+    } finally {
+      delete tree.jewelSlots;
+    }
+  });
+
   it("warns when jewel sockets are guessed", () => {
     expect(importGggCharacter(gd, resolver, CHARACTER).warnings.join("\n")).toMatch(/guessed socket order/);
   });
