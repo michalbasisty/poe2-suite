@@ -66,6 +66,18 @@ importers:
 
   packages/core: {}
 
+  packages/engine:
+    dependencies:
+      '@poe2/gamedata':
+        specifier: workspace:*
+        version: link:../gamedata
+
+  packages/gamedata:
+    devDependencies:
+      pathofexile-dat:
+        specifier: 16.0.1
+        version: 16.0.1
+
 packages:
 
   '@babel/code-frame@7.29.7':
@@ -826,8 +838,19 @@ packages:
     resolution: {integrity: sha512-uSMWN9/XtWzxaE0d9ZNHe00Hda6028AXH3WRjTsK71neiPCSeL5nGSD9MXTQX/6Qx0k7Op1AyyinmIUw9fBzrg==}
     engines: {node: '>=18'}
 
+  ooz-wasm@2.0.0:
+    resolution: {integrity: sha512-Ewk+Vga2m9niFGV5qT+4EKfBnFEQSQfnTdOWSlnQcpDB2OAdk7TpRHfKqxLSLhDKRjKjw9R+sGlOreWW8ABR0A==}
+
   pathe@2.0.3:
     resolution: {integrity: sha512-WUjGcAqP1gQacoQe+OBJsFA7Ld4DyXuUIjZ5cc75cLHvJ7dtNsTugphxIADwspS+AraAUePCKrSVtPLFj/F88w==}
+
+  pathofexile-dat-schema@8.0.0:
+    resolution: {integrity: sha512-sn/8cJHbDCM6HjLMk9LnWXXS5Nbl2YqzqZslbooC7ankKbnr0tBwfl8AxM5fI+IzX49zNnKGuqpFvQQ2UMFuig==}
+
+  pathofexile-dat@16.0.1:
+    resolution: {integrity: sha512-9se/1xrt0YAOsCwUZWjBRu5vIDmk3+JbZCVDvmJCXH+/mr/rJpSfj3YtK5brN/HipUH/vPwg3gDpmH/3QDD4Qw==}
+    engines: {node: '>=22.0.0'}
+    hasBin: true
 
   pathval@2.0.1:
     resolution: {integrity: sha512-//nshmD55c46FuFw26xV/xFAaB5HF9Xdap7HJBBnrKdAd6/GxDBaNA1870O79+9ueg61cZLSVc+OaFlfmObYVQ==}
@@ -1664,7 +1687,16 @@ snapshots:
 
   node-releases@2.0.66: {}
 
+  ooz-wasm@2.0.0: {}
+
   pathe@2.0.3: {}
+
+  pathofexile-dat-schema@8.0.0: {}
+
+  pathofexile-dat@16.0.1:
+    dependencies:
+      ooz-wasm: 2.0.0
+      pathofexile-dat-schema: 8.0.0
 
   pathval@2.0.1: {}
 

@@ -1,0 +1,26 @@
+[
+  {
+    "id": "RaisedZombie",
+    "name": "Raised Zombie",
+    "lifeMultiplier": 0.7,
+    "damageMultiplier": 0.75,
+    "damageSpread": 0.3,
+    "attackTime": 1.25,
+    "critChance": 5,
+    "resists": { "fire": 0, "cold": 0, "lightning": 0, "chaos": 0 },
+    "skills": ["MinionMeleeStep"],
+    "source": "seed: copied from PoB PoE2 Data/Minions.lua (Nov 2026); replace with our MonsterVarieties extraction"
+  },
+  {
+    "id": "RaisedSkeletonWarriors",
+    "name": "Skeletal Warrior",
+    "lifeMultiplier": 0.88,
+    "damageMultiplier": 0.7,
+    "damageSpread": 0.3,
+    "attackTime": 1,
+    "critChance": 5,
+    "resists": { "fire": 0, "cold": 0, "lightning": 0, "chaos": 0 },
+    "skills": ["MinionMeleeStep"],
+    "source": "seed: copied from PoB PoE2 Data/Minions.lua (Nov 2026); replace with our MonsterVarieties extraction"
+  }
+]

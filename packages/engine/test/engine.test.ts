@@ -1,0 +1,188 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { GameData, type MonsterVariety } from "@poe2/gamedata";
+import {
+  addTree,
+  calcMinionGem,
+  calcHit,
+  calcMinion,
+  checkTree,
+  context,
+  coverage,
+  interpretStat,
+  itemStats,
+  ModStore,
+  spellHit,
+  splitStatId,
+  StatCollector,
+  type Modifier,
+} from "../src/index.ts";
+
+const gd = GameData.fromDir(join(import.meta.dirname, "../../gamedata/test/fixtures/repoe-mini"), {
+  monsterVarieties: JSON.parse(readFileSync(join(import.meta.dirname, "../../gamedata/seed/monster-varieties.json"), "utf8")) as MonsterVariety[],
+});
+const tr = { translations: gd.translations };
+const mod = (p: Partial<Modifier> & Pick<Modifier, "name" | "type" | "value">): Modifier => ({ keywords: [], target: "self", stat: "test", source: "test", ...p });
+
+describe("stat interpreter", () => {
+  it("splits target, stem, marker and condition", () => {
+    expect(splitStatId("minion_damage_+%_if_enemy_hit_recently")).toMatchObject({ target: "minion", stem: "damage", condition: "if_enemy_hit_recently" });
+    expect(splitStatId("active_skill_attack_speed_+%_final")).toMatchObject({ target: "self", stem: "active_skill_attack_speed" });
+  });
+
+  it("uses the game's wording over the id suffix", () => {
+    // Ends in "_+" (looks flat) but the game says "increased Critical Damage Bonus".
+    expect(interpretStat("base_critical_strike_multiplier_+", 20, tr).mods[0]).toMatchObject({ name: "CritBonus", type: "INC", value: 20 });
+    expect(interpretStat("active_skill_attack_speed_+%_final", 15, tr).mods[0]).toMatchObject({ name: "Speed", type: "MORE", keywords: ["Attack"] });
+  });
+
+  it("targets minions and keeps conditions", () => {
+    expect(interpretStat("minion_damage_+%", 15, tr)).toMatchObject({ status: "ok", mods: [{ name: "Damage", type: "INC", target: "minion" }] });
+    const c = interpretStat("minion_damage_+%_while_you_have_at_least_two_different_active_offerings", 50, tr);
+    expect(c.status).toBe("conditional");
+    expect(c.mods[0]!.condition).toBe("while_you_have_at_least_two_different_active_offerings");
+  });
+
+  it("reads flat added damage and units", () => {
+    expect(interpretStat("attack_minimum_added_physical_damage", 3, tr).mods[0]).toMatchObject({ name: "PhysicalMin", type: "BASE", keywords: ["Attack"] });
+    expect(interpretStat("additional_base_critical_strike_chance", 150, tr).mods[0]).toMatchObject({ name: "CritChanceBase", value: 1.5 });
+  });
+
+  it("reports unknown and ignored stats instead of dropping them", () => {
+    expect(interpretStat("some_new_mechanic_+%", 10, tr).status).toBe("unknown");
+    expect(interpretStat("map_monsters_damage_+%", 10, tr).status).toBe("ignored");
+    const c = coverage(new Map([["minion_damage_+%", 3], ["some_new_mechanic_+%", 1], ["map_x", 5]]), tr);
+    expect(c).toMatchObject({ total: 3, ok: 1, unknown: 1, ignored: 1, uses: 4, usesCovered: 3 });
+  });
+});
+
+describe("ModStore", () => {
+  it("filters by keywords and conditions, adds increases, multiplies more", () => {
+    const s = new ModStore().add(
+      mod({ name: "Damage", type: "INC", value: 20 }),
+      mod({ name: "Damage", type: "INC", value: 30, keywords: ["Spell"] }),
+      mod({ name: "Damage", type: "INC", value: 100, condition: "low_life" }),
+      mod({ name: "Damage", type: "MORE", value: 20 }),
+      mod({ name: "Damage", type: "MORE", value: -10 }),
+    );
+    expect(s.sum("INC", ["Damage"], context(["Attack"]))).toBe(20);
+    expect(s.sum("INC", ["Damage"], context(["Spell"]))).toBe(50);
+    expect(s.sum("INC", ["Damage"], context(["Spell"], ["low_life"]))).toBe(150);
+    expect(s.more(["Damage"], context([]))).toBeCloseTo(1.08);
+  });
+});
+
+describe("hit pipeline", () => {
+  it("Fireball level 10 with no gear matches the gem numbers", () => {
+    const fb = spellHit(gd, "FireballPlayer", 10);
+    expect(fb.base).toEqual({ Fire: { min: 59, max: 88 } });
+    const r = calcHit(new ModStore(), fb);
+    expect(r.averageHit).toBe(73.5);
+    expect(r.crit).toMatchObject({ chance: 7, multiplier: 2, effect: 1.07 });
+    expect(r.speed.rate).toBeCloseTo(1 / 1.2);
+    expect(r.dps).toBeCloseTo((73.5 * 1.07) / 1.2);
+  });
+
+  it("applies increased, more, elemental, crit and resist", () => {
+    const fb = spellHit(gd, "FireballPlayer", 10);
+    const s = new ModStore().add(
+      mod({ name: "Damage", type: "INC", value: 50, keywords: ["Spell"] }),
+      mod({ name: "ElementalDamage", type: "INC", value: 50 }),
+      mod({ name: "Damage", type: "MORE", value: 20 }),
+      mod({ name: "Damage", type: "INC", value: 999, keywords: ["Attack"] }),
+      mod({ name: "CritChance", type: "INC", value: 100 }),
+      mod({ name: "CritBonus", type: "INC", value: 50 }),
+    );
+    const r = calcHit(s, fb, { enemy: { resists: { Fire: 25 }, evasion: 0 } });
+    expect(r.types[0]).toMatchObject({ type: "Fire", increased: 100, more: 1.2, resist: 25 });
+    expect(r.averageHit).toBeCloseTo(73.5 * 2 * 1.2 * 0.75);
+    expect(r.crit.chance).toBe(14);
+    expect(r.crit.multiplier).toBe(2.5);
+  });
+});
+
+describe("minions", () => {
+  it("builds a minion from the level table and the player's minion mods", () => {
+    const col = new StatCollector(gd);
+    const player = new ModStore();
+    const swarm = [...gd.tree.nodes.values()].find((n) => n.name === "Deadly Swarm")!;
+    addTree(col, gd, { start: 54447, nodes: [swarm.id] }, player);
+    const variety = gd.monsterVarieties.get("RaisedZombie")!;
+    const z = calcMinion(gd, { variety, level: 40, player, count: 10 });
+    const lvl = gd.monsterLevel(40);
+    expect(z.defence.life).toBeCloseTo(lvl.allyLife * 0.7);
+    const hit = z.skills[0]!.hit;
+    const base = lvl.physicalDamage * 0.75;
+    expect(hit.types[0]).toMatchObject({ type: "Physical", increased: 15 });
+    expect(hit.averageHit).toBeCloseTo(base * 1.15);
+    expect(hit.crit.chance).toBeCloseTo(6); // 5% base, 20% increased
+    expect(hit.speed.rate).toBeCloseTo(0.8);
+    expect(z.skills[0]!.totalDps).toBeCloseTo(z.skills[0]!.dps * 10);
+    expect(z.best).toBe(z.skills[0]);
+  });
+
+  it("ignores player-only mods and lists what it couldn't use", () => {
+    const player = new ModStore().add(mod({ name: "Damage", type: "INC", value: 100 }));
+    const z = calcMinion(gd, { variety: gd.monsterVarieties.get("RaisedSkeletonWarriors")!, level: 20, player, count: 2 });
+    expect(z.skills[0]!.hit.types[0]!.increased).toBe(0);
+  });
+});
+
+describe("tree and items", () => {
+  it("checks that allocated nodes connect to the start", () => {
+    const start = gd.tree.nodes.get(54447)!;
+    const n1 = start.links[0]!;
+    const n2 = gd.tree.nodes.get(n1)!.links.find((x) => x !== 54447)!;
+    expect(checkTree(gd, { start: 54447, nodes: [n1, n2] }).connected).toBe(true);
+    expect(checkTree(gd, { start: 54447, nodes: [n2] })).toMatchObject({ connected: false, orphans: [n2] });
+    expect(checkTree(gd, { start: 54447, nodes: [123456789] }).missing).toEqual([123456789]);
+  });
+
+  it("sums item mods with chosen rolls and base implicits", () => {
+    const base = [...gd.baseItems.values()].find((b) => b.name === "Golden Mantle")!;
+    const stats = itemStats(gd, { slot: "Body Armour", baseId: base.id, mods: [{ id: "Strength1", values: [7] }, { id: "MinionDamageJewel" }] });
+    expect(stats).toMatchObject({ additional_strength: 7, "minion_damage_+%": 16 });
+    expect(Object.keys(stats).length).toBeGreaterThan(2); // implicit resists
+  });
+});
+
+describe("minion gems with supports", () => {
+  const withTypes = GameData.fromDir(join(import.meta.dirname, "../../gamedata/test/fixtures/repoe-mini"), {
+    monsterVarieties: JSON.parse(readFileSync(join(import.meta.dirname, "../../gamedata/seed/monster-varieties.json"), "utf8")) as MonsterVariety[],
+    displayMinionTypes: { 1: "RaisedZombie", 2: "RaisedSkeletonWarriors" },
+  });
+
+  it("reads support stats like support_brutality_physical_damage_+%_final", () => {
+    expect(interpretStat("support_brutality_physical_damage_+%_final", 25, { translations: withTypes.translations }).mods[0]).toMatchObject({
+      name: "PhysicalDamage",
+      type: "MORE",
+      value: 25,
+    });
+  });
+
+  it("Raise Zombie 20 + Brutality: 10 zombies, 25% more physical", () => {
+    const col = new StatCollector(withTypes);
+    const plain = calcMinionGem(withTypes, col, new ModStore(), { skillId: "RaiseZombiePlayer", level: 20, minionLevel: 40 });
+    const brutal = calcMinionGem(withTypes, col, new ModStore(), {
+      skillId: "RaiseZombiePlayer",
+      level: 20,
+      minionLevel: 40,
+      supports: [{ skillId: "SupportBrutalityPlayer" }],
+    });
+    expect(plain.limit).toBe(10);
+    expect(plain.minions[0]!.count).toBe(10);
+    const a = plain.minions[0]!.skills[0]!.hit;
+    const b = brutal.minions[0]!.skills[0]!.hit;
+    expect(b.types[0]!.more).toBeCloseTo(1.25);
+    expect(b.averageHit).toBeCloseTo(a.averageHit * 1.25);
+    // Stats we don't model yet are listed, not hidden.
+    expect(plain.notCalculated.map((n) => n.stat)).toContain("power_charged_zombie_hit_damage_+%_final");
+  });
+
+  it("deal-no-damage flags remove those damage types", () => {
+    const s = new ModStore().add(mod({ name: "DealNoElemental", type: "FLAG", value: 1 }));
+    const r = calcHit(s, { name: "t", keywords: [], base: { Fire: { min: 10, max: 10 }, Physical: { min: 5, max: 5 } }, baseRate: 1, baseCrit: 0 });
+    expect(r.types.map((t) => t.type)).toEqual(["Physical"]);
+  });
+});

@@ -8,7 +8,17 @@ packages/core     shared logic, no UI: item parser, trade API client + rate limi
                   stat matching, query builder, price summary, mock trade site
 apps/server       small local API (Hono) on 127.0.0.1, serves the built UI
 apps/web          React + Vite UI: paste an item, see the price and listings
+packages/gamedata PoE 2 game data (tree, items, mods, skills, gems, stat descriptions), keyed by game ids
+packages/engine   our own calculation engine: stat interpreter, hit pipeline, minions as actors
 apps/cli          `pnpm price < item.txt` from a terminal
+```
+
+The build planner engine is our own, built on game data rather than Path of Building. Plan and
+milestones: [docs/engine-plan.md](docs/engine-plan.md).
+
+```bash
+pnpm --filter @poe2/gamedata fetch     # game data for the current patch into .cache/gamedata/
+pnpm --filter @poe2/engine coverage    # how much of the game's stats the engine understands
 ```
 
 ## Run it

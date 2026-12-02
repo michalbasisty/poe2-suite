@@ -1,0 +1,177 @@
+/**
+ * Normalised PoE 2 game data. Everything is keyed by the game's own ids and carries stats as
+ * game stat ids with numbers, never as English text, so the engine never has to guess what a
+ * line of text means.
+ */
+
+/** One stat on a mod, passive or skill: a game stat id with a value or a roll range. */
+export interface StatValue {
+  id: string;
+  min: number;
+  max: number;
+}
+
+export interface BaseItem {
+  /** Metadata path, e.g. "Metadata/Items/Armours/BodyArmours/FourBodyStr1". */
+  id: string;
+  name: string;
+  itemClass: string;
+  tags: string[];
+  /** Mod ids of the base's implicits. */
+  implicits: string[];
+  dropLevel: number;
+  releaseState: string;
+  requirements: { level: number; str: number; dex: number; int: number };
+  /** Armour / evasion / energy_shield / ward ranges, weapon damage, attack time, crit, range. */
+  properties: Record<string, { min: number; max: number } | number>;
+  /** Skills the base grants (sceptres, some weapons). Gem ids. */
+  grantsSkills: string[];
+  width: number;
+  height: number;
+}
+
+export type ModGeneration =
+  | "prefix"
+  | "suffix"
+  | "unique"
+  | "implicit"
+  | "corrupted"
+  | "enchantment"
+  | "essence"
+  | string;
+
+export interface Mod {
+  id: string;
+  /** Affix name ("of the Brute"); empty for implicits and uniques. */
+  name: string;
+  domain: string;
+  generation: ModGeneration;
+  groups: string[];
+  type: string;
+  requiredLevel: number;
+  stats: StatValue[];
+  /** Tags with spawn weights; weight 0 means it can't roll there. */
+  spawnWeights: { tag: string; weight: number }[];
+  /** In-game text with [Keyword|Display] markup removed. For display only. */
+  text: string;
+  tags: string[];
+}
+
+export interface PassiveNode {
+  /** Node hash, the number the game and build codes use. */
+  id: number;
+  /** Internal string id, e.g. "lightning14". */
+  key: string;
+  name: string;
+  kind: "normal" | "notable" | "keystone" | "jewel" | "ascendancyStart" | "classStart" | "mastery";
+  ascendancy?: string;
+  stats: Record<string, number>;
+  /** Skill granted by the node, if any. */
+  grantedSkill?: string;
+  /** Attribute choice nodes (+5 Str / Dex / Int). */
+  multipleChoice: boolean;
+  multipleChoiceOption: boolean;
+  weaponSetPoints: number;
+  x: number;
+  y: number;
+  /** Neighbour node ids (both directions). */
+  links: number[];
+}
+
+export interface PassiveTree {
+  nodes: Map<number, PassiveNode>;
+  /** Class start nodes. */
+  roots: number[];
+}
+
+/** A skill's stats at one level, after merging constant and per-level values. */
+export interface SkillLevel {
+  level: number;
+  stats: Record<string, number>;
+  costs: Record<string, number>;
+  /** Text the game shows for the per-level stats, for display. */
+  statText: Record<string, string>;
+}
+
+export interface SkillStatSet {
+  id: string;
+  label?: string;
+  /** Base crit chance in percent, if the stat set has one. */
+  critChance?: number;
+  levels: Map<number, SkillLevel>;
+}
+
+export interface Skill {
+  /** Granted effect id, e.g. "RaiseZombiePlayer". */
+  id: string;
+  name: string;
+  description: string;
+  support: boolean;
+  /** Skill types: Attack, Spell, Minion, Projectile, ... */
+  types: string[];
+  /** Types the skill's minions have. */
+  minionTypes: string[];
+  /** Cast time in seconds, if it has one. */
+  castTime?: number;
+  statSets: SkillStatSet[];
+}
+
+export interface Gem {
+  id: string;
+  name: string;
+  type: "active" | "support" | string;
+  tags: string[];
+  skills: string[];
+  colour: string;
+}
+
+export interface CharacterClass {
+  id: string;
+  name: string;
+  str: number;
+  dex: number;
+  int: number;
+  life: number;
+  mana: number;
+  unarmed: { attackTime: number; minPhysical: number; maxPhysical: number; range: number };
+}
+
+/** Per-level monster numbers that every monster and minion is built from. */
+export interface MonsterLevelStats {
+  level: number;
+  life: number;
+  allyLife: number;
+  physicalDamage: number;
+  accuracy: number;
+  armour: number;
+  evasion: number;
+}
+
+/**
+ * One minion type. Not in the RePoE export: comes from our own extraction of
+ * MonsterVarieties (see the plan), or is entered by hand and checked in game.
+ */
+export interface MonsterVariety {
+  id: string;
+  name: string;
+  /** Multipliers on the level table (1 = 100%). */
+  lifeMultiplier: number;
+  damageMultiplier: number;
+  /** +/- spread around the base damage, 0.2 = 80%..120%. */
+  damageSpread: number;
+  /** Seconds per attack before speed mods. */
+  attackTime: number;
+  critChance: number;
+  resists: { fire: number; cold: number; lightning: number; chaos: number };
+  /** Skill ids the minion uses. */
+  skills: string[];
+  /** Where the numbers came from: "extracted", "manual", ... */
+  source: string;
+}
+
+export interface UniqueItem {
+  name: string;
+  itemClass: string;
+  /** Mod ids, when known. */
+  mods: string[];
+}

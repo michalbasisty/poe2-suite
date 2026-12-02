@@ -1,0 +1,171 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import {
+  normaliseBaseItems,
+  normaliseCharacters,
+  normaliseGems,
+  normaliseMods,
+  normaliseMonsterLevels,
+  normaliseSkills,
+  normaliseTree,
+  normaliseUniques,
+} from "./repoe.ts";
+import { normaliseTranslations, Translations } from "./translations.ts";
+import type {
+  BaseItem,
+  CharacterClass,
+  Gem,
+  Mod,
+  MonsterLevelStats,
+  MonsterVariety,
+  PassiveTree,
+  Skill,
+  UniqueItem,
+} from "./types.ts";
+
+/** The RePoE files we use, relative to the export root. */
+export const REPOE_FILES = {
+  baseItems: "base_items.min.json",
+  mods: "mods.min.json",
+  skills: "skills.min.json",
+  gems: "skill_gems.min.json",
+  characters: "characters.min.json",
+  monsterLevels: "default_monster_stats.min.json",
+  uniques: "uniques.min.json",
+  tree: "passive_skill_trees/Default.min.json",
+} as const;
+
+export const EXTRACTED_MINIONS_FILE = "extracted/minions.json";
+
+/** Stat description files, most general first. */
+export const REPOE_TRANSLATION_FILES = [
+  "stat_translations/stat_descriptions.min.json",
+  "stat_translations/passive_skill_stat_descriptions.min.json",
+  "stat_translations/skill_stat_descriptions.min.json",
+  "stat_translations/gem_stat_descriptions.min.json",
+  "stat_translations/monster_stat_descriptions.min.json",
+] as const;
+
+export interface RawGameData {
+  version: string;
+  baseItems: Record<string, unknown>;
+  mods: Record<string, unknown>;
+  skills: Record<string, unknown>;
+  gems: Record<string, unknown>;
+  characters: unknown[];
+  monsterLevels: Record<string, unknown>;
+  uniques: Record<string, unknown>;
+  tree: unknown;
+/** Stat description files, most general first. */
+  translations?: unknown[][];
+  /** Minion types: from our extraction (monster_varieties.json) or seeded by hand. */
+  monsterVarieties?: MonsterVariety[];
+  /** display_minion_monster_type stat value -> variety id, from our extraction. */
+  displayMinionTypes?: Record<number, string>;
+}
+
+/** All game data the engine needs, indexed for lookups. */
+export class GameData {
+  readonly version: string;
+  readonly baseItems = new Map<string, BaseItem>();
+  readonly baseItemsByName = new Map<string, BaseItem>();
+  readonly mods = new Map<string, Mod>();
+  readonly skills = new Map<string, Skill>();
+  readonly gems = new Map<string, Gem>();
+  readonly gemsByName = new Map<string, Gem>();
+  readonly classes = new Map<string, CharacterClass>();
+  readonly monsterLevels = new Map<number, MonsterLevelStats>();
+  readonly monsterVarieties = new Map<string, MonsterVariety>();
+  readonly displayMinionTypes = new Map<number, string>();
+  readonly uniques: UniqueItem[];
+  readonly tree: PassiveTree;
+  readonly translations: Translations;
+
+  constructor(raw: RawGameData) {
+    this.version = raw.version;
+    for (const b of normaliseBaseItems(raw.baseItems as never)) {
+      this.baseItems.set(b.id, b);
+      // Prefer released bases when names repeat.
+      const prev = this.baseItemsByName.get(b.name);
+      if (!prev || (prev.releaseState !== "released" && b.releaseState === "released")) this.baseItemsByName.set(b.name, b);
+    }
+    for (const m of normaliseMods(raw.mods as never)) this.mods.set(m.id, m);
+    for (const s of normaliseSkills(raw.skills as never)) this.skills.set(s.id, s);
+    for (const g of normaliseGems(raw.gems as never)) {
+      this.gems.set(g.id, g);
+      if (!this.gemsByName.has(g.name)) this.gemsByName.set(g.name, g);
+    }
+    for (const c of normaliseCharacters(raw.characters as never)) this.classes.set(c.name, c);
+    for (const l of normaliseMonsterLevels(raw.monsterLevels as never)) this.monsterLevels.set(l.level, l);
+    for (const v of raw.monsterVarieties ?? []) this.monsterVarieties.set(v.id, v);
+    for (const [k, v] of Object.entries(raw.displayMinionTypes ?? {})) this.displayMinionTypes.set(Number(k), v);
+    this.uniques = normaliseUniques(raw.uniques as never);
+    this.tree = normaliseTree(raw.tree);
+    this.translations = new Translations((raw.translations ?? []).flatMap((f) => normaliseTranslations(f as never[])));
+  }
+
+  /** Read a RePoE export folder (see scripts/fetch.ts). */
+  static fromDir(dir: string, extra: Pick<RawGameData, "monsterVarieties" | "displayMinionTypes"> = {}): GameData {
+    const read = (f: string) => JSON.parse(readFileSync(join(dir, f), "utf8"));
+    // Written by scripts/extract.ts from the game's own files.
+    const minions = existsSync(join(dir, EXTRACTED_MINIONS_FILE)) ? read(EXTRACTED_MINIONS_FILE) : undefined;
+    const versionFile = join(dir, "VERSION");
+    return new GameData({
+      version: existsSync(versionFile) ? readFileSync(versionFile, "utf8").trim() : "unknown",
+      baseItems: read(REPOE_FILES.baseItems),
+      mods: read(REPOE_FILES.mods),
+      skills: read(REPOE_FILES.skills),
+      gems: read(REPOE_FILES.gems),
+      characters: read(REPOE_FILES.characters),
+      monsterLevels: read(REPOE_FILES.monsterLevels),
+      uniques: read(REPOE_FILES.uniques),
+      tree: read(REPOE_FILES.tree),
+      translations: REPOE_TRANSLATION_FILES.filter((f) => existsSync(join(dir, f))).map(read),
+      monsterVarieties: minions?.varieties,
+      displayMinionTypes: minions?.displayTypes,
+      ...extra,
+    });
+  }
+
+  /**
+   * The minion types a skill summons, through its display_minion_monster_type stat and the
+   * game's DisplayMinionMonsterType table.
+   */
+  minionsForSkill(skillId: string): MonsterVariety[] {
+    const skill = this.skills.get(skillId);
+    const out: MonsterVariety[] = [];
+    for (const set of skill?.statSets ?? []) {
+      const first = set.levels.values().next().value;
+      const type = first?.stats.display_minion_monster_type;
+      const id = type !== undefined ? this.displayMinionTypes.get(type) : undefined;
+      const v = id ? this.monsterVarieties.get(id) : undefined;
+      if (v && !out.includes(v)) out.push(v);
+    }
+    return out;
+  }
+
+  monsterLevel(level: number): MonsterLevelStats {
+    const exact = this.monsterLevels.get(level);
+    if (exact) return exact;
+    const levels = [...this.monsterLevels.keys()].sort((a, b) => a - b);
+    const clamped = Math.min(Math.max(level, levels[0] ?? 1), levels[levels.length - 1] ?? 1);
+    const found = this.monsterLevels.get(clamped);
+    if (!found) throw new Error("No monster level data loaded");
+    return found;
+  }
+
+  /** Every stat id used anywhere in the tree, mods and skills, with how often it appears. */
+  allStatIds(): Map<string, number> {
+    const counts = new Map<string, number>();
+    const add = (id: string) => counts.set(id, (counts.get(id) ?? 0) + 1);
+    for (const n of this.tree.nodes.values()) Object.keys(n.stats).forEach(add);
+    for (const m of this.mods.values()) m.stats.forEach((s) => add(s.id));
+    for (const s of this.skills.values()) {
+      for (const set of s.statSets) {
+        const first = set.levels.values().next().value;
+        if (first) Object.keys(first.stats).forEach(add);
+      }
+    }
+    return counts;
+  }
+}
