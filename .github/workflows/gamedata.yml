@@ -10,8 +10,28 @@ on:
         required: false
   schedule:
     - cron: "17 */6 * * *"
+  push:
+    branches: [gamedata-launch]
 jobs:
+  dump:
+    # Raw game tables and files for one patch, for building and checking our own extraction.
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @poe2/gamedata dump --patch 0.5.5.10 --out "$PWD/.cache/dump/0.5.5.10"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dump-0.5.5.10
+          path: .cache/dump/0.5.5.10
   extract:
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
