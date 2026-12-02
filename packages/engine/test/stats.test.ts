@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+import { coverage, interpretStat } from "../src/stats.ts";
+
+const one = (id: string, value = 10) => interpretStat(id, value).mods[0];
+
+describe("stat interpreter fallbacks (live items, 0.5.5.10)", () => {
+  it("peels qualifiers without losing the real stem", () => {
+    expect(one("you_and_allies_in_presence_attack_speed_+%")).toMatchObject({ name: "Speed", keywords: ["Attack", "Presence"] });
+    expect(one("local_socketed_support_gem_level_+", 2)).toMatchObject({ name: "GemLevel", keywords: expect.arrayContaining(["Support", "Local", "Socketed"]) });
+    expect(one("chance_to_poison_on_hit_with_attacks_%")).toMatchObject({ name: "PoisonChance", keywords: ["Attack"] });
+  });
+
+  it("treats permyriad as one hundredth of a percent", () => {
+    expect(one("base_life_leech_from_physical_attack_damage_permyriad", 50)).toMatchObject({ name: "LifeLeech", value: 0.5 });
+    // A condition after the unit survives.
+    const cond = one("base_life_leech_from_physical_attack_damage_permyriad_vs_bleeding_enemies", 50);
+    expect(cond).toMatchObject({ name: "LifeLeech", condition: "vs_bleeding_enemies" });
+  });
+
+  it("reads on/off stats as flags", () => {
+    expect(one("base_cannot_be_stunned", 1)).toMatchObject({ name: "CannotBeStunned", type: "FLAG" });
+    expect(one("always_crit", 1)).toMatchObject({ name: "AlwaysCrit", type: "FLAG" });
+    expect(one("unaffected_by_shock", 1)).toMatchObject({ name: "UnaffectedByShock", type: "FLAG" });
+  });
+
+  it("keeps the curse in a curse-on-hit stat as a keyword", () => {
+    expect(one("curse_on_hit_%_temporal_chains", 5)).toMatchObject({ name: "CurseOnHitChance", keywords: ["Temporal", "Chains"] });
+  });
+
+  it("reads thorns variants", () => {
+    expect(one("minimum_lightning_damage_to_return_to_melee_attacker", 3)).toMatchObject({ name: "ThornsLightningMin", keywords: ["Thorns"] });
+  });
+
+  it("ignores item plumbing instead of reporting it unknown", () => {
+    expect(interpretStat("local_display_socketed_gems_get_blind_level", 1).status).toBe("ignored");
+    expect(interpretStat("veiled_mod_seed", 1).status).toBe("ignored");
+    expect(interpretStat("local_jewel_effect_base_radius", 1).status).toBe("ignored");
+  });
+
+  it("still reports a stat it truly cannot name", () => {
+    expect(interpretStat("some_made_up_stat_+%", 1).status).toBe("unknown");
+  });
+
+  it("counts ignored stats outside the coverage denominator", () => {
+    const c = coverage(new Map([["base_maximum_life", 3], ["veiled_mod_seed", 5], ["some_made_up_stat_+%", 1]]));
+    expect(c.uses).toBe(4);
+    expect(c.usesCovered).toBe(3);
+  });
+});
