@@ -137,11 +137,16 @@ const walk = (dir: string) => {
   dirs.forEach(walk);
 };
 for (const dir of DUMP_FILE_DIRS) {
-  try {
-    walk(dir);
-  } catch (e) {
-    console.warn(`  ${dir}: ${e}`);
+  // The index hashes folder paths; PoE 2 stores them in lower case.
+  let done = false;
+  for (const candidate of [dir, dir.toLowerCase()]) {
+    try {
+      walk(candidate);
+      done = true;
+      break;
+    } catch {}
   }
+  if (!done) console.warn(`  ${dir}: folder not in the index`);
 }
 try {
   const trees = (await import(join(out, "tables/PassiveSkillTrees.json"), { with: { type: "json" } })).default as any[];
