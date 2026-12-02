@@ -31,6 +31,13 @@ const tr = { translations: gd.translations };
 const mod = (p: Partial<Modifier> & Pick<Modifier, "name" | "type" | "value">): Modifier => ({ keywords: [], target: "self", stat: "test", source: "test", ...p });
 
 describe("stat interpreter", () => {
+  it("reads ids with a mid-name % and per-type gem levels", () => {
+    expect(interpretStat("base_deflection_rating_%_of_evasion_rating", 8).mods[0]).toMatchObject({ name: "DeflectionFromEvasion", type: "BASE", value: 8 });
+    expect(interpretStat("base_deflection_rating_%_of_evasion_rating", 8).status).toBe("ok");
+    expect(interpretStat("cold_spell_skill_gem_level_+", 1).mods[0]).toMatchObject({ name: "GemLevel", keywords: ["Cold", "Spell"] });
+    expect(interpretStat("i_am_boss_of_tier", 1).status).toBe("ignored");
+  });
+
   it("splits target, stem, marker and condition", () => {
     expect(splitStatId("minion_damage_+%_if_enemy_hit_recently")).toMatchObject({ target: "minion", stem: "damage", condition: "if_enemy_hit_recently" });
     expect(splitStatId("active_skill_attack_speed_+%_final")).toMatchObject({ target: "self", stem: "active_skill_attack_speed" });

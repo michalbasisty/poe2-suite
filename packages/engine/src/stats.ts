@@ -195,6 +195,66 @@ Object.assign(STEMS, {
   local_accuracy_rating: { name: "LocalAccuracy" },
 });
 
+// Second batch from the coverage report's most used unknown stats (0.5.5.10). These are summed
+// into named totals; the ones the calcs don't read yet show as stat lines only.
+Object.assign(STEMS, {
+  base_deflection_rating_of_evasion_rating: { name: "DeflectionFromEvasion" },
+  hit_damage_stun_multiplier: { name: "StunBuildup", keywords: ["Hit"] },
+  hit_damage_freeze_multiplier: { name: "FreezeBuildup", keywords: ["Hit"] },
+  base_slow_potency: { name: "SlowPotency" },
+  flask_life_to_recover: { name: "FlaskLifeRecovery" },
+  flask_life_recovery_rate: { name: "FlaskLifeRecoveryRate" },
+  base_life_leech_amount: { name: "LifeLeech" },
+  base_mana_leech_amount: { name: "ManaLeech" },
+  ailment_threshold: { name: "AilmentThreshold" },
+  armour_break_amount: { name: "ArmourBreak" },
+  base_poison_effect: { name: "PoisonMagnitude" },
+  base_ignite_effect: { name: "IgniteMagnitude" },
+  shock_effect: { name: "ShockEffect" },
+  chill_effect: { name: "ChillEffect" },
+  totem_damage: { name: "Damage", keywords: ["Totem"] },
+  base_projectile_speed: { name: "ProjectileSpeed" },
+  projectile_speed: { name: "ProjectileSpeed" },
+  companion_damage: { name: "Damage", keywords: ["Companion"] },
+  companion_maximum_life: { name: "Life", keywords: ["Companion"] },
+  base_chance_to_daze: { name: "DazeChance" },
+  empowered_attack_damage: { name: "Damage", keywords: ["Attack", "Empowered"] },
+  warcry_speed: { name: "WarcrySpeed" },
+  base_spirit_from_equipment: { name: "Spirit" },
+  life_regeneration_rate_per_minute: { name: "LifeRegenPercent" },
+  base_damage_taken: { name: "DamageTaken" },
+  local_additional_block_chance: { name: "LocalBlockChance" },
+  local_block_chance: { name: "LocalBlockChance" },
+  local_spirit: { name: "LocalSpirit" },
+  recover_maximum_life_on_kill: { name: "LifeOnKillPercent" },
+  base_life_gained_on_enemy_death: { name: "LifeOnKill" },
+  base_mana_gained_on_enemy_death: { name: "ManaOnKill" },
+  stance_movement_speed: { name: "MovementSpeed", keywords: ["Stance"] },
+  elemental_damage_with_attack_skills: { name: "ElementalDamage", keywords: ["Attack"] },
+  energy_generated: { name: "EnergyGeneration" },
+  glory_generation: { name: "GloryGeneration" },
+  aura_effect: { name: "AuraEffect" },
+  curse_effect: { name: "CurseEffect" },
+  curse_effect_on_self: { name: "CurseEffectOnSelf" },
+  base_debuff_slow_magnitude: { name: "SlowMagnitude" },
+  warcry_cooldown_speed: { name: "CooldownRecovery", keywords: ["Warcry"] },
+  hit_damage_pin_multiplier: { name: "PinBuildup", keywords: ["Hit"] },
+  hit_damage_electrocute_multiplier: { name: "ElectrocuteBuildup", keywords: ["Hit"] },
+  maximum_rage: { name: "MaximumRage" },
+  thorns_damage: { name: "Damage", keywords: ["Thorns"] },
+  base_mana_cost_efficiency: { name: "ManaCostEfficiency" },
+  totem_life: { name: "Life", keywords: ["Totem"] },
+  flask_mana_to_recover: { name: "FlaskManaRecovery" },
+  flask_charges_gained: { name: "FlaskChargesGained" },
+  knockback_distance: { name: "KnockbackDistance" },
+  trap_damage: { name: "Damage", keywords: ["Trap"] },
+  base_avoid_chill: { name: "AvoidChill" },
+  local_chance_to_bleed_on_hit: { name: "LocalBleedChance" },
+  summon_totem_cast_speed: { name: "Speed", keywords: ["TotemPlacement"] },
+  remnant_pickup_range: { name: "RemnantPickupRange" },
+  movement_speed_penalty: { name: "MovementSpeedPenalty" },
+});
+
 for (const t of DAMAGE_TYPES) {
   STEMS[`${t}_damage`] = { name: `${cap(t)}Damage` };
   STEMS[`spell_${t}_damage`] = { name: `${cap(t)}Damage`, keywords: ["Spell"] };
@@ -206,7 +266,22 @@ const IGNORED_PREFIXES = [
   "map_", "atlas_", "heist_", "expedition_", "sanctum_", "delve_", "ritual_", "breach_", "display_",
   "monster_", "chest_", "tablet_", "endgame_", "is_", "skill_can_", "virtual_", "cannot_be_", "dummy_stat",
   "base_actor_scale", "light_radius", "base_item_found", "item_found",
+  // Monster / map-boss stats that appear on mods but never on a player.
+  "summoned_monster_rarity", "i_am_boss_of_tier", "number_of_packs_to_summon", "unique_map_boss_",
 ];
+
+/**
+ * Ids whose "%" sits mid-name, so the marker split would cut them wrongly:
+ * "base_deflection_rating_%_of_evasion_rating" is one BASE stat, not a stat with a condition.
+ */
+const EXACT: Record<string, Stem> = {
+  "base_deflection_rating_%_of_evasion_rating": { name: "DeflectionFromEvasion" },
+  "recover_%_maximum_life_on_kill": { name: "LifeOnKillPercent" },
+  "damage_taken_goes_to_life_over_4_seconds_%": { name: "DamageRecoupLife" },
+  "damage_taken_goes_to_life_mana_es_over_4_seconds_%": { name: "DamageRecoupAll" },
+  "base_skill_cost_life_instead_of_mana_%": { name: "CostAsLife" },
+  "base_block_%_damage_taken": { name: "BlockDamageTaken" },
+};
 
 /** Type markers in id order of precedence. Value sign: "-%" ids store reductions as positives. */
 const MARKERS: { token: string; type: ModType; negate: boolean }[] = [
@@ -228,6 +303,9 @@ const ADDED = /^(attack_|spell_|global_|local_)?(minimum|maximum)_added_(physica
  * Drop leading words after "support_" until what is left is a stem we know.
  */
 function supportStem(stem: string): Stem | undefined {
+  // "cold_spell_skill_gem_level" -> GemLevel [Cold, Spell]
+  const gem = /^(.+)_skill_gem_level$/.exec(stem);
+  if (gem) return { name: "GemLevel", keywords: gem[1]!.split("_").map(cap) };
   if (!stem.startsWith("support_")) return undefined;
   const words = stem.slice("support_".length).split("_");
   for (let i = 1; i < words.length; i++) {
@@ -276,6 +354,11 @@ export function interpretStat(id: string, rawValue: number, opts: InterpretOptio
   const base = { stat: id, value: rawValue };
   if (IGNORED_PREFIXES.some((p) => id.startsWith(p))) return { ...base, status: "ignored", mods: [] };
 
+  const exact = EXACT[id];
+  if (exact) {
+    const v = opts.translations ? opts.translations.displayValue(id, rawValue) : rawValue;
+    return { ...base, status: "ok", mods: [{ name: exact.name, type: "BASE", value: v, keywords: exact.keywords ?? [], target: "self", stat: id, source }] };
+  }
   const { target, stem, marker, condition } = splitStatId(id);
   const value = opts.translations ? opts.translations.displayValue(id, rawValue) : rawValue;
 
