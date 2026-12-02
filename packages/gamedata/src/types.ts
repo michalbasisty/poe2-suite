@@ -178,6 +178,10 @@ export interface MonsterVariety {
 export interface UniqueItem {
   name: string;
   itemClass: string;
-  /** Mod ids, when known. */
+  /** Explicit mod ids, when known (extracted/uniques.json, matched from poe2db's mod lines). */
   mods: string[];
+  /** Base item name, when known. */
+  base?: string;
+  /** Mod lines we couldn't turn into mod ids: enter by hand or show as not calculated. */
+  unmatchedLines?: string[];
 }

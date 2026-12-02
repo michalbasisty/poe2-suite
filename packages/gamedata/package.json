@@ -15,7 +15,8 @@
     "build-data": "tsx scripts/build.ts",
     "compare": "tsx scripts/compare.ts",
     "latest": "tsx scripts/latest.ts",
-    "update": "tsx scripts/update.ts"
+    "update": "tsx scripts/update.ts",
+    "uniques": "tsx scripts/uniques.ts"
   },
   "devDependencies": {
     "pathofexile-dat": "16.0.1",

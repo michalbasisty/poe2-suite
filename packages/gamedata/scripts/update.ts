@@ -1,4 +1,4 @@
-// One command for a new patch: find it, dump it from GGG's CDN, build our data, diff it against
+// One command for a new patch: find it, dump it from GGG's CDN, build our data, read unique mods from poe2db, diff it against
 // the previous build. The same steps the Game data workflow runs; use it locally as a backup.
 // Usage: pnpm --filter @poe2/gamedata update [--patch 1.0.0.0] [--previous <dir>]
 // Writes .cache/gamedata/<patch>/ (what the app and engine read) and .cache/gamedata/<patch>/changes.md.
@@ -28,6 +28,11 @@ const out = join(cache, patch);
 console.log(`Patch ${patch}${previous ? `, previous data ${previous}` : ""}`);
 run("dump.ts", "--patch", patch, "--out", dumpDir);
 run("build.ts", "--dump", dumpDir, "--out", out, ...(previous ? ["--previous", previous] : []));
+try {
+  run("uniques.ts", out);
+} catch (e) {
+  console.error(`Unique mods skipped: ${(e as Error).message}`);
+}
 if (previous) {
   const md = diffToMarkdown(diffGameData(GameData.fromDir(previous), GameData.fromDir(out)));
   writeFileSync(join(out, "changes.md"), md);

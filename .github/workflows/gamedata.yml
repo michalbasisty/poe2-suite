@@ -2,7 +2,7 @@
 # Runs every 6 hours, every 15 minutes around the 1.0 launch (10-12 Dec), and on demand
 # (Actions tab > Game data > Run workflow). A scheduled run stops early when the patch was
 # already built. Output: artifact gamedata-<patch> with the data folder, a change report against
-# the previous build, a check against the RePoE export when it has the same patch, and the
+# the previous build, unique item mods from poe2db, a check against the RePoE export when it has the same patch, and the
 # engine's stat coverage.
 name: Game data
 on:
@@ -70,6 +70,12 @@ jobs:
           if [ -f .cache/repoe/VERSION ]; then PREV_ARG="--previous $PWD/.cache/repoe"; elif [ -f .cache/previous/VERSION ]; then PREV_ARG="--previous $PWD/.cache/previous"; fi
           pnpm --filter @poe2/gamedata build-data --dump "$PWD/.cache/dump" --out "$PWD/$OUT" $PREV_ARG | tee build.log
           { echo '### Build'; echo '```'; cat build.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Unique item mods (poe2db)
+        if: steps.patch.outputs.skip != 'true'
+        continue-on-error: true
+        run: |
+          pnpm --silent --filter @poe2/gamedata uniques "$PWD/.cache/gamedata/${{ steps.patch.outputs.patch }}" | tee uniques.log
+          { echo '### Uniques'; echo '```'; head -c 8000 uniques.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Reports
         if: steps.patch.outputs.skip != 'true'
         run: |

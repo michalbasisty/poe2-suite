@@ -36,6 +36,7 @@ export const REPOE_FILES = {
 } as const;
 
 export const EXTRACTED_MINIONS_FILE = "extracted/minions.json";
+export const EXTRACTED_UNIQUES_FILE = "extracted/uniques.json";
 
 /** Stat description files, most general first. */
 export const REPOE_TRANSLATION_FILES = [
@@ -68,6 +69,8 @@ export interface RawGameData {
   minionLevels?: Record<number, number>;
   /** Stats every player minion has (PlayerMinionIntrinsicStats), from our extraction. */
   minionIntrinsicStats?: Record<string, number>;
+  /** Unique mods by item name (extracted/uniques.json). */
+  uniqueMods?: { name: string; base: string; mods: string[]; unmatched: string[] }[];
 }
 
 /** All game data the engine needs, indexed for lookups. */
@@ -112,6 +115,18 @@ export class GameData {
     for (const [k, v] of Object.entries(raw.minionLevels ?? {})) this.minionLevels.set(Number(k), v);
     this.minionIntrinsicStats = raw.minionIntrinsicStats ?? {};
     this.uniques = normaliseUniques(raw.uniques as never);
+    const modsByName = new Map((raw.uniqueMods ?? []).map((u) => [u.name, u]));
+    for (const u of this.uniques) {
+      const found = modsByName.get(u.name);
+      if (!found) continue;
+      u.mods = found.mods.filter((id) => this.mods.has(id));
+      u.base = found.base;
+      if (found.unmatched.length) u.unmatchedLines = found.unmatched;
+      modsByName.delete(u.name);
+    }
+    // Uniques the stash layout doesn't list (new or renamed) still get an entry.
+    for (const u of modsByName.values())
+      this.uniques.push({ name: u.name, itemClass: this.baseItemsByName.get(u.base)?.itemClass ?? "", base: u.base, mods: u.mods.filter((id) => this.mods.has(id)), ...(u.unmatched.length ? { unmatchedLines: u.unmatched } : {}) });
     this.tree = normaliseTree(raw.tree);
     this.translations = new Translations((raw.translations ?? []).flatMap((f) => normaliseTranslations(f as never[])));
   }
@@ -119,11 +134,12 @@ export class GameData {
   /** Read a RePoE export folder (see scripts/fetch.ts). */
   static fromDir(
     dir: string,
-    extra: Pick<RawGameData, "monsterVarieties" | "displayMinionTypes" | "skillMinions" | "minionLevels" | "minionIntrinsicStats"> = {},
+    extra: Pick<RawGameData, "monsterVarieties" | "displayMinionTypes" | "skillMinions" | "minionLevels" | "minionIntrinsicStats" | "uniqueMods"> = {},
   ): GameData {
     const read = (f: string) => JSON.parse(readFileSync(join(dir, f), "utf8"));
     // Written by scripts/extract.ts from the game's own files.
     const minions = existsSync(join(dir, EXTRACTED_MINIONS_FILE)) ? read(EXTRACTED_MINIONS_FILE) : undefined;
+    const uniqueMods = existsSync(join(dir, EXTRACTED_UNIQUES_FILE)) ? read(EXTRACTED_UNIQUES_FILE).items : undefined;
     const versionFile = join(dir, "VERSION");
     return new GameData({
       version: existsSync(versionFile) ? readFileSync(versionFile, "utf8").trim() : "unknown",
@@ -141,6 +157,7 @@ export class GameData {
       skillMinions: minions?.skillMinions,
       minionLevels: minions?.minionLevels,
       minionIntrinsicStats: minions?.intrinsicStats,
+      uniqueMods,
       ...extra,
     });
   }
