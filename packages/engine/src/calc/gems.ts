@@ -30,14 +30,11 @@ export interface MinionGemResult {
 }
 
 /** Stats on one stat set of a skill at a level, interpreted as modifiers. */
-export function skillStatMods(gd: GameData, collector: StatCollector, skillId: string, level: number, source: string): Modifier[] {
-  const skill = gd.skills.get(skillId);
-  const out: Modifier[] = [];
-  for (const set of skill?.statSets ?? []) {
-    const lvl = set.levels.get(level) ?? set.levels.get(Math.max(...set.levels.keys()));
-    if (lvl) out.push(...collector.add(source, lvl.stats));
-  }
-  return out;
+export function skillStatMods(gd: GameData, collector: StatCollector, skillId: string, level: number, source: string, statSet = 0): Modifier[] {
+  const set = gd.skills.get(skillId)?.statSets[statSet];
+  if (!set) return [];
+  const lvl = set.levels.get(level) ?? set.levels.get(Math.max(...set.levels.keys()));
+  return lvl ? collector.add(source, lvl.stats) : [];
 }
 
 /** "base_number_of_zombies_allowed", "skill_desired_initial_amount", ... */

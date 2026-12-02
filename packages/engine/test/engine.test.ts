@@ -4,7 +4,11 @@ import { describe, expect, it } from "vitest";
 import { GameData, type MonsterVariety } from "@poe2/gamedata";
 import {
   addTree,
+  attackHit,
   calcMinionGem,
+  interpretStats,
+  skillStatMods,
+  weaponFromItem,
   calcHit,
   calcMinion,
   checkTree,
@@ -184,5 +188,64 @@ describe("minion gems with supports", () => {
     const s = new ModStore().add(mod({ name: "DealNoElemental", type: "FLAG", value: 1 }));
     const r = calcHit(s, { name: "t", keywords: [], base: { Fire: { min: 10, max: 10 }, Physical: { min: 5, max: 5 } }, baseRate: 1, baseCrit: 0 });
     expect(r.types.map((t) => t.type)).toEqual(["Physical"]);
+  });
+});
+
+describe("attacks, weapons, conversion, penetration", () => {
+  const MACE = "Metadata/Items/Weapons/TwoHandWeapons/TwoHandMaces/FourTwoHandMace1";
+  const BOW = "Metadata/Items/Weapons/TwoHandWeapons/Bows/FourBow1";
+
+  it("applies local weapon mods and quality to the weapon only", () => {
+    const w = weaponFromItem(gd, {
+      baseId: MACE,
+      rarity: "Rare",
+      quality: 20,
+      mods: [
+        { id: "LocalIncreasedPhysicalDamagePercent1", values: [40] },
+        { id: "LocalAddedPhysicalDamage1", values: [2, 5] },
+        { id: "LocalIncreasedAttackSpeed1", values: [5] },
+        { id: "Strength1", values: [8] },
+      ],
+    });
+    // (13 + 2) x 1.6 = 24, (18 + 5) x 1.6 = 36.8 -> 37
+    expect(w.damage.Physical).toEqual({ min: 24, max: 37 });
+    expect(w.attackTime).toBeCloseTo(0.909 / 1.05);
+    expect(w.critChance).toBe(5);
+    expect(w.globalMods.map((m) => m.name)).toEqual(["Str"]);
+  });
+
+  it("Boneshatter 20 uses the gem's 312% attack damage", () => {
+    const w = weaponFromItem(gd, { baseId: MACE, rarity: "Normal", mods: [] });
+    const hit = attackHit(gd, "BoneshatterPlayer", 20, w);
+    expect(hit.base.Physical).toEqual({ min: 13 * 3.12, max: 18 * 3.12 });
+    expect(hit.keywords).toContain("Melee");
+    expect(hit.keywords).toContain("TwoHandMace");
+    const r = calcHit(new ModStore(), hit);
+    expect(r.averageHit).toBeCloseTo(15.5 * 3.12);
+    expect(r.speed.rate).toBeCloseTo(1 / 0.909);
+  });
+
+  it("Lightning Arrow converts 80% of physical to lightning, then lightning mods apply", () => {
+    const w = weaponFromItem(gd, { baseId: BOW, rarity: "Normal", mods: [] });
+    const col = new StatCollector(gd);
+    const store = new ModStore().add(...skillStatMods(gd, col, "LightningArrowPlayer", 20, "gem:Lightning Arrow"));
+    store.add(mod({ name: "LightningDamage", type: "INC", value: 100 }), mod({ name: "PhysicalDamage", type: "INC", value: 1000 }));
+    const r = calcHit(store, attackHit(gd, "LightningArrowPlayer", 20, w));
+    const phys = r.types.find((t) => t.type === "Physical")!;
+    const light = r.types.find((t) => t.type === "Lightning")!;
+    const baseAvg = ((6 + 9) / 2) * 2.5;
+    expect(phys.average).toBeCloseTo(baseAvg * 0.2 * 11);
+    expect(light.average).toBeCloseTo(baseAvg * 0.8 * 2);
+    expect(r.conversion).toEqual([{ from: "Physical", to: "Lightning", kind: "convert", percent: 80 }]);
+  });
+
+  it("gain as extra and penetration", () => {
+    const store = new ModStore();
+    for (const i of interpretStats({ "non_skill_base_physical_damage_%_to_gain_as_fire": 20, "base_reduce_enemy_fire_resistance_%": 10 }, tr)) store.add(...i.mods);
+    const r = calcHit(store, { name: "t", keywords: ["Attack"], base: { Physical: { min: 100, max: 100 } }, baseRate: 1, baseCrit: 0 }, { enemy: { resists: { Fire: 30 }, evasion: 0 } });
+    const fire = r.types.find((t) => t.type === "Fire")!;
+    expect(fire).toMatchObject({ penetration: 10, resist: 20, convertedMin: 20 });
+    expect(fire.average).toBeCloseTo(20 * 0.8);
+    expect(r.types.find((t) => t.type === "Physical")!.average).toBe(100);
   });
 });

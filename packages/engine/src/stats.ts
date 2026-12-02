@@ -109,6 +109,9 @@ export const STEMS: Record<string, Stem> = {
   skill_effect_duration: { name: "Duration" },
   block: { name: "BlockChance" },
   additional_physical_damage_reduction: { name: "PhysicalDamageReduction" },
+  base_penetrate_elemental_resistances: { name: "ElementalPenetration" },
+  penetrate_elemental_resistance: { name: "ElementalPenetration" },
+  base_attack_damage_penetrates_elemental_resist: { name: "ElementalPenetration", keywords: ["Attack"] },
   deal_no_elemental_damage: { name: "DealNoElemental" },
   base_deal_no_chaos_damage: { name: "DealNoChaos" },
   deal_no_chaos_damage: { name: "DealNoChaos" },
@@ -198,6 +201,9 @@ const MARKERS: { token: string; type: ModType; negate: boolean }[] = [
   { token: "_%", type: "BASE", negate: false },
 ];
 
+const CONVERT = /^(?:active_skill_base_|skill_|base_|active_skill_)?(physical|fire|cold|lightning|elemental)_damage_%_to_convert_to_(physical|fire|cold|lightning|chaos)(?:_(.+))?$/;
+const GAIN = /^(?:non_skill_base_|base_|skill_)?(all|physical|fire|cold|lightning|elemental)_damage_%_to_gain_as_(physical|fire|cold|lightning|chaos)(?:_(.+))?$/;
+
 const ADDED = /^(attack_|spell_|global_|local_)?(minimum|maximum)_added_(physical|fire|cold|lightning|chaos)_damage$/;
 
 /**
@@ -243,6 +249,18 @@ export function interpretStat(id: string, rawValue: number, opts: InterpretOptio
 
   const { target, stem, marker, condition } = splitStatId(id);
   const value = opts.translations ? opts.translations.displayValue(id, rawValue) : rawValue;
+
+  // Conversion and gain-as: "physical_damage_%_to_convert_to_lightning", "non_skill_base_physical_damage_%_to_gain_as_fire".
+  const idNoMinion = target === "minion" ? id.slice("minion_".length) : id;
+  for (const [re, verb] of [[CONVERT, "Convert"], [GAIN, "Gain"]] as const) {
+    const m = re.exec(idNoMinion);
+    if (!m) continue;
+    const [, from, to, rest] = m;
+    const scoped = rest === "with_attacks" ? ["Attack"] : rest === "with_spells" ? ["Spell"] : [];
+    const cond = rest && !scoped.length ? rest : undefined;
+    const name = `${verb}${cap(from!)}${verb === "Convert" ? "To" : "As"}${cap(to!)}`;
+    return { ...base, status: cond ? "conditional" : "ok", mods: [{ name, type: "BASE", value, keywords: scoped, condition: cond, target, stat: id, source }] };
+  }
 
   // Flat added damage: "attack_minimum_added_fire_damage" -> FireMin BASE [Attack].
   const added = ADDED.exec(stem);
