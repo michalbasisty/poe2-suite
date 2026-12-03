@@ -285,6 +285,13 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     planner to real numbers without a reload. `package.mjs` closes a running panel before repackaging
     instead of failing with EPERM. Range sliders use the brass accent.
 
+21. **League can always be changed (3 Dec):** the price page and the overlay had league `<select>`s built
+    from `/api/leagues`; when GGG rate-limited that call the list came back empty and the control showed
+    only Standard. `/api/leagues` now answers with the last successful list (24 h) or the known leagues
+    when the trade call fails, and all three league fields (price, stash, overlay) are text inputs with a
+    suggestion list, so any league name can be typed before the list updates. Verified by typing
+    "Forbidden Rites" into the built page and by the overlay capture showing the editable field.
+
 ## Launch schedule (Warsaw time, CET)
 
 - **Wed 10 Dec 09:00**: launch dry run. Trigger the Game data workflow by hand (or `update` locally); target is extract + diff +

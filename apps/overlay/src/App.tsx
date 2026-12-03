@@ -9,6 +9,7 @@ interface OverlayApi {
   readClipboard: () => Promise<string>;
   economy?: (league: string, type: string) => Promise<Economy>;
   price?: (text: string, league: string) => Promise<PriceResult>;
+  leagues?: () => Promise<string[]>;
   stash?: () => Promise<StashPayload>;
   valueStash?: (opts?: { baseCurrency?: string; tradeLookups?: number; minSell?: number }) => Promise<StashValue>;
   toggleClickThrough: () => void;
@@ -80,6 +81,7 @@ export function App() {
   const [filter, setFilter] = useState("");
   const [clickThrough, setClickThrough] = useState(false);
   const [league, setLeague] = useState("Standard");
+  const [leagues, setLeagues] = useState<string[]>(["Standard", "Hardcore"]);
   const [prices, setPrices] = useState<Map<string, number>>(new Map());
   const [priceError, setPriceError] = useState("");
   const [target, setTarget] = useState<{ currency: string; text: string; chance: number }>();
@@ -93,6 +95,14 @@ export function App() {
     window.overlay?.onClipboard(setText);
     window.overlay?.onClickThrough(setClickThrough);
     window.overlay?.onSelectCurrency?.((id) => setSelected(id));
+    // The league list is whatever the local API knows (trade site, or its fallback); the field still
+    // takes any name, so a new league works before the list catches up.
+    window.overlay
+      ?.leagues?.()
+      .then((ids) => {
+        if (ids.length) setLeagues((old) => [...new Set([...ids, ...old])]);
+      })
+      .catch(() => {});
   }, []);
 
   // Currency and essence prices in divine, from poe.ninja (fetched in the main process).
@@ -181,11 +191,20 @@ export function App() {
         <span className="title">PoE 2 tools</span>
         <span className="grow" />
         {data && <span className="data-version" title="Game data version">data {data.version}</span>}
-        <select className="league" value={league} onChange={(e) => setLeague(e.target.value)} title="Prices league">
-          <option>Standard</option>
-          <option>Runes of Aldur</option>
-          <option>Forbidden Rites</option>
-        </select>
+        <input
+          className="league"
+          list="league-options"
+          value={league}
+          onChange={(e) => setLeague(e.target.value)}
+          title="Prices league"
+          aria-label="Prices league"
+          spellCheck={false}
+        />
+        <datalist id="league-options">
+          {leagues.map((l) => (
+            <option key={l} value={l} />
+          ))}
+        </datalist>
         <button
           className={`ghost ${clickThrough ? "on" : ""}`}
           onClick={() => window.overlay?.toggleClickThrough()}

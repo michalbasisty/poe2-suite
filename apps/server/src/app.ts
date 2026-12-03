@@ -59,7 +59,22 @@ export function createApp(client: TradeClient, opts: { mock: boolean; directLook
 
   plannerRoutes(app);
   app.get("/api/health", (c) => c.json({ ok: true, mock: opts.mock, directLookup: opts.directLookup, defaultLeague: opts.league }));
-  app.get("/api/leagues", async (c) => c.json({ leagues: await client.leagues(), mock: opts.mock }));
+  // The league list comes from GGG and can be rate limited or offline; the dropdown must still work,
+  // so a cached list is served when the call fails, and known leagues are the last resort.
+  const KNOWN_LEAGUES = ["Standard", "Hardcore", "Runes of Aldur", "HC Runes of Aldur", "Forbidden Rites", "HC Forbidden Rites"];
+  let leaguesCache: { at: number; ids: string[] } | undefined;
+  app.get("/api/leagues", async (c) => {
+    try {
+      const ids = (await client.leagues()).map((l) => l.id);
+      leaguesCache = { at: Date.now(), ids };
+      return c.json({ leagues: ids.map((id) => ({ id })), source: opts.mock ? "mock" : "trade", mock: opts.mock });
+    } catch (e) {
+      if (leaguesCache && Date.now() - leaguesCache.at < 24 * 3600 * 1000) {
+        return c.json({ leagues: leaguesCache.ids.map((id) => ({ id })), source: "cache", note: (e as Error).message, mock: opts.mock });
+      }
+      return c.json({ leagues: KNOWN_LEAGUES.map((id) => ({ id })), source: "builtin", note: (e as Error).message, mock: opts.mock });
+    }
+  });
   app.get("/api/rate-limit", (c) => c.json({ policies: client.rateLimitStatus() }));
 
   type Body = {

@@ -315,7 +315,9 @@ overlay-app/                 packaged overlay (gitignored)
 | `POE2_MOCK` | `0` | `1` = generated data, nothing sent to GGG |
 
 The web pages remember their league, thresholds and valuation options in the browser; the planner
-remembers the working build and a named build library.
+remembers the working build and a named build library. League fields take any name you type: the
+suggestion list comes from the trade site, and when GGG is rate limiting the server answers with the
+last list it saw or the known leagues instead of an empty dropdown.
 
 ## Rate limits
 

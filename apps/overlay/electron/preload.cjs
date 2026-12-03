@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld("overlay", {
   readClipboard: () => ipcRenderer.invoke("read-clipboard"),
   economy: (league, type) => ipcRenderer.invoke("economy", { league, type }),
   price: (text, league) => ipcRenderer.invoke("price", { text, league }),
+  leagues: () => ipcRenderer.invoke("leagues"),
   stash: () => ipcRenderer.invoke("stash"),
   valueStash: (opts) => ipcRenderer.invoke("value-stash", opts),
   toggleClickThrough: () => ipcRenderer.send("toggle-click-through"),

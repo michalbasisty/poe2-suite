@@ -37,6 +37,7 @@ export function StashPage() {
   const [input, setInput] = useState("");
   const [tabName, setTabName] = useState("");
   const [league, setLeague] = useState("");
+  const [leagues, setLeagues] = useState<string[]>([]);
   const [base, setBase] = useState(saved.stashBase ?? "exalted");
   const [lookups, setLookups] = useState(saved.stashLookups ?? 10);
   const [minSell, setMinSell] = useState(saved.stashMinSell ?? 5);
@@ -62,6 +63,10 @@ export function StashPage() {
   };
   useEffect(() => {
     load().catch(() => setError("Can't reach the local server. Is `pnpm dev` running?"));
+    // The league list can be rate limited or offline; the field takes any name anyway.
+    api<{ leagues: { id: string }[] }>("/api/leagues")
+      .then((r) => setLeagues(r.leagues.map((l) => l.id)))
+      .catch(() => {});
   }, []);
 
   async function run<T>(label: string, fn: () => Promise<T>) {
@@ -137,7 +142,12 @@ export function StashPage() {
           </label>
           <label>
             League
-            <input value={league} onChange={(e) => setLeague(e.target.value)} />
+            <input value={league} onChange={(e) => setLeague(e.target.value)} list="league-options" spellCheck={false} />
+            <datalist id="league-options">
+              {[league, ...leagues].filter(Boolean).filter((l, i, all) => all.indexOf(l) === i).map((l) => (
+                <option key={l} value={l} />
+              ))}
+            </datalist>
           </label>
           <button type="button" onClick={doImport} disabled={!!busy || !input.trim()}>
             Import

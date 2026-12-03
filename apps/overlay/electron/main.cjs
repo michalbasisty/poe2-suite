@@ -234,6 +234,12 @@ ipcMain.handle("price", async (_event, { text = "", league = "Standard" } = {}) 
 
 // Stash: the same local API the browser page uses. Nothing is written here; the API owns the store.
 const api = (path, init) => fetch(`http://127.0.0.1:8787${path}`, init);
+ipcMain.handle("leagues", async () => {
+  const res = await fetch("http://127.0.0.1:8787/api/leagues");
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = await res.json();
+  return (data.leagues ?? []).map((l) => l.id);
+});
 ipcMain.handle("stash", async () => {
   const [summary, history] = await Promise.all([api("/api/stash"), api("/api/stash/snapshots")]);
   if (!summary.ok) throw new Error(`HTTP ${summary.status}`);
