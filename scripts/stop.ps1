@@ -10,16 +10,19 @@ $candidates = @(
   (Join-Path $env:TEMP "poe2-suite-pids.json")
 )
 
-$pids = $null
+# Every readable id file is used, not just the first: a run whose .data write failed keeps its ids in
+# %TEMP%, and a stale .data file must not hide them.
+$ids = @{}
 $used = @()
 $recordedAt = $null
 foreach ($path in $candidates) {
   if (Test-Path -LiteralPath $path -PathType Leaf) {
     try {
       $pids = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
-      $recordedAt = (Get-Item -LiteralPath $path).LastWriteTime
       $used += $path
-      break
+      $at = (Get-Item -LiteralPath $path).LastWriteTime
+      if (-not $recordedAt -or $at -gt $recordedAt) { $recordedAt = $at }
+      foreach ($prop in $pids.PSObject.Properties) { $ids[[int]$prop.Value] = $prop.Name }
     } catch {
       Write-Host "Could not read $path ($($_.Exception.Message)); falling back to the port sweep." -ForegroundColor Yellow
     }
@@ -27,18 +30,16 @@ foreach ($path in $candidates) {
     Write-Host "$path is a directory, not a file; ignoring it (remove it if you want ids recorded there again)." -ForegroundColor Yellow
   }
 }
+$pids = $ids.Count -gt 0
 
 if ($pids) {
-  # Every id in the map, whatever it is called (wrappers, port owners, the overlay). Windows reuses
+  # Every recorded id, whatever it is called (wrappers, port owners, the overlay). Windows reuses
   # pids, so an id is only killed when the process looks like ours: from this folder, or started when
   # the ids were recorded. Otherwise the number may now belong to something else entirely.
-  $seen = @{}
-  foreach ($prop in $pids.PSObject.Properties) {
-    $id = [int]$prop.Value
-    if ($seen.ContainsKey($id)) { continue }
-    $seen[$id] = $true
+  foreach ($id in $ids.Keys) {
+    $name = $ids[$id]
     $proc = Get-CimInstance Win32_Process -Filter "ProcessId=$id" -ErrorAction SilentlyContinue
-    if (-not $proc) { Write-Host "$($prop.Name) was not running (pid $id)."; continue }
+    if (-not $proc) { Write-Host "$name was not running (pid $id)."; continue }
     $ours = ($proc.CommandLine -and $proc.CommandLine.Contains($root)) -or ($proc.ExecutablePath -and $proc.ExecutablePath.StartsWith($root, "OrdinalIgnoreCase"))
     if (-not $ours -and $recordedAt) {
       try { $ours = [math]::Abs(([datetime]$proc.CreationDate - $recordedAt).TotalMinutes) -lt 3 } catch {}
@@ -48,7 +49,7 @@ if ($pids) {
       continue
     }
     cmd /c "taskkill /PID $id /T /F >nul 2>&1"
-    if ($LASTEXITCODE -eq 0) { Write-Host "Stopped $($prop.Name) (pid $id)." } else { Write-Host "$($prop.Name) was not running (pid $id)." }
+    if ($LASTEXITCODE -eq 0) { Write-Host "Stopped $name (pid $id)." } else { Write-Host "$name was not running (pid $id)." }
   }
   foreach ($path in $used) { Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue }
 }

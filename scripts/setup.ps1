@@ -9,6 +9,29 @@ Set-Location $root
 function Step($text) { Write-Host ""; Write-Host "== $text" -ForegroundColor Cyan }
 function Fail($text) { Write-Host "!! $text" -ForegroundColor Red; exit 1 }
 
+# A write can come back EPERM on this drive (scanner, file not yet released). Clearing vite's config
+# temp files and trying once more is enough; `--configLoader runner` in the build scripts means there
+# is normally no temp file at all.
+function Clear-ViteTemp {
+  foreach ($p in @("node_modules/.vite-temp", "apps/web/node_modules/.vite-temp", "apps/planner/node_modules/.vite-temp", "apps/overlay/node_modules/.vite-temp")) {
+    if (-not (Test-Path -LiteralPath $p)) { continue }
+    Get-ChildItem -LiteralPath $p -Force -ErrorAction SilentlyContinue | ForEach-Object {
+      try { $_.Attributes = "Normal" } catch {}
+      Remove-Item -LiteralPath $_.FullName -Force -Recurse -ErrorAction SilentlyContinue
+    }
+    Remove-Item -LiteralPath $p -Force -Recurse -ErrorAction SilentlyContinue
+  }
+}
+function Build-WithRetry([string]$what, [scriptblock]$run) {
+  & $run
+  if ($LASTEXITCODE -eq 0) { return $true }
+  Write-Host "$what failed (exit $LASTEXITCODE); clearing build temp files and trying once more..." -ForegroundColor Yellow
+  Clear-ViteTemp
+  Start-Sleep -Milliseconds 800
+  & $run
+  return ($LASTEXITCODE -eq 0)
+}
+
 Step "Checking Node and pnpm"
 $node = (node -v 2>$null)
 if (-not $node) { Fail "Node.js is not installed. Install Node 22 or newer from https://nodejs.org and run Setup.cmd again." }
@@ -77,21 +100,20 @@ if ($hasData) {
 }
 
 Step "Planner data bundle and build"
-pnpm --filter '@poe2/planner' data
-if ($LASTEXITCODE -ne 0) { Write-Host "Planner data failed; the planner will ask for it again on first start." -ForegroundColor Yellow }
-pnpm --filter '@poe2/planner' build
-if ($LASTEXITCODE -ne 0) { Fail "Planner build failed." }
+if (-not (Build-WithRetry "Planner data" { pnpm --filter '@poe2/planner' data })) {
+  Write-Host "Planner data failed; the planner will ask for it again on first start." -ForegroundColor Yellow
+}
+if (-not (Build-WithRetry "Planner build" { pnpm --filter '@poe2/planner' build })) { Fail "Planner build failed." }
 
 Step "Building the web app"
-pnpm build
-if ($LASTEXITCODE -ne 0) { Fail "Web build failed." }
+if (-not (Build-WithRetry "Web build" { pnpm build })) { Fail "Web build failed." }
 
 Step "Packaging the in-game overlay"
 # The craft page reads public/craft-data.json; without this step a fresh checkout has an empty page.
-pnpm --filter '@poe2/overlay' data
-if ($LASTEXITCODE -ne 0) { Fail "Craft data bundle failed (public/craft-data.json)." }
-pnpm --filter '@poe2/overlay' package
-if ($LASTEXITCODE -ne 0) { Write-Host "Overlay packaging failed; PoE2-Crafter.cmd can still run it from the repo." -ForegroundColor Yellow }
+if (-not (Build-WithRetry "Craft data" { pnpm --filter '@poe2/overlay' data })) { Fail "Craft data bundle failed (public/craft-data.json)." }
+if (-not (Build-WithRetry "Overlay package" { pnpm --filter '@poe2/overlay' package })) {
+  Write-Host "Overlay packaging failed; PoE2-Crafter.cmd can still run it from the repo. Close any PoE2Crafter window and run Setup.cmd again." -ForegroundColor Yellow
+}
 
 Step "Checks"
 pnpm typecheck

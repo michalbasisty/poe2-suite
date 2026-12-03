@@ -6,10 +6,10 @@
   "type": "module",
   "scripts": {
     "data": "tsx scripts/bundle-craft.ts",
-    "build": "vite build",
+    "build": "vite build --configLoader runner",
     "start": "electron electron/main.cjs",
     "smoke": "node scripts/smoke.mjs",
-    "package": "vite build && node scripts/package.mjs"
+    "package": "vite build --configLoader runner && node scripts/package.mjs"
   },
   "dependencies": {
     "@poe2/core": "workspace:*",

@@ -6,7 +6,7 @@
   "scripts": {
     "data": "tsx scripts/bundle-data.ts",
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build --configLoader runner",
     "preview": "vite preview"
   },
   "dependencies": {

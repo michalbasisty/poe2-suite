@@ -49,6 +49,13 @@ happening, allow this folder in Windows Defender's Controlled folder access or i
 run `Start.cmd` once as administrator. The setup itself now clears stale `_tmp_*` files and installs
 with a frozen lockfile, which writes nothing next to it.
 
+The same `EPERM` can hit a build: Vite used to write `node_modules/.vite-temp/vite.config.ts...` and
+Windows refused the file. The builds now pass `--configLoader runner`, which never writes that temp
+file, and every build step in `Start.cmd` / `Setup.cmd` retries once after clearing stale temp files.
+If a rebuild still fails, the app keeps running the previous build; close the window and run
+`Start.cmd` again. The launcher also records its process ids in `%TEMP%` when `.data` refuses a write,
+and `Stop.cmd` reads both places.
+
 ### Develop
 
 Needs Node 22+ and pnpm 10.

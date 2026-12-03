@@ -12,25 +12,53 @@ const out = join(root, "overlay-app/PoE2Crafter");
 if (!existsSync(join(appDir, "dist/index.html"))) throw new Error("Build the panel first: pnpm --filter @poe2/overlay build");
 if (!existsSync(join(electronDist, "electron.exe"))) throw new Error("Electron is not installed: pnpm install");
 
-// A running panel holds its own files open, which Windows refuses to delete. It is our own app and it
-// has to restart to pick up the new build, so close it here instead of failing with EPERM.
+// A running panel holds its own files open, which Windows refuses to delete. It has to restart to pick
+// up the new build, so close it here — but only this checkout's copy: another checkout's window is
+// somebody else's app. (Windows occasionally keeps a handle for a moment after the kill, hence the
+// retries on the operations below.)
 if (process.platform === "win32") {
   try {
-    execFileSync("taskkill", ["/IM", "PoE2Crafter.exe", "/T", "/F"], { stdio: "ignore" });
+    const list = execFileSync(
+      "powershell",
+      ["-NoProfile", "-Command", `Get-Process PoE2Crafter -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith('${out.replace(/'/g, "''")}', 'OrdinalIgnoreCase') } | ForEach-Object { $_.Id }`],
+      { encoding: "utf8" },
+    );
+    for (const id of list.split(/\s+/).filter(Boolean)) {
+      try {
+        execFileSync("taskkill", ["/PID", id, "/T", "/F"], { stdio: "ignore" });
+      } catch {
+        /* already gone */
+      }
+    }
   } catch {
-    /* not running */
+    /* no process list, none running */
   }
 }
-rmSync(out, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+
+function retry(what, fn) {
+  let last;
+  for (let i = 0; i < 10; i++) {
+    try {
+      return fn();
+    } catch (e) {
+      last = e;
+      if (e.code !== "EPERM" && e.code !== "EBUSY" && e.code !== "ENOTEMPTY") throw e;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 300);
+    }
+  }
+  throw new Error(`${what} kept failing with ${last?.code ?? last}: ${last?.message ?? ""}`);
+}
+
+retry("Removing the previous build", () => rmSync(out, { recursive: true, force: true }));
 mkdirSync(out, { recursive: true });
-cpSync(electronDist, out, { recursive: true });
-rmSync(join(out, "resources/default_app.asar"), { force: true });
+retry("Copying Electron", () => cpSync(electronDist, out, { recursive: true }));
+retry("Removing default_app.asar", () => rmSync(join(out, "resources/default_app.asar"), { force: true }));
 
 const app = join(out, "resources/app");
 mkdirSync(join(app, "electron"), { recursive: true });
-cpSync(join(appDir, "electron"), join(app, "electron"), { recursive: true });
-cpSync(join(appDir, "dist"), join(app, "dist"), { recursive: true });
+retry("Copying the shell", () => cpSync(join(appDir, "electron"), join(app, "electron"), { recursive: true }));
+retry("Copying the panel", () => cpSync(join(appDir, "dist"), join(app, "dist"), { recursive: true }));
 writeFileSync(join(app, "package.json"), JSON.stringify({ name: "poe2-crafter", version: "0.1.0", main: "electron/main.cjs" }, null, 2));
 
-renameSync(join(out, "electron.exe"), join(out, "PoE2Crafter.exe"));
+retry("Renaming the exe", () => renameSync(join(out, "electron.exe"), join(out, "PoE2Crafter.exe")));
 console.log(`Packaged: ${join(out, "PoE2Crafter.exe")}`);

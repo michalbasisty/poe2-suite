@@ -8,6 +8,29 @@ Set-Location $root
 
 function Step($text) { Write-Host ""; Write-Host "== $text" -ForegroundColor Cyan }
 
+# This checkout lives on a drive where a write can come back EPERM (antivirus scan, a file still being
+# released). Vite's config loader also writes a temp file next to the config; both are handled here:
+# builds and packaging run once more after stale temp files are cleared.
+function Clear-ViteTemp {
+  foreach ($p in @("node_modules/.vite-temp", "apps/web/node_modules/.vite-temp", "apps/planner/node_modules/.vite-temp", "apps/overlay/node_modules/.vite-temp")) {
+    if (-not (Test-Path -LiteralPath $p)) { continue }
+    Get-ChildItem -LiteralPath $p -Force -ErrorAction SilentlyContinue | ForEach-Object {
+      try { $_.Attributes = "Normal" } catch {}
+      Remove-Item -LiteralPath $_.FullName -Force -Recurse -ErrorAction SilentlyContinue
+    }
+    Remove-Item -LiteralPath $p -Force -Recurse -ErrorAction SilentlyContinue
+  }
+}
+function Build-WithRetry([string]$what, [scriptblock]$run) {
+  & $run
+  if ($LASTEXITCODE -eq 0) { return $true }
+  Write-Host "$what failed (exit $LASTEXITCODE); clearing build temp files and trying once more..." -ForegroundColor Yellow
+  Clear-ViteTemp
+  Start-Sleep -Milliseconds 800
+  & $run
+  return ($LASTEXITCODE -eq 0)
+}
+
 # 1. Node is the only thing we cannot install ourselves.
 Step "Checking Node"
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
@@ -101,20 +124,22 @@ function Stale($sources, $artifact) {
 }
 if (Stale @("apps/web/src", "apps/web/index.html", "apps/web/vite.config.ts") "apps/web/dist/index.html") {
   Write-Host "Rebuilding the web app (its sources are newer than the build)..."
-  pnpm build
+  [void](Build-WithRetry "Web build" { pnpm build })
 }
 $plannerData = "apps/planner/dist/data/planner-data.json"
 if (-not (Test-Path $plannerData)) {
   Write-Host "Building the planner data bundle (first run for this checkout)..."
-  pnpm --filter '@poe2/planner' data
-  pnpm --filter '@poe2/planner' build
+  [void](Build-WithRetry "Planner data" { pnpm --filter '@poe2/planner' data })
+  [void](Build-WithRetry "Planner build" { pnpm --filter '@poe2/planner' build })
 } elseif (Stale @("apps/planner/src", "apps/planner/index.html", "apps/planner/vite.config.ts") "apps/planner/dist/index.html") {
   Write-Host "Rebuilding the planner (its sources are newer than the build)..."
-  pnpm --filter '@poe2/planner' build
+  [void](Build-WithRetry "Planner build" { pnpm --filter '@poe2/planner' build })
 }
 if (Stale @("apps/overlay/src", "apps/overlay/electron", "apps/overlay/index.html") "overlay-app/PoE2Crafter/PoE2Crafter.exe") {
   Write-Host "Repackaging the overlay (its sources are newer than the build)..."
-  pnpm --filter '@poe2/overlay' package
+  if (-not (Build-WithRetry "Overlay package" { pnpm --filter '@poe2/overlay' package })) {
+    Write-Host "Packaging still failed; the app keeps running the previous build. Close any PoE2Crafter window and run Start.cmd again to retry." -ForegroundColor Yellow
+  }
 }
 
 Need "apps/web/dist/index.html" "Run Setup.cmd first (it builds the web app)."
@@ -177,10 +202,22 @@ $owner = Port-Owner 8787; if ($owner) { $pids.serverPort = $owner }
 # account) must not kill a running set of apps. If .data is not writable the temp file is used instead.
 $pidsFile = $null
 $pidsError = $null
+$pidsJson = $pids | ConvertTo-Json
 try {
   $pidsFile = Join-Path $dataDir "pids.json"
   if (Test-Path -LiteralPath $pidsFile -PathType Leaf) { Set-ItemProperty -Path $pidsFile -Name IsReadOnly -Value $false -ErrorAction SilentlyContinue }
-  [IO.File]::WriteAllText($pidsFile, ($pids | ConvertTo-Json), [Text.Encoding]::ASCII)
+  # One EPERM here should not lose the ids: try again before falling back to %TEMP%.
+  for ($i = 1; $i -le 3; $i++) {
+    try {
+      [IO.File]::WriteAllText($pidsFile, $pidsJson, [Text.Encoding]::ASCII)
+      $pidsError = $null
+      break
+    } catch {
+      $pidsError = $_.Exception.Message
+      if ($i -lt 3) { Start-Sleep -Milliseconds 300 }
+    }
+  }
+  if ($pidsError) { $pidsFile = $null }
 } catch {
   $pidsError = $_.Exception.Message
   $pidsFile = $null

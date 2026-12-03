@@ -373,6 +373,15 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
 
 ## Gotchas
 
+- **EPERM on this drive** (4 Dec): the machine refused writes in `apps/overlay/node_modules/.vite-temp`
+  (Vite's config temp file) and `.data\pids.json` in the same run, and both paths were writable again
+  seconds later — a scanner or filter driver holding new files, not a permissions problem. Vite's
+  `--configLoader runner` removes the first (no temp file is written), the build steps retry once after
+  clearing stale temp files, the pid write retries before falling back to the namespaced `%TEMP%` file,
+  and `stop.ps1` now reads every pid file instead of the first. `package.mjs` retries the copy/rename
+  operations and kills only this checkout's `PoE2Crafter.exe` (it used to kill every copy on the PC,
+  which is the wrong thing with two checkouts). A rebuild that still fails leaves the previous build in
+  place; the app keeps running.
 - The scheduled workflow only runs from `main`.
 - `pathofexile-dat` and PoB Lua were blocked in the cloud sessions; locally you can run `update` directly.
 - GGG's 429 response carries no `X-Rate-Limit-*` headers, only `Retry-After`; the limiter falls back to
