@@ -8,7 +8,7 @@ import type { PlannerData } from "./data/types.ts";
 import { ItemsPanel } from "./items/ItemsPanel.tsx";
 import { MinionsPanel } from "./minions/MinionsPanel.tsx";
 import { SkillsPanel } from "./skills/SkillsPanel.tsx";
-import { fromShareCode, historyReducer, loadSaved, newBuild, save, toShareCode, type History } from "./state/build.ts";
+import { fromShareCode, historyReducer, loadLibrary, loadSaved, newBuild, save, saveLibrary, toShareCode, type History, type SavedBuild } from "./state/build.ts";
 import { readBuildFile } from "@poe2/import/buildfile";
 import { NotCalculatedPanel } from "./stats/NotCalculatedPanel.tsx";
 import { BreakdownDrawer, StatsSidebar } from "./stats/StatsSidebar.tsx";
@@ -57,6 +57,7 @@ function Planner({ data }: { data: PlannerData }) {
   const [mode, setMode] = useState<CalcMode>("mock");
   const [breakdown, setBreakdown] = useState<string>();
   const [shareOpen, setShareOpen] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(false);
   const idx = useMemo(() => treeIndex(data), [data]);
   const cls = data.classes.find((c) => c.name === build.className) ?? data.classes[0]!;
 
@@ -124,6 +125,7 @@ function Planner({ data }: { data: PlannerData }) {
         </label>
         <button className="secondary small" disabled={!history.past.length} onClick={() => dispatch({ type: "undo" })} title="Ctrl+Z">Undo</button>
         <button className="secondary small" disabled={!history.future.length} onClick={() => dispatch({ type: "redo" })} title="Ctrl+Y">Redo</button>
+        <button className="secondary small" onClick={() => setLibraryOpen((x) => !x)}>Builds</button>
         <button className="secondary small" onClick={() => setShareOpen((x) => !x)}>Import / export</button>
         <span className="grow" />
         <span className="meta">Data {data.version} ({data.source})</span>
@@ -135,6 +137,7 @@ function Planner({ data }: { data: PlannerData }) {
           <span className="badge good">Engine</span>
         )}
       </header>
+      {libraryOpen && <BuildLibrary build={build} onLoad={(b) => dispatch({ type: "replace", build: b })} onClose={() => setLibraryOpen(false)} />}
       {shareOpen && <SharePanel build={build} onLoad={(b) => { dispatch({ type: "replace", build: b }); setShareOpen(false); }} onNew={() => { dispatch({ type: "replace", build: newBuild(data.version, cls.name, cls.start) }); setShareOpen(false); }} />}
       <nav className="tabs">
         {TABS.map((t) => (
@@ -158,6 +161,56 @@ function Planner({ data }: { data: PlannerData }) {
       </div>
       {breakdown && <BreakdownDrawer path={breakdown} onClose={() => setBreakdown(undefined)} />}
     </PlannerContext.Provider>
+  );
+}
+
+function BuildLibrary({ build, onLoad, onClose }: { build: Build; onLoad: (b: Build) => void; onClose: () => void }) {
+  const [list, setList] = useState<SavedBuild[]>(() => loadLibrary());
+  const [name, setName] = useState(build.name);
+  const persist = (next: SavedBuild[]) => {
+    setList(next);
+    saveLibrary(next);
+  };
+  const saveCurrent = () => {
+    const label = name.trim() || build.name;
+    const entry: SavedBuild = { id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`, name: label, updated: new Date().toISOString(), build: { ...build, name: label } };
+    persist([entry, ...list]);
+  };
+  return (
+    <div className="card library">
+      <div className="row">
+        <label className="grow">
+          Save current build as
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Build name" />
+        </label>
+        <button className="secondary small" onClick={saveCurrent}>
+          Save
+        </button>
+        <button className="secondary small" onClick={onClose}>
+          Close
+        </button>
+      </div>
+      {list.length === 0 && <div className="meta">No saved builds yet. The working build autosaves separately.</div>}
+      {list.map((s) => (
+        <div key={s.id} className="row library-row">
+          <span className="grow">
+            {s.name} <span className="meta">{s.build.className} · level {s.build.level} · {new Date(s.updated).toLocaleString()}</span>
+          </span>
+          <button
+            className="secondary small"
+            onClick={() => {
+              onLoad(s.build);
+              onClose();
+            }}
+          >
+            Load
+          </button>
+          <button className="secondary small" onClick={() => persist(list.filter((x) => x.id !== s.id))}>
+            ✕
+          </button>
+        </div>
+      ))}
+    </div>
   );
 }
 

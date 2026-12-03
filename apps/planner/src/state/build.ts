@@ -134,6 +134,33 @@ export function loadSaved(): Build | undefined {
   }
 }
 
+/** Named builds the user saved explicitly, on top of the one auto-saved working build. */
+export interface SavedBuild {
+  id: string;
+  name: string;
+  updated: string;
+  build: Build;
+}
+
+const LIBRARY = "poe2-planner:library";
+
+export function loadLibrary(): SavedBuild[] {
+  try {
+    const list = JSON.parse(localStorage.getItem(LIBRARY) ?? "[]") as SavedBuild[];
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveLibrary(list: SavedBuild[]): void {
+  try {
+    localStorage.setItem(LIBRARY, JSON.stringify(list.slice(0, 50)));
+  } catch {
+    /* storage full or blocked */
+  }
+}
+
 export function save(build: Build): void {
   try {
     localStorage.setItem(KEY, JSON.stringify(build));

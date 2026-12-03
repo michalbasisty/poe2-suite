@@ -154,3 +154,7 @@ td { padding: 4px 6px; border-bottom: 1px solid #262229; vertical-align: top; }
   .slot-list { width: 100%; flex-direction: row; flex-wrap: wrap; }
   .content.full { min-height: 70vh; }
 }
+
+.library { margin: 8px 12px 0; }
+.library-row { align-items: center; }
+.library-row .meta { margin-left: 6px; }
