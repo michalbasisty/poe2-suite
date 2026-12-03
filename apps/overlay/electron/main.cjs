@@ -11,11 +11,11 @@ function createWindow() {
   const { width } = screen.getPrimaryDisplay().workAreaSize;
   win = new BrowserWindow({
     width: 430,
-    height: 660,
+    height: 600,
     x: Math.max(0, width - 450),
     y: 40,
     minWidth: 340,
-    minHeight: 380,
+    minHeight: 360,
     frame: false,
     transparent: true,
     backgroundColor: "#00000000",
@@ -59,7 +59,7 @@ async function smoke() {
     "32% increased Armour",
     "+35% to Lightning Resistance",
   ].join("\n");
-  send(item);
+  if (!process.env.CRAFT_SMOKE_EMPTY) send(item);
   await new Promise((r) => setTimeout(r, 1500));
   const image = await win.webContents.capturePage();
   require("node:fs").writeFileSync(process.env.CRAFT_SMOKE, image.toPNG());

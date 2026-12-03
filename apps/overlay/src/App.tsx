@@ -16,18 +16,34 @@ declare global {
   }
 }
 
+const SHORT: Record<string, string> = {
+  transmutation: "Transmute",
+  augmentation: "Augment",
+  alteration: "Alteration",
+  regal: "Regal",
+  exalted: "Exalt",
+  chaos: "Chaos",
+  annulment: "Annul",
+  scouring: "Scour",
+  divine: "Divine",
+  alchemy: "Alchemy",
+};
+
+const fmtPct = (n: number) => (n >= 1 ? n.toFixed(1) : n.toFixed(2)) + "%";
+
 export function App() {
   const [data, setData] = useState<CraftData>();
   const [error, setError] = useState("");
   const [text, setText] = useState("");
-  const [open, setOpen] = useState<string | null>("exalted");
+  const [selected, setSelected] = useState<string>();
+  const [filter, setFilter] = useState("");
   const [clickThrough, setClickThrough] = useState(false);
 
   useEffect(() => {
     fetch("./craft-data.json")
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .then(setData)
-      .catch((e) => setError(`No craft data: ${e.message}. Run "pnpm --filter @poe2/overlay data".`));
+      .catch((e) => setError(`Craft data missing (${e.message}). Run "pnpm --filter @poe2/overlay data".`));
     window.overlay?.onClipboard(setText);
     window.overlay?.onClickThrough(setClickThrough);
   }, []);
@@ -46,109 +62,221 @@ export function App() {
   const affixes = useMemo(() => (state ? affixState(state) : undefined), [state]);
   const outcomes = useMemo<CraftOutcome[]>(() => (data && base && state ? craftOutcomes(data, base, state) : []), [data, base, state]);
 
-  const pick = async () => {
-    const t = (await window.overlay?.readClipboard()) ?? "";
-    if (t) setText(t);
-  };
+  useEffect(() => {
+    if (!outcomes.length) return;
+    if (!selected || !outcomes.some((o) => o.id === selected)) setSelected(outcomes[0]!.id);
+  }, [outcomes, selected]);
+
+  const outcome = outcomes.find((o) => o.id === selected) ?? outcomes[0];
 
   return (
     <div className="app">
-      <header className="bar">
-        <span className="dot" />
-        <strong>Crafter</strong>
+      <header className="top">
+        <span className="mark" aria-hidden="true" />
+        <span className="title">PoE 2 Crafter</span>
         <span className="grow" />
-        <button className={`chip-btn ${clickThrough ? "on" : ""}`} onClick={() => window.overlay?.toggleClickThrough()} title="Click-through (Alt+Z)">
+        {data && <span className="data-version" title="Game data version">data {data.version}</span>}
+        <button
+          className={`ghost ${clickThrough ? "on" : ""}`}
+          onClick={() => window.overlay?.toggleClickThrough()}
+          title="Stop the overlay from catching mouse clicks (Alt+Z)"
+        >
           {clickThrough ? "click-through" : "catch clicks"}
         </button>
-        <button className="icon" onClick={() => window.overlay?.hide()} title="Hide (Alt+X)">–</button>
-        <button className="icon" onClick={() => window.overlay?.close()} title="Close">×</button>
+        <button className="ghost square" onClick={() => window.overlay?.hide()} title="Hide (Alt+X)">
+          –
+        </button>
+        <button className="ghost square" onClick={() => window.overlay?.close()} title="Quit">
+          ×
+        </button>
       </header>
 
-      {error && <p className="err">{error}</p>}
+      {error && <p className="error">{error}</p>}
 
       {!parsed && (
-        <div className="empty">
-          <h2>Copy an item in game</h2>
-          <p>Hover it and press <b>Ctrl+C</b> (or <b>Ctrl+Alt+C</b> for affix headers). The overlay reads the clipboard automatically.</p>
-          <button className="btn" onClick={pick}>Read clipboard now</button>
-        </div>
+        <section className="onboard">
+          <h1>Copy an item to see what can roll on it</h1>
+          <ol>
+            <li>
+              Hover an item in game and press <kbd>Ctrl</kbd> <kbd>C</kbd>.
+            </li>
+            <li>
+              For exact affix slots use <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>C</kbd> instead.
+            </li>
+            <li>The panel updates itself; pick a currency below the item.</li>
+          </ol>
+          <button className="primary" onClick={async () => setText((await window.overlay?.readClipboard()) ?? "")}>
+            Read clipboard now
+          </button>
+          <p className="hint">
+            The game must be in windowed or borderless mode. <kbd>Alt</kbd> <kbd>X</kbd> hides the panel,{" "}
+            <kbd>Alt</kbd> <kbd>Z</kbd> lets clicks pass through to the game.
+          </p>
+        </section>
       )}
 
-      {parsed && !base && (
-        <div className="empty">
-          <h2>{parsed.name || parsed.baseType}</h2>
-          <p>That base is not in the game data bundle ({parsed.baseType}).</p>
-        </div>
+      {parsed && data && !base && (
+        <section className="onboard">
+          <h1>{parsed.name || parsed.baseType}</h1>
+          <p>
+            This base is not in the data bundle: <b>{parsed.baseType}</b>. Copy an item whose base exists in the
+            installed game, or refresh the data with <code>pnpm --filter @poe2/overlay data</code>.
+          </p>
+        </section>
       )}
 
       {parsed && base && state && affixes && (
         <>
           <section className="item">
-            <h2>
-              {parsed.name && <span>{parsed.name} </span>}
-              <em>{parsed.baseType}</em>
-            </h2>
-            <div className="meta">
-              {parsed.rarity} · {base.itemClass} · ilvl {state.ilvl}
-              {parsed.corrupted ? " · corrupted" : ""}
+            <div className="item-head">
+              <h1 className={`rarity-${(parsed.rarity ?? "normal").toLowerCase()}`}>
+                {parsed.name && <span className="name">{parsed.name}</span>}
+                <span className="base">{parsed.baseType}</span>
+              </h1>
+              <span className="ilvl" title="Item level">
+                i{state.ilvl}
+              </span>
             </div>
-            <div className="affixes">
-              <span className={affixes.openPrefixes ? "affix open" : "affix"}>P {affixes.prefixes}/{affixes.maxPrefixes}</span>
-              <span className={affixes.openSuffixes ? "affix open" : "affix"}>S {affixes.suffixes}/{affixes.maxSuffixes}</span>
-              {affixes.unmatched > 0 && <span className="affix warn">{affixes.unmatched} unmatched → slots may be off</span>}
+            <div className="item-meta">
+              <span>{parsed.rarity}</span>
+              <span>{base.itemClass}</span>
+              {parsed.corrupted && <span className="corrupt">corrupted</span>}
+            </div>
+            <div className="slots">
+              <SlotGroup label="Prefix" used={affixes.prefixes} max={affixes.maxPrefixes} />
+              <SlotGroup label="Suffix" used={affixes.suffixes} max={affixes.maxSuffixes} />
+              <span className={`mods-read ${affixes.unmatched ? "warn" : ""}`} title="Copied modifiers matched to the game data">
+                {affixes.matched} matched{affixes.unmatched ? ` · ${affixes.unmatched} unmatched` : ""}
+              </span>
             </div>
           </section>
 
-          <section className="outcomes">
+          <nav className="currencies" aria-label="Currency">
             {outcomes.map((o) => (
-              <article key={o.id} className={`card ${open === o.id ? "open" : ""}`}>
-                <button className="card-head" onClick={() => setOpen(open === o.id ? null : o.id)}>
-                  <span>{o.label}</span>
-                  <span className="meta">
-                    {o.adds ? `${o.adds.length} possible` : o.removes ? `${o.removes.length} removable` : "reroll"}
-                  </span>
-                </button>
-                {open === o.id && (
-                  <div className="card-body">
-                    {o.note && <p className="note">{o.note}</p>}
-                    {o.removes && (
-                      <>
-                        <h4>Removes (random)</h4>
-                        {o.removes.map((r) => (
-                          <div key={r.text} className="row">
-                            <span className="pct">{r.chance.toFixed(1)}%</span>
-                            <span className="text">{r.text}</span>
-                          </div>
-                        ))}
-                      </>
-                    )}
-                    {o.adds && o.adds.length > 0 && (
-                      <>
-                        <h4>Can add</h4>
-                        {groupMods(o.adds)
-                          .slice(0, 40)
-                          .map((m) => (
-                            <div key={m.group} className="row">
-                              <span className="pct">{m.chance.toFixed(2)}%</span>
-                              <span className="text">{m.tier.text}</span>
-                              <span className="lvl">
-                                i{m.tier.level}
-                                {m.tiers > 1 ? ` · ${m.tiers} tiers` : ""}
-                              </span>
-                            </div>
-                          ))}
-                        {groupMods(o.adds).length > 40 && <p className="note">+{groupMods(o.adds).length - 40} more</p>}
-                      </>
-                    )}
-                  </div>
-                )}
-              </article>
+              <button
+                key={o.id}
+                className={`currency ${o.id === outcome?.id ? "active" : ""}`}
+                aria-pressed={o.id === outcome?.id}
+                onClick={() => {
+                  setSelected(o.id);
+                  setFilter("");
+                }}
+              >
+                <span className="currency-name">{SHORT[o.id] ?? o.label.replace(/ Orb$/, "")}</span>
+                <span className="currency-count">
+                  {o.adds ? groupMods(o.adds).length : o.removes ? o.removes.length : "reroll"}
+                </span>
+              </button>
             ))}
-          </section>
+          </nav>
+
+          {outcome && <OutcomePanel outcome={outcome} filter={filter} setFilter={setFilter} />}
         </>
       )}
 
-      <footer className="foot">Alt+X hide · Alt+Z click-through · chances are weight shares</footer>
+      <footer className="foot">
+        <span>chances are weight shares</span>
+        <span>
+          <kbd>Alt</kbd>
+          <kbd>X</kbd> hide · <kbd>Alt</kbd>
+          <kbd>Z</kbd> clicks
+        </span>
+      </footer>
     </div>
+  );
+}
+
+function SlotGroup({ label, used, max }: { label: string; used: number; max: number }) {
+  return (
+    <span className="slot-group" title={`${used} of ${max} ${label.toLowerCase()} modifiers`}>
+      <span className="slot-label">{label}</span>
+      <span className="pips" aria-hidden="true">
+        {Array.from({ length: max }, (_, i) => (
+          <i key={i} className={i < used ? "pip used" : "pip"} />
+        ))}
+      </span>
+    </span>
+  );
+}
+
+function OutcomePanel({ outcome, filter, setFilter }: { outcome: CraftOutcome; filter: string; setFilter: (v: string) => void }) {
+  const grouped = useMemo(() => groupMods(outcome.adds ?? []), [outcome.adds]);
+  const shown = useMemo(() => {
+    const q = filter.trim().toLowerCase();
+    return q ? grouped.filter((g) => g.tier.text.toLowerCase().includes(q)) : grouped;
+  }, [grouped, filter]);
+  const top = Math.max(1, ...shown.slice(0, 40).map((g) => g.chance));
+  const rule = outcome.note ?? "";
+
+  return (
+    <section className="detail">
+      <header className="detail-head">
+        <h2>{outcome.label}</h2>
+        {outcome.adds && (
+          <span className="detail-count">
+            {shown.length === grouped.length ? `${grouped.length} affixes` : `${shown.length} of ${grouped.length}`}
+          </span>
+        )}
+      </header>
+      {rule && <p className="rule">{rule}</p>}
+
+      {outcome.removes && (
+        <div className="removals">
+          <h3>Removes one, at random</h3>
+          {outcome.removes.map((r) => (
+            <div key={r.text} className="removal">
+              <span className="removal-pct">{fmtPct(r.chance)}</span>
+              <span className="removal-text">{r.text}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {outcome.adds && outcome.adds.length > 0 && (
+        <>
+          <div className="list-head">
+            <h3>Can add</h3>
+            {grouped.length > 10 && (
+              <input
+                className="filter"
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+                placeholder="Filter modifiers"
+                aria-label="Filter modifiers"
+              />
+            )}
+          </div>
+          {shown.length === 0 && <p className="hint">Nothing matches “{filter}”.</p>}
+          <div className="mods-head" aria-hidden="true">
+            <span>Chance</span>
+            <span />
+            <span />
+            <span>Modifier</span>
+            <span>ilvl</span>
+          </div>
+          <ol className="mods">
+            {shown.slice(0, 40).map((g) => (
+              <li key={g.group} className="mod">
+                <span className="chance">{fmtPct(g.chance)}</span>
+                <span className="bar" aria-hidden="true">
+                  <i style={{ width: `${Math.max(2, (g.chance / top) * 100)}%` }} />
+                </span>
+                <span className={`side ${g.tier.gen === "prefix" ? "p" : "s"}`} title={g.tier.gen}>
+                  {g.tier.gen === "prefix" ? "P" : "S"}
+                </span>
+                <span className="mod-text">{g.tier.text}</span>
+                <span className="mod-tier" title={`Requires item level ${g.tier.level}`}>
+                  i{g.tier.level}
+                  {g.tiers > 1 ? ` · ${g.tiers}t` : ""}
+                </span>
+              </li>
+            ))}
+          </ol>
+          {shown.length > 40 && <p className="hint">Showing 40 of {shown.length}. Filter to narrow it down.</p>}
+        </>
+      )}
+
+      {!outcome.adds && !outcome.removes && <p className="hint">This currency only rerolls existing values.</p>}
+    </section>
   );
 }

@@ -80,6 +80,8 @@ export interface AffixState {
   maxSuffixes: number;
   openPrefixes: number;
   openSuffixes: number;
+  /** Explicit lines matched to a game mod. */
+  matched: number;
   /** Explicit mods we could not match to a game mod, so the counts may be off. */
   unmatched: number;
 }
@@ -88,11 +90,13 @@ export function affixState(state: CraftState): AffixState {
   const max = MAX_AFFIXES[state.rarity] ?? { prefix: 0, suffix: 0 };
   let prefixes = 0;
   let suffixes = 0;
+  let matched = 0;
   let unmatched = 0;
   for (const m of state.mods) {
+    if (m.matched) matched++;
+    else unmatched++;
     if (m.gen === "prefix") prefixes++;
     else if (m.gen === "suffix") suffixes++;
-    else if (!m.matched) unmatched++;
   }
   return {
     prefixes,
@@ -101,6 +105,7 @@ export function affixState(state: CraftState): AffixState {
     maxSuffixes: max.suffix,
     openPrefixes: Math.max(0, max.prefix - prefixes),
     openSuffixes: Math.max(0, max.suffix - suffixes),
+    matched,
     unmatched,
   };
 }
@@ -182,7 +187,7 @@ function addOutcome(data: CraftData, base: CraftBase, state: CraftState, id: str
   // Both slots open: the game picks prefix or suffix first, so each pool gets half.
   const factor = prefixPool.length && suffixPool.length ? 0.5 : 1;
   const adds = [...prefixPool, ...suffixPool].map((m) => ({ ...m, chance: m.chance * factor })).sort((a, b) => b.chance - a.chance);
-  return { id, label, note: note ?? (factor === 0.5 ? "weight share × 50/50 prefix/suffix" : "weight share within the open affix"), adds };
+  return { id, label, note: note ?? (factor === 0.5 ? "Adds one modifier; the side is picked first (50/50), then the affix." : "Adds one modifier from the open affix."), adds };
 }
 
 /** Every currency that can change this item, with what it can produce. */
@@ -195,12 +200,12 @@ export function craftOutcomes(data: CraftData, base: CraftBase, state: CraftStat
     : undefined;
 
   if (state.rarity === "Normal") {
-    const t = addOutcome(data, base, state, "transmutation", "Orb of Transmutation", "makes it Magic with one mod");
+    const t = addOutcome(data, base, state, "transmutation", "Orb of Transmutation", "Turns a Normal item Magic with one modifier.");
     if (t) out.push(t);
     out.push({
       id: "alchemy",
       label: "Orb of Alchemy",
-      note: "makes it Rare with 4 mods; the pool below is what can appear",
+      note: "Turns a Normal item Rare with four modifiers; the pool below can appear.",
       adds: [
         ...availableMods(data, base, state, "prefix").slice(0, 40),
         ...availableMods(data, base, state, "suffix").slice(0, 40),
@@ -210,19 +215,19 @@ export function craftOutcomes(data: CraftData, base: CraftBase, state: CraftStat
 
   if (state.rarity === "Magic") {
     if (s.openPrefixes || s.openSuffixes) {
-      const aug = addOutcome(data, base, state, "augmentation", "Orb of Augmentation", "adds one mod (max 1 prefix + 1 suffix)");
+      const aug = addOutcome(data, base, state, "augmentation", "Orb of Augmentation", "Adds one modifier; a Magic item holds at most one prefix and one suffix.");
       if (aug) out.push(aug);
     }
     out.push({
       id: "alteration",
       label: "Orb of Alteration",
-      note: "rerolls the magic mods; pool below is everything that can roll",
+      note: "Rerolls the Magic modifiers; the pool below is everything that can roll.",
       adds: [
         ...availableMods(data, base, state, "prefix").slice(0, 30),
         ...availableMods(data, base, state, "suffix").slice(0, 30),
       ],
     });
-    const regal = addOutcome(data, base, state, "regal", "Regal Orb", "makes it Rare and adds one mod");
+    const regal = addOutcome(data, base, state, "regal", "Regal Orb", "Turns a Magic item Rare and adds one modifier.");
     if (regal) out.push(regal);
   }
 
@@ -233,23 +238,23 @@ export function craftOutcomes(data: CraftData, base: CraftBase, state: CraftStat
       out.push({
         id: "chaos",
         label: "Chaos Orb",
-        note: "removes one random mod and adds one (chance of each removal shown); the added mod is drawn from the pool",
+        note: "Removes one modifier at random, then adds one (removal odds shown).",
         removes: removalPool,
         adds: [
           ...availableMods(data, base, state, "prefix").slice(0, 25),
           ...availableMods(data, base, state, "suffix").slice(0, 25),
         ],
       });
-      out.push({ id: "annulment", label: "Orb of Annulment", note: "removes one random mod", removes: removalPool });
+      out.push({ id: "annulment", label: "Orb of Annulment", note: "Removes one modifier at random.", removes: removalPool });
     }
   }
 
   if (state.rarity === "Magic" || state.rarity === "Rare") {
-    out.push({ id: "scouring", label: "Orb of Scouring", note: "back to Normal", rerolls: true });
+    out.push({ id: "scouring", label: "Orb of Scouring", note: "Returns the item to Normal.", rerolls: true });
   }
-  out.push({ id: "divine", label: "Divine Orb", note: "rerolls the numeric values of every mod", rerolls: true });
+  out.push({ id: "divine", label: "Divine Orb", note: "Rerolls the numeric values of every modifier.", rerolls: true });
   if (s.unmatched) {
-    return out.map((o) => ({ ...o, note: [o.note, `${s.unmatched} mod line(s) could not be matched, so slots may be off`].filter(Boolean).join(" · ") }));
+    return out.map((o) => ({ ...o, note: [o.note, `${s.unmatched} copied line(s) did not match, so the slots may be off`].filter(Boolean).join(" · ") }));
   }
   return out;
 }

@@ -119,7 +119,7 @@ describe("crafting outcomes", () => {
       itemLevel: 80,
       mods: [{ text: "Some brand new mod nobody has seen", source: "explicit" }],
     })!;
-    expect(craftOutcomes(data, robe, state)[0]!.note).toMatch(/could not be matched/);
+    expect(craftOutcomes(data, robe, state)[0]!.note).toMatch(/did not match/);
   });
 
   it("groups tiers of one affix into a single chance", () => {
