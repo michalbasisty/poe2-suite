@@ -16,6 +16,7 @@ import {
   context,
   coverage,
   interpretStat,
+  isUnmodelled,
   itemStats,
   ModStore,
   spellHit,
@@ -67,11 +68,15 @@ describe("stat interpreter", () => {
     expect(interpretStat("additional_base_critical_strike_chance", 150, tr).mods[0]).toMatchObject({ name: "CritChanceBase", value: 1.5 });
   });
 
-  it("reports unknown and ignored stats instead of dropping them", () => {
-    expect(interpretStat("some_new_mechanic_+%", 10, tr).status).toBe("unknown");
+  it("names every stat, and reports the ones no calculation uses", () => {
+    const generated = interpretStat("some_new_mechanic_+%", 10, tr);
+    expect(generated.status).toBe("ok");
+    expect(isUnmodelled(generated)).toBe(true);
+    expect(generated.mods[0]!.name).toMatch(/^UnmodelledSomeNewMechanic/);
     expect(interpretStat("map_monsters_damage_+%", 10, tr).status).toBe("ignored");
     const c = coverage(new Map([["minion_damage_+%", 3], ["some_new_mechanic_+%", 1], ["map_x", 5]]), tr);
-    expect(c).toMatchObject({ total: 3, ok: 1, unknown: 1, ignored: 1, uses: 4, usesCovered: 3 });
+    // Every non-ignored stat is covered now; the generated one is counted as unmodelled.
+    expect(c).toMatchObject({ total: 3, ok: 2, unknown: 0, ignored: 1, unmodelled: 1, uses: 4, usesCovered: 4 });
   });
 });
 

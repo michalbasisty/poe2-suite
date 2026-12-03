@@ -1,6 +1,7 @@
 import type { GameData, MonsterVariety } from "@poe2/gamedata";
 import type { ModStore, Modifier } from "../mods.ts";
 import type { StatCollector } from "../sources.ts";
+import { isUnmodelled } from "../stats.ts";
 import type { Enemy } from "./hit.ts";
 import { calcMinion, type MinionResult } from "./minion.ts";
 
@@ -90,7 +91,7 @@ export function calcMinionGem(gd: GameData, collector: StatCollector, player: Mo
 
   const notCalculated = collector.reports.slice(before).flatMap((r) =>
     r.stats
-      .filter((s) => s.status === "unknown")
+      .filter((s) => s.status === "unknown" || isUnmodelled(s))
       .map((s) => ({ source: r.source, stat: s.stat, text: gd.translations.describe({ [s.stat]: s.value })[0] ?? s.stat })),
   );
   return { skill: skill.name, minions, limit, minionLevel, minionLevelSource, notCalculated };

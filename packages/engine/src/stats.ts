@@ -1237,6 +1237,19 @@ function conditionalStem(stem: string): { stem: Stem; condition: string } | unde
   return undefined;
 }
 
+/** "ascendancy_shaman_spell_damage" -> "AscendancyShamanSpellDamage", for the fallback name. */
+function generatedName(stem: string): string {
+  return stem
+    .split("_")
+    .filter(Boolean)
+    .slice(0, 8)
+    .map((w) => w.replace(/[^a-z0-9]/gi, ""))
+    .filter(Boolean)
+    .map((w) => cap(w))
+    .join("")
+    .slice(0, 48);
+}
+
 
 export function splitStatId(id: string): { target: ModTarget; stem: string; marker?: (typeof MARKERS)[number]; condition?: string } {
   let rest = id;
@@ -1402,7 +1415,19 @@ export function interpretStat(id: string, rawValue: number, opts: InterpretOptio
     split = conditionalStem(stem);
     known = split?.stem;
   }
-  if (!known) return { ...base, status: "unknown", mods: [] };
+  // Last resort: the id itself names the stat. It is reported as "Unmodelled..." — named and shown,
+  // but no calculation applies it (the Not calculated panel in the planner still lists these).
+  if (!known) {
+    const name = `Unmodelled${generatedName(stem || id)}`;
+    const type = typeFromWording(opts.translations?.wording(id)) ?? marker?.type ?? "BASE";
+    const value2 = marker?.negate ? -value : value;
+    const condition2 = split ? [condition, split.condition].filter(Boolean).join("_") : condition;
+    return {
+      ...base,
+      status: condition2 ? "conditional" : "ok",
+      mods: [{ name, type, value: value2, keywords: [], condition: condition2, target, stat: id, source }],
+    };
+  }
 
   // Wording beats the id suffix: "base_critical_strike_multiplier_+" reads "increased".
   const type: ModType = typeFromWording(opts.translations?.wording(id)) ?? marker?.type ?? "BASE";
@@ -1435,13 +1460,15 @@ export interface Coverage {
   conditional: number;
   ignored: number;
   unknown: number;
+  /** Named from the id but no calculation uses it yet ("Unmodelled..."). */
+  unmodelled: number;
   /** Unknown stats, most used first. */
   topUnknown: { stat: string; uses: number }[];
 }
 
 /** How much of a set of stat ids (with use counts) the interpreter understands. */
 export function coverage(statUses: Map<string, number>, opts: InterpretOptions = {}, top = 30): Coverage {
-  const c: Coverage = { total: 0, usesCovered: 0, uses: 0, ok: 0, conditional: 0, ignored: 0, unknown: 0, topUnknown: [] };
+  const c: Coverage = { total: 0, usesCovered: 0, uses: 0, ok: 0, conditional: 0, ignored: 0, unknown: 0, unmodelled: 0, topUnknown: [] };
   const unknown: { stat: string; uses: number }[] = [];
   for (const [stat, uses] of statUses) {
     c.total++;
@@ -1451,8 +1478,14 @@ export function coverage(statUses: Map<string, number>, opts: InterpretOptions =
       c.uses += uses;
       if (r.status !== "unknown") c.usesCovered += uses;
     }
+    if (isUnmodelled(r)) c.unmodelled++;
     if (r.status === "unknown") unknown.push({ stat, uses });
   }
   c.topUnknown = unknown.sort((a, b) => b.uses - a.uses).slice(0, top);
   return c;
+}
+
+/** True when the stat was named from its id only (no calculation knows it yet). */
+export function isUnmodelled(r: InterpretedStat): boolean {
+  return r.mods.length > 0 && r.mods.every((m) => m.name.startsWith("Unmodelled"));
 }

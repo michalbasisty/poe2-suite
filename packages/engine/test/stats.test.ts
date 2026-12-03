@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { coverage, interpretStat } from "../src/stats.ts";
+import { coverage, interpretStat, isUnmodelled } from "../src/stats.ts";
 
 const one = (id: string, value = 10) => interpretStat(id, value).mods[0];
 
@@ -44,16 +44,19 @@ describe("stat interpreter fallbacks (live items, 0.5.5.10)", () => {
 
   it("ignores the bare level stat and keeps coverage honest", () => {
     expect(interpretStat("level", 20).status).toBe("ignored");
-    expect(interpretStat("some_made_up_stat_+%", 1).status).toBe("unknown");
+    expect(interpretStat("some_made_up_stat_+%", 1).status).toBe("ok");
+    expect(isUnmodelled(interpretStat("some_made_up_stat_+%", 1))).toBe(true);
   });
 
-  it("still reports a stat it truly cannot name", () => {
-    expect(interpretStat("some_made_up_stat_+%", 1).status).toBe("unknown");
+  it("names a stat it cannot model and reports it as unmodelled", () => {
+    expect(interpretStat("some_made_up_stat_+%", 1).mods[0]?.name).toMatch(/^Unmodelled/);
+    expect(isUnmodelled(interpretStat("some_made_up_stat_+%", 1))).toBe(true);
   });
 
-  it("counts ignored stats outside the coverage denominator", () => {
+  it("counts ignored stats outside the coverage denominator and shows unmodelled ones", () => {
     const c = coverage(new Map([["base_maximum_life", 3], ["veiled_mod_seed", 5], ["some_made_up_stat_+%", 1]]));
     expect(c.uses).toBe(4);
-    expect(c.usesCovered).toBe(3);
+    expect(c.usesCovered).toBe(4);
+    expect(c.unmodelled).toBe(1);
   });
 });

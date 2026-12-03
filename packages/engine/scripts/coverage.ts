@@ -17,13 +17,23 @@ const count = (ids: Iterable<string>) => {
 };
 const treeIds = count([...gd.tree.nodes.values()].flatMap((n) => Object.keys(n.stats)));
 const itemIds = count([...gd.mods.values()].filter((m) => m.domain === "item" || m.generation === "unique").flatMap((m) => m.stats.map((s) => s.id)));
+const skillIds = count(
+  [...gd.skills.values()].flatMap((s) => s.statSets.flatMap((set) => [...set.levels.values()].flatMap((l) => Object.keys(l.stats)))),
+);
+const allIds = count(gd.translations.list.flatMap((t) => t.ids));
 
 const pct = (n: number, d: number) => `${((n / Math.max(d, 1)) * 100).toFixed(1)}%`;
-for (const [label, ids] of [["Passive tree", treeIds], ["Item mods", itemIds]] as const) {
+for (const [label, ids] of [
+  ["Passive tree", treeIds],
+  ["Item mods", itemIds],
+  ["Skill stats", skillIds],
+  ["All stat descriptions", allIds],
+] as const) {
   const c = coverage(ids, opts, Number(process.env.TOP ?? 25));
   console.log(`\n${label} (game ${gd.version}): ${c.total} distinct stats`);
   console.log(`  by use: ${pct(c.usesCovered, c.uses)} of ${c.uses} stat uses understood (ignored ones excluded)`);
   console.log(`  understood ${c.ok} (${pct(c.ok, c.total)}), conditional ${c.conditional}, ignored ${c.ignored}, unknown ${c.unknown}`);
+  console.log(`  named but not calculated: ${c.unmodelled}`);
   console.log(`  most used unknown:`);
   for (const u of c.topUnknown) console.log(`    ${String(u.uses).padStart(4)}  ${u.stat}`);
 }

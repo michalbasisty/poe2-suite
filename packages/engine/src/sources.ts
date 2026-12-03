@@ -1,6 +1,6 @@
 import type { GameData } from "@poe2/gamedata";
 import { ModStore, type Modifier } from "./mods.ts";
-import { interpretStats, type InterpretedStat } from "./stats.ts";
+import { interpretStats, isUnmodelled, type InterpretedStat } from "./stats.ts";
 
 /**
  * Collect stats from where a character gets them (passive tree, item mods, gems) and turn them
@@ -27,7 +27,7 @@ export class StatCollector {
   unknown(): { source: string; stat: string; value: number; text: string }[] {
     return this.reports.flatMap((r) =>
       r.stats
-        .filter((s) => s.status === "unknown")
+        .filter((s) => s.status === "unknown" || isUnmodelled(s))
         .map((s) => ({ source: r.source, stat: s.stat, value: s.value, text: this.gd.translations.describe({ [s.stat]: s.value })[0] ?? s.stat })),
     );
   }

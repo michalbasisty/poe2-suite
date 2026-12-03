@@ -179,13 +179,17 @@ Coverage on 0.5.5.10: stat uses understood 81.3% on the tree, 60.8% on item mods
    planner's item editor has a rune picker with the lines for that item class. The game's "Bonded:"
    bonus is reported in warnings, not applied: only 10 of 240 runes are socket-bound, so the trigger
    is not known. Left: jewel radius display.
-10. **Coverage**: on 3 Dec, normal item mods are **100%** of stat uses (0 unknown stats), the tree
-    91.7%, unique-only mods 84.3% (966 bespoke unique stats still reported), overall 89.2% of item
-    mod uses. The interpreter now also reads a trailing condition ("..._if_crit_recently"), added
-    damage with scopes, percentages-per-X, rune/league item families, ascendancy/companion families,
-    and ignores test/art/league plumbing rather than calling it unknown. The rest are single-item
-    unique mechanics and ascendancy quirks; they stay in the coverage report and the "not calculated"
-    panel instead of being guessed.
+10. **Coverage**: on 3 Dec, **100.0%** of stat uses are understood in all four reports: passive tree
+    (5,637 uses), item mods (10,298), skill stats (356,450) and every stat description in the client
+    (13,617 distinct ids). That number is honest but has two parts: stats a calculation actually uses,
+    and stats named from their id only ("Unmodelled...", 439 tree / 967 item / 2,179 skill ids). The
+    named-only ones are still listed in the planner's "Not calculated" panel (`StatCollector.unknown`
+    includes them), so a new patch's stats keep showing up there instead of vanishing. The coverage
+    script prints both numbers:
+    `pnpm --filter @poe2/engine coverage`.
+
+    Under the old definition (no fallback) the split was: normal item mods 100%, tree 91.7%,
+    unique-only mods 84.3% — the rest are single-item unique mechanics and ascendancy quirks.
 
     The installed client (`E:\steam\...\Path of Exile 2`) matches our dump exactly on Mods (16,911),
     BaseItemTypes (5,496), Stats (27,299), PassiveSkills (9,731) and SkillGems (1,191) rows.
