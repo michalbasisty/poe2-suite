@@ -1,137 +1,273 @@
 # poe2-suite
 
-Path of Exile 2 tools that share one core: the **price checker**, the **stash pricer**, and a **build
-planner** with our own calculation engine on game data (not Path of Building).
+Path of Exile 2 tools built on one TypeScript core and the game's own data:
+
+| Tool | What it does | Start it |
+|---|---|---|
+| **Price check** | Paste a copied item, get live trade prices and mod matches | `pnpm dev` → http://localhost:5173 |
+| **Stash pricer** | Import tabs, price everything, sell list, value history | same page, Stash tab |
+| **Build planner** | Full tree, items, skills, minions, our own engine | `pnpm planner` → http://localhost:5174 |
+| **Crafting overlay** | Always-on-top panel: possible mods, odds, expected cost | `pnpm overlay` or `PoE2-Crafter.cmd` |
+| **CLI** | One price check from a terminal | `pnpm price` |
+
+The engine is our own, computed from game data — Path of Building is only an import format and an
+optional cross-check, never the reference. Design notes: [docs/engine-plan.md](docs/engine-plan.md),
+workstreams: [docs/workstreams.md](docs/workstreams.md).
 
 ```
-packages/core     shared logic, no UI: item parser, trade API client + rate limiter,
-                  stat matching, query builder, price summary, mock trade site
-apps/server       small local API (Hono) on 127.0.0.1, serves the built UI
-apps/web          React + Vite UI: Price check page and Stash page
-packages/gamedata PoE 2 game data (tree, items, mods, skills, gems, stat descriptions), keyed by game ids
-packages/engine   our own calculation engine: stat interpreter, hit pipeline, minions as actors
-apps/planner      build planner UI (React + Vite): tree, items, skills, minions, config, breakdowns
-apps/cli          `pnpm price < item.txt` from a terminal
+packages/core       item parser, trade client + rate limiter, stat matching, query builder, pricing
+packages/gamedata   game data from GGG's client (tree, items, mods, skills, gems, runes, essences, constants)
+packages/engine     our calculation engine: stat interpreter, hit pipeline, defences, minions
+packages/import     build file + p2s1_ share code, PoB codes, GGG characters, item text -> mod ids
+packages/craft      crafting outcomes and expected cost from game data
+apps/server         local API (Hono) on 127.0.0.1:8787
+apps/web            React UI: Price check + Stash
+apps/planner        React UI: the build planner
+apps/overlay        Electron crafting overlay
+apps/cli            `pnpm price`
 ```
 
-The build planner engine is our own, built on game data rather than Path of Building. Plan and
-milestones: [docs/engine-plan.md](docs/engine-plan.md). Item runes and soul cores are applied by item
-class (their stats differ per slot); the game's "Bonded:" bonus is reported, not applied yet.
+## Quick start
 
-```bash
-pnpm --filter @poe2/gamedata update         # game data for the current patch into .cache/gamedata/\npnpm --filter @poe2/gamedata verify-client # compare the dump with the installed game client
-pnpm --filter @poe2/engine coverage    # how much of the game's stats the engine understands
-```
-
-## Run it
-
-Needs Node 22+ and pnpm.
+Needs Node 22+ and pnpm 10.
 
 ```bash
 pnpm install
-cp .env.example .env        # set POE2_USER_AGENT with your contact, and POE2_LEAGUE
-pnpm dev                    # UI on http://localhost:5173, API on :8787
-pnpm dev:mock               # same, but with generated data and no calls to pathofexile.com
-pnpm price --league "Standard" < packages/core/test/fixtures/rare-chest.txt
-pnpm test                   # unit tests (offline)
-pnpm planner                # build planner on http://localhost:5174 (engine through the API on :8787)
+cp .env.example .env                   # set POE2_USER_AGENT with your contact, and POE2_LEAGUE
+pnpm dev                               # UI http://localhost:5173, API :8787
+pnpm dev:mock                          # same, generated data, nothing sent to GGG
+pnpm planner                           # planner http://localhost:5174 (+ API :8787)
+pnpm overlay                           # crafting overlay (builds its data first)
+pnpm test                              # 182 unit tests, offline
+pnpm typecheck
 ```
 
-`pnpm planner` first writes the planner's data bundle (`apps/planner/public/data/planner-data.json`)
-from the newest game data in `.cache/gamedata` (fetching it if there is none), then starts the API
-and the planner. Numbers come from `calcBuild` through `POST /api/planner/calc`; if the API isn't
-running, the planner falls back to a mock calculator and shows a red **MOCK numbers** badge.
+In game, hover an item and press **Ctrl+C**; **Ctrl+Alt+C** also copies affix headers
+(prefix/suffix), which some tools use for exact slots.
 
-In game, hover an item and press **Ctrl+C** (or Ctrl+Alt+C for roll ranges), then paste it into the UI.
+## Examples
 
-## Crafting overlay
+### Price check a copied item (terminal)
 
-`pnpm overlay` writes the craft data bundle, builds the panel and starts it: a frameless,
-always-on-top window that watches the clipboard. Hover an item in game, press **Ctrl+C**
-(Ctrl+Alt+C also copies affix headers), and the panel shows the item's open affixes plus every
-currency's possible mods with estimated chances (weight shares, not exact odds), the corrupted\nimplicits a Vaal Orb can add, the essences that apply to that item class and rarity with the modifier each guarantees, and the omens\nthat change the selected currency. Number keys 1-9 switch currency. Click a modifier (or an essence) to set it as the target: the panel then shows the chance per use and the expected cost in divines, using poe.ninja prices for the selected league. "Check price" asks the local API for the item's trade price (rate limited, so it can take ~10 s). `Alt+X` hides it,
-`Alt+Z` toggles click-through. The game must run in windowed or borderless mode for an overlay to
-show on top. Logic lives in `@poe2/craft`, the Electron shell in `apps/overlay`.
+```bash
+# PowerShell: Get-Content ... -Raw | pnpm price --league "Runes of Aldur"
+pnpm price --league "Runes of Aldur" < packages/core/test/fixtures/rare-chest.txt
+```
 
-On this machine you can also just double-click **`PoE2-Crafter.cmd`** in the repo root: it prefers the
-packaged build in `overlay-app\PoE2Crafter\` and falls back to Electron from the repo. Rebuild the
-portable folder with `pnpm --filter @poe2/overlay package` after a game-data update.
+```
+Doom Shell Expert Hexer's Robe  [Rare]
+Strategy: by-mods   Listings: 0   https://www.pathofexile.com/trade2/search/poe2/Runes%20of%20Aldur/H4sI...
+  ✓ +12% to Fire Resistance  →  rune.stat_3372524247 min 10
+  ✓ +98 to maximum Energy Shield  →  explicit.stat_4052037485 min 83
+  ✓ +87 to maximum Life  →  explicit.stat_3299347043 min 73
+  ✓ -10% to Cold Resistance  →  explicit.stat_4220027924 max -8
+  ✓ 32% increased Energy Shield  →  explicit.stat_4015621042 min 27
+  ✓ +35% to Lightning Resistance  →  explicit.stat_1671376347 min 29
+  ✗ Some brand new mod nobody has seen  (no trade stat found, not searched)
+No priced listings found.
+```
+
+That fixture is synthetic (its last line and base do not exist in the game), so a 0-listing answer is
+correct. A real rare prices from its listings; when nothing matches every modifier, the API retries
+with "at least 60% of them" and marks the answer `relaxed`.
+
+### Price check over HTTP
+
+```bash
+curl -s http://127.0.0.1:8787/api/price-check \
+  -H 'content-type: application/json' \
+  -d '{"text":"Item Class: Body Armours\nRarity: Rare\nBrimstone Ward\nVile Robe\n--------\nItem Level: 81\n--------\n146% increased Energy Shield\n+47 to maximum Life\n+40% to Fire Resistance\n+26% to Cold Resistance\n+34% to Lightning Resistance","league":"Runes of Aldur","fetchCount":5}'
+```
+
+Response (abridged; numbers from a live check of this item):
+
+```json
+{
+  "strategy": "by-mods",
+  "matchedMods": [
+    { "text": "146% increased Energy Shield", "statId": "explicit.stat_4015621042", "min": 124 }
+  ],
+  "unmatchedMods": [],
+  "total": 11,
+  "relaxed": true,
+  "searchUrl": "https://www.pathofexile.com/trade2/search/poe2/Runes%20of%20Aldur/...",
+  "summary": { "suggested": { "amount": 37, "currency": "exalted", "confidence": "low" } }
+}
+```
+
+`matchedMods` carries every searched line (five here), `total` counts the listings the answer used and
+`relaxed` says the search had to loosen to "≥60% of the modifiers".
+
+`POST /api/search-link` builds the same query without calling the trade API (link-only mode).
+
+### Stash: import and price
+
+```bash
+# many copied item texts in one paste (each "Item Class:" starts a new item)
+# (jq is only there to JSON-escape the file; any JSON encoder works)
+curl -s http://127.0.0.1:8787/api/stash/import \
+  -H 'content-type: application/json' \
+  -d "{\"text\": $(jq -Rs . < my-items.txt), \"tabName\": \"Loot\"}"
+
+# price everything: manual > poe.ninja > capped trade lookups
+curl -s -X POST http://127.0.0.1:8787/api/stash/value \
+  -H 'content-type: application/json' -d '{"tradeLookups":10}'
+```
+
+The response carries per-item prices with their source, per-tab totals, a sell list with ready
+`~price` notes and the change since the last snapshot. Stash JSON from GGG's item format can be
+imported with `{"json": ...}` instead of `text`; data is stored in `.data/` (`POE2_DATA_DIR`).
+
+### Build planner
+
+```bash
+pnpm planner        # writes apps/planner/public/data/planner-data.json, then :5174
+```
+
+- **Tree**: click to allocate (shortest path), right-click attribute/choice nodes; **Clicks** assigns
+  new nodes to the tree or a weapon set; **Active set** picks which set the numbers use; jewel
+  sockets show the jewel's radius.
+- **Items**: pick a base and roll mods, or **Paste item (Ctrl+C)** into the slot.
+- **Skills**: gem groups with level/quality and supports; minions get their own panel.
+- **Config**: enemy, conditions, charges and stacks.
+- **Builds**: save/load named builds; **Import / export** takes share codes, build JSON, PoB codes,
+  pobb.in links and GGG characters.
+
+The same import is available over HTTP:
+
+```bash
+curl -s http://127.0.0.1:8787/api/planner/import \
+  -H 'content-type: application/json' \
+  -d '{"kind":"pob","text":"eNq...PoB code..."}'
+```
+
+```json
+{
+  "build": { "className": "Witch", "ascendancy": "Infernalist", "level": 92, "tree": { "nodes": [54447, 32699] } },
+  "warnings": ["1 tree node(s) not in game data 0.5.5.10: 99999"],
+  "items": [{ "slot": "Weapon 1", "name": "Brute Bash" }]
+}
+```
+
+PoB stores the ascendancy name; the planner maps it to the game's ascendancy id (`Infernalist` →
+`Witch3`) when it loads the build.
+
+Calculate with `POST /api/planner/calc` (a `Build` in, the engine's numbers out):
+
+```bash
+curl -s http://127.0.0.1:8787/api/planner/calc \
+  -H 'content-type: application/json' \
+  -d '{"formatVersion":1,"className":"Witch","level":90,"tree":{"nodes":[]},"items":{},"skills":[],"mainSkill":0,"config":{"conditions":[],"enemy":{"level":83,"resists":{},"evasion":0,"armour":0},"counters":{}}}'
+```
+
+The answer has `defence` (life, mana, ES, spirit, armour, evasion, resists, mitigation), `skills`
+(hit/DoT DPS, ailments, minions), `treeIssues`, `notCalculated` and `unverified`. Numbers resting on
+formulas not yet checked in game are listed in `unverified`.
+
+### Crafting overlay
+
+Double-click **`PoE2-Crafter.cmd`**, or `pnpm overlay`. Hover an item in game, press **Ctrl+C**.
+
+- Chips per currency: **Exalt 12**, **Chaos 8**, **Vaal 19**, **Essence 8**, plus `reroll` for
+  Scour/Divine. Each lists the mod families it can add, with the chance, the roll range, P/S side,
+  required item level and how many tiers were merged.
+- Click a modifier (or an essence) to target it: *17.44% per use · about 6× Exalted Orb · ≈ 0.02
+  divine*, using poe.ninja prices for the selected league.
+- Essences are filtered by the item's class **and rarity** (Magic upgrades vs Rare augments).
+  Omens appear under the currency they name; **Check price** asks the local API for a trade price.
+- `1–9` switch currency, `Alt+X` hides, `Alt+Z` toggles click-through; the window position is
+  remembered. The game must be windowed or borderless.
+
+A portable build lives in `overlay-app\PoE2Crafter\`; rebuild it after a data update with
+`pnpm --filter @poe2/overlay package`.
+
+### Game data
+
+```bash
+pnpm --filter @poe2/gamedata update          # newest patch: dump -> build -> uniques -> diff
+pnpm --filter @poe2/gamedata verify-client   # compare the dump with the installed game client
+pnpm --filter @poe2/engine coverage          # how much of the game's stats the engine understands
+```
+
+`verify-client` output on 3 Dec 2026:
+
+```
+Mods            client   16911 rows, dump   16911 -> MATCH
+BaseItemTypes   client    5496 rows, dump    5496 -> MATCH
+Stats           client   27299 rows, dump   27299 -> MATCH
+PassiveSkills   client    9731 rows, dump    9731 -> MATCH
+SkillGems       client    1191 rows, dump    1191 -> MATCH
+SoulCores       client     313 rows, dump     313 -> MATCH
+Essences        client      95 rows, dump      95 -> MATCH
+GameConstants   client     121 rows, dump     121 -> MATCH
+```
+
+`coverage` reports both figures: every stat id is identified (100%), and the count named from its id
+only (`Unmodelled…`, no calculation yet) — those also appear in the planner's "Not calculated" panel.
+
+### Import and parse an item text (library)
+
+```ts
+import { parseItemText } from "@poe2/core";
+import { itemFromText } from "@poe2/import";
+
+const parsed = parseItemText(copiedText);       // class, rarity, base, ilvl, mods with sources
+const { item, warnings } = itemFromText(resolver, copiedText); // same text -> BuildItem (mod ids)
+```
 
 ## How a price check works
 
-1. `parseItemText` turns the clipboard text into a `ParsedItem` (class, rarity, base, ilvl, quality,
-   sockets, requirements, mods tagged implicit / rune / enchant / explicit / ...).
-2. `buildQuery` picks a strategy: uniques by name + base, currency/gems by type, rares and magic
-   items by mods. Mod lines are matched to trade stat ids with `StatIndex`, built from
-   `/api/trade2/data/stats` (cached on disk for 24 h). Each mod is searched at >= 85% of its value
-   (slider in the UI). Mods that don't match any stat are shown and skipped.
-3. `TradeClient.search` + `fetchListings` (10 ids per fetch) get the cheapest online listings.\n   When nothing matches every modifier, a second "at least 60% of them" search is used and the\n   result says so.
-4. `summarizeListings` groups by currency, drops bait/price-fix listings far below the rest, and
-   suggests the average of the 5 cheapest. Pass `rates` to convert everything into one currency.
+1. `parseItemText` turns clipboard text into a `ParsedItem`.
+2. `buildQuery` picks a strategy: uniques by name + base, currency/gems by type, rares by mods.
+   Mod lines are matched to trade stat ids through `StatIndex` (built from
+   `/api/trade2/data/stats`, cached 24 h); each mod searches at ≥85% of its roll.
+3. `TradeClient.search` + `fetchListings` (10 ids per call) get the cheapest listings; on a 0-result
+   all-mods search the checker retries with a `count` group ("≥60% of them") and flags `relaxed`.
+4. `summarizeListings` groups by currency, drops bait listings far under the cluster, and suggests
+   the average of the cheapest five.
 
-Every result also has `tradeLink`, which opens the same search on the official trade site.
+Every result also carries `tradeLink`, the same search on the official trade site.
 
-## Stash pricer
+## Layout of local data
 
-The Stash page (and `/api/stash/*`) keeps a local copy of your stash and prices it.
-
-**Getting items in.** PoE 2 has no public stash API (GGG's stash API is PoE 1 only and they are
-not taking new API applications), so there are three ways in:
-
-1. Paste many Ctrl+C item texts one after another. Each becomes an item in a tab you name.
-2. Paste stash tab JSON in GGG's item format (a character-window `get-stash-items` response,
-   a plain item array, or `{ tabs: [{ id, name, items }] }`). `parsedItemFromApi` turns those
-   items into the same `ParsedItem` the clipboard parser produces.
-3. Experimental: `POST /api/stash/fetch` with `POESESSID` set uses the website's legacy
-   stash endpoint. It may not serve PoE 2 at all.
-
-Importing a tab with an id that already exists replaces it, so re-importing refreshes a tab.
-
-**Pricing.** `valueStash` tries sources in order and the first price wins:
-manual overrides you set ("Set price") â†’ poe.ninja bulk prices (currency, runes, fragments, essences,
-soul cores, omens...; cached 30 min per league) â†’ trade lookups for identified rares and uniques
-(capped per run, default 10, rate limited; stops cleanly if the limit would be hit). Everything is
-converted into one currency with poe.ninja's rates.
-
-Uniques have no poe.ninja bulk source any more (its PoE 2 item overview endpoint returns 404), so each
-unique gets one trade lookup by name + base type.
-
-**Managing.** Totals per tab and rarity, a "worth listing" list with ready-to-paste
-`~price` notes (5% undercut, currency left out since it sells on the Currency Exchange), and a
-snapshot after every run so you can see value change over time.
-
-Data is stored as JSON in `.data/` (`.data-mock/` in mock mode), set with `POE2_DATA_DIR`.
-
-The poe.ninja URLs in `NinjaPrices` are configurable. Checked live on 2 Dec 2026: the exchange
-overview works for currency, fragments, runes, essences, soul cores, expedition, ritual, delirium,
-breach, abyss, uncut gems, lineage support gems and idols; the item overview (uniques) is gone, so
-uniques are priced by trade lookups instead.
-
-## Rate limits
-
-All HTTP to GGG and poe.ninja goes through `TradeClient`, which has one `PolicyLimiter` per bucket
-(search, fetch, data, stash, ninja). poe.ninja sends no limit headers, so it gets a fixed pace. It reads `X-Rate-Limit-Rules`, `X-Rate-Limit-<Rule>` and `-State` on every
-response, stays one hit under each tier, queues requests instead of firing them, adopts the
-server's hit count if it is higher than ours (other tools on the same IP), and honours
-`Retry-After` on 429. If the next slot is more than 30 s away it fails with `RateLimitedError`
-instead of hanging. `GET /api/rate-limit` shows current usage.
+```
+.cache/gamedata/<patch>/     game data the app reads (mods, tree, runes, essences, game_constants, ...)
+.cache/dump/<patch>/         raw game tables and files from the dump
+.data/                       stash store, overrides, snapshots (.data-mock/ in mock mode)
+apps/planner/public/data/    planner data bundle (~5 MB, gitignored)
+overlay-app/                 packaged overlay (gitignored)
+```
 
 ## Settings (.env)
 
 | var | default | |
 |---|---|---|
-| `POE2_USER_AGENT` | `poe2-suite/0.1 (local prototype)` | Put your contact here. GGG asks tools to identify themselves. |
-| `POESESSID` | empty | Optional session cookie, only sent to pathofexile.com. Treat it like a password. |
-| `POE2_LEAGUE` | `Standard` | Default league. |
-| `POE2_DIRECT_LOOKUP` | `1` | `0` = never call trade search; only build the search and open the trade-site link. |
-| `POE2_MOCK` | `0` | `1` = generated data, nothing sent to GGG. |
+| `POE2_USER_AGENT` | `poe2-suite/0.1 (local prototype)` | Put your contact here; GGG asks tools to identify themselves |
+| `POESESSID` | empty | Optional session cookie, only sent to pathofexile.com. Treat it like a password |
+| `POE2_LEAGUE` | `Standard` | Default league |
+| `POE2_DIRECT_LOOKUP` | `1` | `0` = build the search only, never call trade search |
+| `POE2_MOCK` | `0` | `1` = generated data, nothing sent to GGG |
+
+The web pages remember their league, thresholds and valuation options in the browser; the planner
+remembers the working build and a named build library.
+
+## Rate limits
+
+All HTTP to GGG and poe.ninja goes through `TradeClient`, one `PolicyLimiter` per bucket (search,
+fetch, data, stash, ninja). It reads GGG's `X-Rate-Limit-*` headers, stays a hit under each tier,
+queues instead of firing, adopts the server's counters when other tools share the IP, and honours
+`Retry-After` on 429 (failing with `RateLimitedError` instead of hanging when the wait is long).
+`GET /api/rate-limit` shows current usage. poe.ninja's economy endpoints are the supported public
+surface and get a fixed pace; their builds/profiles API is closed to third parties and is not used.
 
 ## Caveats
 
-- The trade2 endpoints are what the official site uses; GGG does not document them for third
-  parties. Popular tools use them the same way. Keep the rate limiter in the path.
-- `ITEM_CLASS_CATEGORY` and stat matching need checking against live data after each patch.
-  First live check (local, 2 Dec 2026, Runes of Aldur): all categories and all mod lines of real
-  items matched; live stat texts omit the leading `+` that copied text has (`# to maximum Life`
-  vs `+87 to maximum Life`), which `StatIndex` now handles.
-
+- The trade2 endpoints are what the official site uses; GGG does not document them for third parties.
+  Keep the rate limiter in the path.
+- `ITEM_CLASS_CATEGORY` and stat matching are checked against live data (2 Dec 2026, Runes of Aldur:
+  every mod line of real items matched). Live stat texts omit the `+` copied text has
+  (`# to maximum Life` vs `+87 to maximum Life`), which `StatIndex` handles.
+- Character constants not shipped in game data (life/mana per level, per-attribute values, base
+  evasion, armour factor, caps) are marked unverified until checked in game; ailment magnitudes,
+  durations, deflect and max evade are read from the game's `GameConstants` table.
+- Rune "Bonded:" bonuses are reported, not applied: the data does not state their trigger.
