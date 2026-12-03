@@ -29,19 +29,18 @@ apps/cli            `pnpm price`
 
 ## Quick start
 
-### Install on Windows (one double-click)
+### Install and start on Windows (one click)
 
-1. Install **Node 22+** from nodejs.org (pnpm comes with it through corepack).
-2. Double-click **`Setup.cmd`**. It installs dependencies, writes `.env`, downloads the game data if
-   missing, builds the web app, the planner and the overlay, runs the tests, and puts a **PoE 2 tools**
-   shortcut on your desktop.
-3. Double-click **`Start.cmd`** (or that shortcut). It starts the API and web app at
-   <http://127.0.0.1:8787>, the planner at <http://localhost:5174>, and the in-game overlay, then opens
-   the browser. Close the window, or run **`Stop.cmd`**, to stop everything.
+1. Install **Node 22+** once from nodejs.org (the only prerequisite; pnpm comes with it).
+2. Double-click **`Start.cmd`**. On a fresh checkout it installs dependencies, writes `.env`, downloads
+   the game data, builds the web app, the planner and the overlay, runs the checks, then starts
+   everything: API + web at <http://127.0.0.1:8787>, planner at <http://localhost:5174>, in-game
+   overlay, and a **PoE 2 tools** shortcut on your desktop for next time.
 
-`Start.cmd` only needs the builds that `Setup.cmd` produced; after a code change run `pnpm build`,
-`pnpm --filter @poe2/planner data` or `pnpm --filter @poe2/overlay package` as needed. How to test each
-part, with fixtures and what "pass" looks like: **[TESTING.md](TESTING.md)**.
+Every later start is that same file or the desktop shortcut: when the builds are already there it just
+starts (a few seconds). Close its window or run **`Stop.cmd`** to stop all three. `Setup.cmd` is the
+repair path and re-runs the whole setup with tests and the contact-email prompt.
+How to test each part: **[TESTING.md](TESTING.md)**.
 
 ### Develop
 

@@ -4,6 +4,10 @@ Three passes: automated checks (a minute), a no-game pass on mock data (ten minu
 pass that needs Path of Exile 2. Run the first two before trusting any number; the third is what
 checks the numbers against the real game.
 
+Starting point: double-click **`Start.cmd`**. On a fresh checkout it sets itself up first; when the
+builds exist it just starts everything (API + web 8787, planner 5174, overlay). `Setup.cmd` forces a
+full setup again. Stop with the window, Ctrl+C, or `Stop.cmd`.
+
 ## 1. Automated checks
 
 ```bash

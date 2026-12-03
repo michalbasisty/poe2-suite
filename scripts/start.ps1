@@ -1,8 +1,62 @@
-# Starts the local API + web UI, the planner and the in-game overlay. Stop with Ctrl+C or Stop.cmd.
-#   powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start.ps1
+# The one click. Checks the machine, sets everything up the first time, then starts:
+# the API + web UI, the planner and the in-game overlay. Stop with Ctrl+C or Stop.cmd.
+#   powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start.ps1 [-ForceSetup]
+param([switch]$ForceSetup)
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 Set-Location $root
+
+function Step($text) { Write-Host ""; Write-Host "== $text" -ForegroundColor Cyan }
+
+# 1. Node is the only thing we cannot install ourselves.
+Step "Checking Node"
+if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
+  Write-Host "Node.js is not installed. Opening the download page; install the LTS (22 or newer), then double-click Start.cmd again." -ForegroundColor Yellow
+  Start-Process "https://nodejs.org/en/download"
+  Read-Host "Press Enter when Node is installed"
+  if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Write-Host "Still no node on PATH. Close this window, install Node, and try again." -ForegroundColor Red; exit 1 }
+}
+Write-Host ("node " + (node -v))
+if (-not (Get-Command pnpm -ErrorAction SilentlyContinue) -and -not (Get-Command pnpm.cmd -ErrorAction SilentlyContinue)) {
+  Write-Host "Enabling pnpm through corepack..."
+  corepack enable
+  corepack prepare pnpm@10.28.0 --activate
+}
+if (-not (Get-Command pnpm -ErrorAction SilentlyContinue) -and -not (Get-Command pnpm.cmd -ErrorAction SilentlyContinue)) {
+  Write-Host "pnpm is still missing. Install it from https://pnpm.io/installation and double-click Start.cmd again." -ForegroundColor Red
+  Start-Process "https://pnpm.io/installation"
+  exit 1
+}
+
+# 2. First run: everything the apps need. Later runs skip this in a second.
+$needsSetup = $ForceSetup `
+  -or (-not (Test-Path "node_modules")) `
+  -or (-not (Test-Path ".env")) `
+  -or (-not (Test-Path "apps/web/dist/index.html")) `
+  -or (-not (Test-Path "apps/planner/dist/index.html")) `
+  -or (-not (Test-Path "apps/planner/public/data/planner-data.json")) `
+  -or (-not (Test-Path "overlay-app/PoE2Crafter/PoE2Crafter.exe"))
+if ($needsSetup) {
+  Step "First run: setting up (a few minutes, mostly the game data download)"
+  & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root "scripts/setup.ps1") -Quiet
+  if ($LASTEXITCODE -ne 0) { Write-Host "Setup failed. See the messages above, or run Setup.cmd for the full report." -ForegroundColor Red; exit 1 }
+}
+
+# 3. A desktop shortcut, so later launches are one double-click without finding this folder.
+$lnk = Join-Path ([Environment]::GetFolderPath("Desktop")) "PoE 2 tools.lnk"
+if (-not (Test-Path $lnk)) {
+  try {
+    $ws = New-Object -ComObject WScript.Shell
+    $sc = $ws.CreateShortcut($lnk)
+    $sc.TargetPath = (Join-Path $root "Start.cmd")
+    $sc.WorkingDirectory = $root
+    $sc.IconLocation = "$env:SystemRoot\System32\shell32.dll,13"
+    $sc.Save()
+    Write-Host "Put 'PoE 2 tools' on your desktop."
+  } catch {
+    Write-Host "Could not create the desktop shortcut (not fatal)." -ForegroundColor Yellow
+  }
+}
 
 # Everything this script starts is listed here so stop.ps1 can end it later.
 $pids = @{}
@@ -71,7 +125,7 @@ Write-Host "Logs: .data\logs  |  Overlay: Alt+X hide, Alt+Z click-through"
 try {
   Wait-Process -Id $server.Id
 } finally {
-  foreach ($id in $pids.Values) { Stop-Process -Id $id -Force -ErrorAction SilentlyContinue }
+  foreach ($id in $pids.Values) { cmd /c "taskkill /PID $id /T /F >nul 2>&1" }
   Remove-Item (Join-Path $dataDir "pids.json") -ErrorAction SilentlyContinue
   Write-Host "Stopped."
 }

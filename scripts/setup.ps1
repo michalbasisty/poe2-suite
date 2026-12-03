@@ -1,6 +1,7 @@
-# One-time setup for poe2-suite on Windows. Run Setup.cmd (double-click) or:
-#   powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup.ps1
-# It installs dependencies, writes .env, fetches game data, builds the three apps and checks them.
+# One-time setup for poe2-suite on Windows. Start.cmd runs this by itself on a fresh checkout;
+# run Setup.cmd to repair or force it.
+#   powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup.ps1 [-Contact you@example.com]
+param([string]$Contact = "", [switch]$Quiet)
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 Set-Location $root
@@ -31,7 +32,7 @@ Step "Environment file (.env)"
 if (Test-Path ".env") {
   Write-Host ".env already exists; leaving it alone."
 } else {
-  $email = Read-Host "Contact email for the GGG User-Agent (blank for none)"
+  $email = if ($Contact) { $Contact } elseif ($Quiet) { "" } else { Read-Host "Contact email for the GGG User-Agent (blank for none)" }
   $agent = if ($email) { "poe2-suite/0.1 (contact: $email)" } else { "poe2-suite/0.1 (local)" }
   $text = [IO.File]::ReadAllText((Join-Path $root ".env.example"))
   $text = $text -replace 'POE2_USER_AGENT=".*"', ('POE2_USER_AGENT="' + $agent + '"')

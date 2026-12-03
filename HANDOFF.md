@@ -257,15 +257,17 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     no network access. The `1-9` currency keys only act on the Craft tab. The packaged overlay was
     rebuilt and smoke-captured on all three tabs.
 
-19. **Install and test path (3 Dec):** `Setup.cmd` (double-click) checks Node/pnpm, runs `pnpm install`,
-    writes `.env` with the contact email it asks for, downloads game data when `.cache/gamedata` is
-    empty, builds the planner bundle, the web app and the packaged overlay, runs typecheck + tests and
-    puts a "PoE 2 tools" shortcut on the desktop. `Start.cmd` runs the API + built web on 8787, the
-    planner preview on 5174 (Vite `preview.proxy` forwards `/api` to 8787) and the overlay exe, opens
-    the browser, writes `.data/pids.json`; `Stop.cmd` kills the three process trees. `POE2_NO_BROWSER=1`
-    keeps the launcher quiet for scripts. `pnpm smoke [craft|price|stash]` drives the packaged overlay
-    through its smoke hooks and fails when the capture is missing or tiny. `TESTING.md` has the three
-    passes (automated, no-game on mock data with fixture paths, in-game) and the pass criteria table.
+19. **Install and test path (3 Dec):** one click. `Start.cmd` checks Node (opening nodejs.org if it is
+    missing), enables pnpm through corepack, and on a fresh checkout runs the setup itself: `pnpm
+    install`, `.env` from the example, game data when `.cache/gamedata` is empty, the planner bundle +
+    build, the web build, the packaged overlay, typecheck and tests. It then puts "PoE 2 tools" on the
+    desktop and starts the API + built web on 8787, the planner preview on 5174 (Vite
+    `preview.proxy` forwards `/api`), and the overlay, writing `.data/pids.json`. Later runs skip all of
+    that and start in seconds. `Setup.cmd` re-runs the full setup with the contact-email prompt
+    (`-Contact`, `-Quiet` for scripts); `Stop.cmd` kills the three process trees; `POE2_NO_BROWSER=1`
+    keeps the launcher quiet. `pnpm smoke [craft|price|stash]` drives the packaged overlay through its
+    smoke hooks and fails on a missing or tiny capture. `TESTING.md` has the three passes (automated,
+    no-game on mock data with fixture paths, in-game) and the pass criteria table.
 
 ## Launch schedule (Warsaw time, CET)
 

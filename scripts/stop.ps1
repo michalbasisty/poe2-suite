@@ -8,7 +8,7 @@ $stopped = 0
 foreach ($name in "overlay", "planner", "server") {
   $id = $pids.$name
   if ($id) {
-    & taskkill /PID $id /T /F 2>$null | Out-Null
+    cmd /c "taskkill /PID $id /T /F >nul 2>&1"
     if ($LASTEXITCODE -eq 0) {
       Write-Host "Stopped $name (pid $id)."
       $stopped++
