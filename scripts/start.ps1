@@ -104,12 +104,8 @@ $server = Start-Process -FilePath $pnpm -ArgumentList @("--filter", "@poe2/serve
   -RedirectStandardOutput (Join-Path $logDir "server.log") -RedirectStandardError (Join-Path $logDir "server.err.log")
 $pids.server = $server.Id
 
-Write-Host "Starting the planner on http://localhost:5174 ..."
-$planner = Start-Process -FilePath $pnpm -ArgumentList @("--filter", "@poe2/planner", "preview") -WorkingDirectory $root -WindowStyle Hidden -PassThru `
-  -RedirectStandardOutput (Join-Path $logDir "planner.log") -RedirectStandardError (Join-Path $logDir "planner.err.log")
-$pids.planner = $planner.Id
-
-# Wait for the API before opening a browser on it.
+# Wait for the API before opening a window on it. The planner is served by this same process under
+# /planner/, so there is no second port and nothing else to start.
 $up = $false
 for ($i = 0; $i -lt 60; $i++) {
   try {
@@ -134,23 +130,14 @@ if ((Test-Path $exe) -and $env:POE2_NO_BROWSER -ne "1") {
   Write-Host "Overlay not packaged yet; run Setup.cmd or PoE2-Crafter.cmd." -ForegroundColor Yellow
 }
 
-# The wrapper pnpm started can exit while vite stays listening, so record the processes that actually
-# hold the two ports as well; Stop.cmd kills every id in this map.
+# The wrapper pnpm started can exit while the server stays listening; record the process that actually
+# holds the port too. Stop.cmd kills every id in this map.
 function Port-Owner($port) {
   $c = Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue | Select-Object -First 1
   if ($c) { return $c.OwningProcess }
   return $null
 }
-$plannerUp = $false
-for ($i = 0; $i -lt 20; $i++) {
-  try {
-    $r = Invoke-WebRequest -UseBasicParsing "http://localhost:5174/" -TimeoutSec 2
-    if ($r.StatusCode -eq 200) { $plannerUp = $true; break }
-  } catch { Start-Sleep -Milliseconds 500 }
-}
-if ($plannerUp) { Write-Host "Planner is up." } else { Write-Host "Planner did not answer on 5174; see .data\logs\planner.err.log" -ForegroundColor Yellow }
 $owner = Port-Owner 8787; if ($owner) { $pids.serverPort = $owner }
-$owner = Port-Owner 5174; if ($owner) { $pids.plannerPort = $owner }
 
 # Recording the ids is best effort: an unwritable .data (ACLs, Controlled Folder Access, another
 # account) must not kill a running set of apps. If .data is not writable the temp file is used instead.
@@ -178,9 +165,8 @@ if (-not $pidsFile) {
 if ($env:POE2_NO_BROWSER -eq "1") {
   Write-Host "No windows opened (POE2_NO_BROWSER=1)."
 } elseif (-not $hubStarted) {
-  # No packaged app: fall back to the browser tabs.
+  # No packaged app: fall back to the browser. The planner is a page on the same server.
   if ($up) { Start-Process "http://127.0.0.1:8787/" }
-  if ($plannerUp) { Start-Process "http://localhost:5174/" } else { Write-Host "Planner is still starting; open http://localhost:5174 in a moment." -ForegroundColor Yellow }
 }
 
 Write-Host ""

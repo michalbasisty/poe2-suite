@@ -23,7 +23,8 @@ export function App() {
   const [data, setData] = useState<PlannerData>();
   const [error, setError] = useState<string>();
   useEffect(() => {
-    fetch("/data/planner-data.json")
+    // Relative to the page: "/planner/" when the server serves the build, "/" under the dev server.
+    fetch("data/planner-data.json")
       .then((r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.json() as Promise<PlannerData>;

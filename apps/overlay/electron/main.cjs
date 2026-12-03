@@ -104,7 +104,7 @@ function createHub() {
         label: "Tools",
         submenu: [
           { label: "Price check / Stash", accelerator: "CmdOrCtrl+1", click: () => go("http://127.0.0.1:8787/") },
-          { label: "Planner", accelerator: "CmdOrCtrl+2", click: () => go("http://localhost:5174/") },
+          { label: "Planner", accelerator: "CmdOrCtrl+2", click: () => go("http://127.0.0.1:8787/planner/") },
           { type: "separator" },
           { role: "reload" },
           { role: "toggleDevTools" },

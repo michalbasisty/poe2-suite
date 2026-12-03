@@ -292,6 +292,13 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     suggestion list, so any league name can be typed before the list updates. Verified by typing
     "Forbidden Rites" into the built page and by the overlay capture showing the editable field.
 
+22. **One origin: the planner is served by the API (3 Dec):** `http://127.0.0.1:8787/planner/` serves the
+    built planner (the server handles `/planner/*` with an SPA fallback; `/planner` redirects so its
+    relative `data/planner-data.json` resolves). The app is built with `base: "/planner/"`, its data
+    fetch is relative, and its `/api/*` calls are same-origin — so there is no second preview server,
+    no Vite proxy and no `ERR_CONNECTION_REFUSED` for the hub's Planner menu, which now points here.
+    `Start.cmd` no longer starts a planner process; dev keeps `pnpm planner` on 5174.
+
 ## Launch schedule (Warsaw time, CET)
 
 - **Wed 10 Dec 09:00**: launch dry run. Trigger the Game data workflow by hand (or `update` locally); target is extract + diff +

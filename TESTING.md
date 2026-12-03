@@ -44,7 +44,8 @@ pnpm dev:mock     # API + web on http://localhost:5173, nothing is sent to GGG
 `packages/core/test/fixtures/stash-tab.json`, then *Price stash*: a total in exalted, per-tab bars,
 a "Worth listing" list with `~price` notes.
 
-**Planner** — `pnpm planner` (bundle + API + http://localhost:5174):
+**Planner** - `pnpm planner` (bundle + API + http://localhost:5174), or **Tools → Planner** in the tools
+window (`http://127.0.0.1:8787/planner/`, the same build served by the local server):
 
 - *Import / export* → drop a PoB code or a build JSON → item names and the tree appear.
 - *Rotation*: check the arithmetic holds — average DPS ≈ damage per cycle ÷ cycle time; set a skill to
