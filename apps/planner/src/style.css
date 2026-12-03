@@ -129,6 +129,21 @@ pre { background: var(--panel); padding: 10px; border-radius: 6px; }
 .compare-table td { padding: 2px 6px; border-bottom: none; }
 .compare-table .num { text-align: right; font-variant-numeric: tabular-nums; min-width: 68px; }
 
+/* Rotation */
+.rot-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 6px; }
+.rot-stat { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+.rot-stat .label { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.rot-stat .value { font-size: 20px; font-weight: 600; }
+.rot-timeline { width: 100%; height: auto; margin: 10px 0 4px; }
+.rot-timeline .tl-hit { fill: var(--accent); }
+.rot-timeline .tl-dot { fill: var(--accent); opacity: .3; }
+.rot-timeline .tl-grid { stroke: var(--border); stroke-width: 1; }
+.rot-timeline .tl-tick { fill: var(--muted); font-size: 10px; text-anchor: middle; }
+.rot-timeline .tl-name { fill: var(--text); font-size: 11px; }
+.rot-table { max-width: 640px; }
+.rot-table .tiny { width: 56px; }
+.rot-table tr.unused td { color: var(--muted); }
+
 /* Minions */
 .minion { border-top: 1px solid var(--border); padding-top: 10px; margin-top: 10px; }
 .minion-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 16px; margin: 8px 0; }

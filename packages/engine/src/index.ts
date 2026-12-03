@@ -11,6 +11,7 @@ export * from "./calc/minion.ts";
 export * from "./calc/skill.ts";
 export * from "./calc/weapon.ts";
 export * from "./calc/gems.ts";
+export * from "./calc/rotation.ts";
 export * from "./build.ts";
 export * from "./calc/build.ts";
 export * from "./defence/constants.ts";

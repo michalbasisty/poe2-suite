@@ -7,6 +7,7 @@ import { PlannerContext, type Planner } from "./context.tsx";
 import type { PlannerData } from "./data/types.ts";
 import { ItemsPanel } from "./items/ItemsPanel.tsx";
 import { MinionsPanel } from "./minions/MinionsPanel.tsx";
+import { RotationPanel } from "./rotation/RotationPanel.tsx";
 import { SkillsPanel } from "./skills/SkillsPanel.tsx";
 import { fromShareCode, historyReducer, loadLibrary, loadSaved, newBuild, save, saveLibrary, toShareCode, type History, type SavedBuild } from "./state/build.ts";
 import { readBuildFile } from "@poe2/import/buildfile";
@@ -14,7 +15,7 @@ import { NotCalculatedPanel } from "./stats/NotCalculatedPanel.tsx";
 import { BreakdownDrawer, StatsSidebar } from "./stats/StatsSidebar.tsx";
 import { TreePanel } from "./tree/TreePanel.tsx";
 
-const TABS = ["Tree", "Items", "Skills", "Minions", "Config", "Not calculated"] as const;
+const TABS = ["Tree", "Items", "Skills", "Rotation", "Minions", "Config", "Not calculated"] as const;
 type Tab = (typeof TABS)[number];
 
 export function App() {
@@ -166,6 +167,7 @@ function Planner({ data }: { data: PlannerData }) {
           {tab === "Tree" && <TreePanel />}
           {tab === "Items" && <ItemsPanel />}
           {tab === "Skills" && <SkillsPanel />}
+          {tab === "Rotation" && <RotationPanel />}
           {tab === "Minions" && <MinionsPanel />}
           {tab === "Config" && <ConfigPanel />}
           {tab === "Not calculated" && <NotCalculatedPanel />}

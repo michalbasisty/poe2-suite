@@ -131,6 +131,12 @@ pnpm planner        # writes apps/planner/public/data/planner-data.json, then :5
   copied item** calculates a swap before you make it: Now / After / Change for DPS, life, ES, mana,
   armour, evasion, spirit and resists, with "Use it" to equip the candidate.
 - **Skills**: gem groups with level/quality and supports; minions get their own panel.
+- **Rotation**: a time budget for a sequence of skills. Each use costs the skill's own cast or attack
+  time, so the tab shows the cycle length, damage per cycle, the average DPS and each skill's share,
+  next to the sidebar's "everything at 100% uptime" number — the gap between them is the time your
+  curses and totems take. Draws a timeline (a block per use, a band where a DoT runs) and states its
+  assumptions: no cooldowns, no mana or spirit limits, DoT active from its first cast, enemy stays in
+  the damage. Minions are reported apart (they keep attacking) and never billed per summon.
 - **Config**: enemy, conditions, charges and stacks.
 - **Builds**: save/load named builds; **Import / export** takes share codes, build JSON, PoB codes,
   pobb.in links and GGG characters.

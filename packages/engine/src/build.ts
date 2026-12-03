@@ -52,6 +52,8 @@ export interface BuildSkillGroup {
   /** Skill granted by an item or node instead of a gem. */
   source?: "gem" | "item" | "tree";
   includeInTotal?: boolean;
+  /** How many times this skill is used in one rotation cycle (default 1; 0 leaves it out). */
+  usesPerCycle?: number;
 }
 
 export interface BuildConfig {
