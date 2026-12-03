@@ -52,9 +52,11 @@ if ($hasData) {
   if ($LASTEXITCODE -ne 0) { Write-Host "Game data download failed. The price checker still works; the planner and item import need it." -ForegroundColor Yellow }
 }
 
-Step "Planner data bundle"
+Step "Planner data bundle and build"
 pnpm --filter '@poe2/planner' data
-if ($LASTEXITCODE -ne 0) { Write-Host "Planner bundle failed; the planner will ask for it again on first start." -ForegroundColor Yellow }
+if ($LASTEXITCODE -ne 0) { Write-Host "Planner data failed; the planner will ask for it again on first start." -ForegroundColor Yellow }
+pnpm --filter '@poe2/planner' build
+if ($LASTEXITCODE -ne 0) { Fail "Planner build failed." }
 
 Step "Building the web app"
 pnpm build
