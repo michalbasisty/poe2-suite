@@ -7,4 +7,4 @@ if not exist "apps\overlay\dist\index.html" (
   call pnpm --filter @poe2/overlay data
   call pnpm --filter @poe2/overlay build
 )
-start "" "apps\overlay\node_modules\.bin\electron.cmd" "apps\overlay\electron\main.cjs"
+start "" "apps\overlay\node_modules\electron\dist\electron.exe" "apps\overlay\electron\main.cjs"

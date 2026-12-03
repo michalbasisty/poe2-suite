@@ -1,4 +1,4 @@
-# poe2-suite
+﻿# poe2-suite
 
 Path of Exile 2 tools that share one core: the **price checker**, the **stash pricer**, and a **build
 planner** with our own calculation engine on game data (not Path of Building).
@@ -53,7 +53,7 @@ currency's possible mods with estimated chances (weight shares, not exact odds).
 `Alt+Z` toggles click-through. The game must run in windowed or borderless mode for an overlay to
 show on top. Logic lives in `@poe2/craft`, the Electron shell in `apps/overlay`.
 
-On this machine you can also just double-click **`PoE2 Crafter.cmd`** in the repo root: it builds
+On this machine you can also just double-click **`PoE2-Crafter.cmd`** in the repo root: it builds
 the data and panel on first run, then starts the overlay.
 
 ## How a price check works
@@ -87,8 +87,8 @@ not taking new API applications), so there are three ways in:
 Importing a tab with an id that already exists replaces it, so re-importing refreshes a tab.
 
 **Pricing.** `valueStash` tries sources in order and the first price wins:
-manual overrides you set ("Set price") → poe.ninja bulk prices (currency, runes, fragments, essences,
-soul cores, omens...; cached 30 min per league) → trade lookups for identified rares and uniques
+manual overrides you set ("Set price") â†’ poe.ninja bulk prices (currency, runes, fragments, essences,
+soul cores, omens...; cached 30 min per league) â†’ trade lookups for identified rares and uniques
 (capped per run, default 10, rate limited; stops cleanly if the limit would be hit). Everything is
 converted into one currency with poe.ninja's rates.
 
@@ -133,3 +133,4 @@ instead of hanging. `GET /api/rate-limit` shows current usage.
   First live check (local, 2 Dec 2026, Runes of Aldur): all categories and all mod lines of real
   items matched; live stat texts omit the leading `+` that copied text has (`# to maximum Life`
   vs `+87 to maximum Life`), which `StatIndex` now handles.
+
