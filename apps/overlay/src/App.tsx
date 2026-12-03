@@ -361,6 +361,11 @@ function PriceView({ text, league, parsed }: { text: string; league: string; par
     }
   };
 
+  // Shipping the tab with a copied item prices it straight away: in game, one fewer click is the point.
+  useEffect(() => {
+    if (text.trim() && parsed) void run();
+  }, [text, league]);
+
   if (!text.trim()) {
     return (
       <section className="onboard">
