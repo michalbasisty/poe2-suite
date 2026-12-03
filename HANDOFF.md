@@ -54,7 +54,7 @@ packages/engine     @poe2/engine   our calculation engine
                       constants.ts (formula constants with source + `verified` flag)
   scripts/            coverage.ts, defence-coverage.ts
 packages/import     @poe2/import   build file + `p2s1_` share code, PoB PoE 2 code import,
-                      GGG character import, item text -> mod ids (98.5% round-trip on 0.5.5.10)
+                      GGG character import, item text -> mod ids (99.1% round-trip on 0.5.5.10)
 packages/craft      @poe2/craft    crafting outcomes from game data (weight-share chances), line -> mod matching
 apps/overlay        Electron + Vite crafting overlay: clipboard watcher, always-on-top panel (Alt+X / Alt+Z)
 apps/server         Hono API on 127.0.0.1:8787: price check, /api/stash/*, POST /api/planner/calc
