@@ -91,6 +91,8 @@ export interface Essence {
   name: string;
   tier: number;
   perfect: boolean;
+  /** The game's own use text for this essence. */
+  description?: string;
   /** Item class name -> the modifier it guarantees. */
   byClass: Record<string, EssenceEffect>;
 }

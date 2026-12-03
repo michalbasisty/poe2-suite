@@ -238,7 +238,7 @@ function OutcomePanel({ outcome, filter, setFilter }: { outcome: CraftOutcome; f
         <div className="essences">
           <h3>Guarantees one modifier</h3>
           {outcome.essences.map((e) => (
-            <div key={e.name} className="essence">
+            <div key={e.name} className="essence" title={e.description ?? ""}>
               <span className="essence-name">
                 {e.name}
                 {e.perfect ? " (Perfect)" : ""}

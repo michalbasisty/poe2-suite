@@ -43,7 +43,7 @@ for (const m of gd.mods.values()) {
   });
 }
 
-const data: CraftData = { version: gd.version, bases, mods, essences: [...gd.essences.values()].map((e) => ({ id: e.id, name: e.name, tier: e.tier, perfect: e.perfect, byClass: e.byClass })) };
+const data: CraftData = { version: gd.version, bases, mods, essences: [...gd.essences.values()].map((e) => ({ id: e.id, name: e.name, tier: e.tier, perfect: e.perfect, description: e.description, byClass: e.byClass })) };
 const out = join(import.meta.dirname, "../public");
 mkdirSync(out, { recursive: true });
 const json = JSON.stringify(data);

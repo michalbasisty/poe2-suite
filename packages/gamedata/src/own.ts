@@ -740,6 +740,11 @@ export function buildEssences(t: Tables, mods: Record<string, unknown>): { essen
   const bases = t.BaseItemTypes ?? [];
   const itemClasses = t.ItemClasses ?? [];
   const classNames = (indices: number[] = []) => indices.map((i) => itemClasses[i]?.Id as string | undefined).filter(Boolean) as string[];
+  const currency = t.CurrencyItems ?? [];
+  const descriptionOf = (baseIndex: number) => {
+    const row = currency.find((c) => c.BaseItemType === baseIndex);
+    return row?.Description ? stripMarkup(String(row.Description)) : undefined;
+  };
   const out: Record<string, Essence> = {};
   let skipped = 0;
   for (const row of rows) {
@@ -757,7 +762,14 @@ export function buildEssences(t: Tables, mods: Record<string, unknown>): { essen
       continue;
     }
     const entry: Essence =
-      out[base.Id] ?? { id: base.Id, name: base.Name, tier: Number(essence.Tier ?? 0), perfect: !!essence.Perfect, byClass: {} };
+      out[base.Id] ?? {
+        id: base.Id,
+        name: base.Name,
+        tier: Number(essence.Tier ?? 0),
+        perfect: !!essence.Perfect,
+        description: descriptionOf(essence.BaseItemType as number),
+        byClass: {},
+      };
     for (const cls of classNames(category.ItemClasses as number[])) entry.byClass[cls] ??= { modId, text: stripMarkup(text) };
     out[base.Id] = entry;
   }
