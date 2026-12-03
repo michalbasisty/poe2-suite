@@ -31,12 +31,12 @@ export const CHARACTER = {
   maxResist: c(75, POE2DB, false, "base_maximum_all_resistances_%"),
   resistHardCap: c(90, "PoE 2 maximum resistance cap", false),
   maxBlock: c(75, POE2DB, false, "object_inherent_base_maximum_block_%_from_ot"),
-  maxEvade: c(95, POE2DB, false, "base_maximum_chance_to_evade_%"),
+  maxEvade: c(95, "GameConstants.DefaultMaxEvadeChancePercent (read from game data at runtime)", true, "base_maximum_chance_to_evade_%"),
   maxPhysicalReduction: c(90, POE2DB, false, "maximum_physical_damage_reduction_%"),
   /** Armour reduction = armour / (armour + factor x hit). */
   armourFactor: c(10, "mobalytics armour guide (AR / (AR + 10 x damage)), 0.3", false),
   /** Share of a deflected hit's damage that is prevented. */
-  deflectPrevented: c(40, "PoE 2 deflection: deflected hits deal 40% less damage", false),
+  deflectPrevented: c(40, "GameConstants.BasePercentDamageDeflected (read from game data at runtime)", true),
   energyShieldRechargePerMinute: c(750, POE2DB, false, "energy_shield_recharge_rate_per_minute_%"),
   manaRegenPerMinute: c(240, POE2DB, false, "character_inherent_mana_regeneration_rate_per_minute_%"),
 

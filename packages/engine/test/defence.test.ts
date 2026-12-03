@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { GameData, type MonsterVariety } from "@poe2/gamedata";
 import {
   activeTreeNodes,
+  ailmentRulesFrom,
   armourReduction,
   ATTRIBUTE_CHOICE,
   calcBuild,
@@ -225,6 +226,24 @@ describe.skipIf(!cacheDir)("calcBuild on full game data", () => {
     expect(r.defence.movementSpeed).toBeLessThan(1);
     expect(r.treeIssues).toEqual({ orphans: [], missing: [] });
     expect(r.main?.hitDps ?? 0).toBeGreaterThan(0);
+  });
+
+  it("reads deflect and max evade from GameConstants", () => {
+    const full = GameData.fromDir(cacheDir!);
+    expect(full.constants.get("BasePercentDamageDeflected")).toBe(40);
+    expect(full.constants.get("DefaultMaxEvadeChancePercent")).toBe(95);
+    const b = emptyBuild(full.version, "Witch");
+    b.level = 90;
+    const r = calcBuild(full, b, { quiet: true });
+    expect(r.defence.mitigation!.deflectPrevented).toBe(40);
+  });
+
+  it("derives the ailment rules from the same constants", () => {
+    const full = GameData.fromDir(cacheDir!);
+    const rules = ailmentRulesFrom(full.constants);
+    expect(rules.ignite).toMatchObject({ percentPerSecond: 20, duration: 4 });
+    expect(rules.bleed).toMatchObject({ percentPerSecond: 15, duration: 5 });
+    expect(rules.poison).toMatchObject({ percentPerSecond: 20, duration: 2, stacks: true });
   });
 
   it("applies a socketed rune by item class, exactly once", () => {

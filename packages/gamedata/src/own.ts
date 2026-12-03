@@ -777,6 +777,22 @@ export function buildEssences(t: Tables, mods: Record<string, unknown>): { essen
   return { essences: out, notes };
 }
 
+/**
+ * GameConstants: engine numbers the game ships as data (ailment magnitudes and durations, deflect
+ * share, max evade, impale, cull thresholds, rage, ...). Value/Divisor gives the real number.
+ */
+export function buildGameConstants(t: Tables): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const row of t.GameConstants ?? []) {
+    const id = String(row.Id ?? "").trim();
+    if (!id) continue;
+    const divisor = Number(row.Divisor ?? 1) || 1;
+    const value = Number(row.Value ?? 0);
+    if (Number.isFinite(value)) out[id] = value / divisor;
+  }
+  return out;
+}
+
 export function buildFromDump(
   dump: Dump,
   previous: (file: string) => any = () => undefined,
@@ -846,6 +862,10 @@ export function buildFromDump(
   files.set("essences.min.json", essences.essences);
   counts.essences = Object.keys(essences.essences).length;
   notes.push(...essences.notes);
+
+  const gameConstants = buildGameConstants(dump.tables);
+  files.set("game_constants.min.json", gameConstants);
+  counts.gameConstants = Object.keys(gameConstants).length;
 
   for (const [id, tree] of buildPassiveTrees(dump)) files.set(`passive_skill_trees/${id}.min.json`, tree);
   const tree = files.get("passive_skill_trees/Default.min.json") as any;

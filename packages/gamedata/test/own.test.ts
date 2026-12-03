@@ -4,6 +4,7 @@ import {
   buildFromDump,
   buildMods,
   buildEssences,
+  buildGameConstants,
   buildRunes,
   decodeStatDescFile,
   GameData,
@@ -289,6 +290,23 @@ describe("buildRunes (SoulCoreStats by item class)", () => {
     expect(rune.byClass["Body Armour"]).toMatchObject({ stats: { base_maximum_life: 50 } });
     expect(rune.byClass["Gloves"]).toMatchObject({ stats: { "base_fire_damage_resistance_%": 14 } });
     expect(rune.byClass["Wand"]).toMatchObject({ stats: { "base_ignite_effect_+%": 8 } });
+  });
+});
+
+describe("buildGameConstants", () => {
+  it("divides each constant by its divisor and trims ids", () => {
+    const tables = {
+      GameConstants: [
+        { Id: "BasePercentDamageDeflected", Value: 40, Divisor: 1 },
+        { Id: "SkillDamageBaseEffectiveness", Value: 3885209, Divisor: 1000000 },
+        { Id: "LineageSupportGemGoldPrice ", Value: 9091, Divisor: 1 },
+      ],
+    } as never;
+    expect(buildGameConstants(tables)).toEqual({
+      BasePercentDamageDeflected: 40,
+      SkillDamageBaseEffectiveness: 3.885209,
+      LineageSupportGemGoldPrice: 9091,
+    });
   });
 });
 

@@ -22,6 +22,10 @@ export interface DefenceOptions {
   resistPenalty?: number;
   /** Spirit reserved by skills. */
   spiritReserved?: number;
+  /** From GameConstants when the data folder has it (DefaultMaxEvadeChancePercent). */
+  maxEvade?: number;
+  /** From GameConstants when the data folder has it (BasePercentDamageDeflected). */
+  deflectPrevented?: number;
 }
 
 type Resists = { fire: number; cold: number; lightning: number; chaos: number };
@@ -123,13 +127,13 @@ export function calcDefence(store: ModStore, ctx: ModContext, opts: DefenceOptio
   // Mitigation against the configured enemy level.
   const enemy = opts.enemy;
   const evadeOf = (rating: number) =>
-    enemy && rating > 0 ? Math.min(CHARACTER.maxEvade.value, Math.max(0, 100 - hitChance(enemy.accuracy, rating))) : 0;
+    enemy && rating > 0 ? Math.min(opts.maxEvade ?? CHARACTER.maxEvade.value, Math.max(0, 100 - hitChance(enemy.accuracy, rating))) : 0;
   const physicalReduction = Math.min(CHARACTER.maxPhysicalReduction.value, store.sum("BASE", ["PhysicalDamageReduction"], ctx));
   const hits = enemy ? [enemy.physicalDamage, enemy.physicalDamage * 5, enemy.physicalDamage * 20] : [100, 1000, 5000];
   const mitigation = {
     evadeChance: evadeOf(evasion),
     deflectChance: evadeOf(deflection),
-    deflectPrevented: CHARACTER.deflectPrevented.value + store.sum("BASE", ["DeflectedDamage"], ctx),
+    deflectPrevented: (opts.deflectPrevented ?? CHARACTER.deflectPrevented.value) + store.sum("BASE", ["DeflectedDamage"], ctx),
     blockChance: block,
     physicalReduction,
     armourVsElemental: {

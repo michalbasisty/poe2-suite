@@ -41,6 +41,7 @@ export const EXTRACTED_MINIONS_FILE = "extracted/minions.json";
 export const EXTRACTED_UNIQUES_FILE = "extracted/uniques.json";
 export const RUNES_FILE = "runes.min.json";
 export const ESSENCES_FILE = "essences.min.json";
+export const GAME_CONSTANTS_FILE = "game_constants.min.json";
 
 /** Stat description files, most general first. */
 export const REPOE_TRANSLATION_FILES = [
@@ -83,6 +84,8 @@ export interface RawGameData {
   runes?: Record<string, Rune>;
   /** Essences by base item id, with the modifier each guarantees per item class (essences.min.json). */
   essences?: Record<string, Essence>;
+  /** Game constants the engine needs (GameConstants table), already divided by their divisor. */
+  constants?: Record<string, number>;
 }
 
 /** All game data the engine needs, indexed for lookups. */
@@ -107,6 +110,8 @@ export class GameData {
   readonly runes = new Map<string, Rune>();
   /** Essences by base item id, with the modifier each guarantees per item class. */
   readonly essences = new Map<string, Essence>();
+  /** Engine numbers the game ships as data (ailment magnitudes, deflect share, max evade...). */
+  readonly constants = new Map<string, number>();
   readonly uniques: UniqueItem[];
   readonly tree: PassiveTree;
   readonly translations: Translations;
@@ -136,6 +141,7 @@ export class GameData {
     this.minionIntrinsicStats = raw.minionIntrinsicStats ?? {};
     for (const [id, rune] of Object.entries(raw.runes ?? {})) this.runes.set(id, rune);
     for (const [id, essence] of Object.entries(raw.essences ?? {})) this.essences.set(id, essence);
+    for (const [id, value] of Object.entries(raw.constants ?? {})) this.constants.set(id, value);
     this.uniques = normaliseUniques(raw.uniques as never);
     const modsByName = new Map((raw.uniqueMods ?? []).map((u) => [u.name, u]));
     for (const u of this.uniques) {
@@ -156,7 +162,7 @@ export class GameData {
   /** Read a RePoE export folder (see scripts/fetch.ts). */
   static fromDir(
     dir: string,
-    extra: Pick<RawGameData, "monsterVarieties" | "displayMinionTypes" | "skillMinions" | "minionLevels" | "minionIntrinsicStats" | "uniqueMods" | "actorLevels" | "cooldowns" | "runes" | "essences"> = {},
+    extra: Pick<RawGameData, "monsterVarieties" | "displayMinionTypes" | "skillMinions" | "minionLevels" | "minionIntrinsicStats" | "uniqueMods" | "actorLevels" | "cooldowns" | "runes" | "essences" | "constants"> = {},
   ): GameData {
     const read = (f: string) => JSON.parse(readFileSync(join(dir, f), "utf8"));
     // Written by scripts/extract.ts from the game's own files.
@@ -164,6 +170,7 @@ export class GameData {
     const uniqueMods = existsSync(join(dir, EXTRACTED_UNIQUES_FILE)) ? read(EXTRACTED_UNIQUES_FILE).items : undefined;
     const runes = existsSync(join(dir, RUNES_FILE)) ? read(RUNES_FILE) : undefined;
     const essences = existsSync(join(dir, ESSENCES_FILE)) ? read(ESSENCES_FILE) : undefined;
+    const constants = existsSync(join(dir, GAME_CONSTANTS_FILE)) ? read(GAME_CONSTANTS_FILE) : undefined;
     const versionFile = join(dir, "VERSION");
     return new GameData({
       version: existsSync(versionFile) ? readFileSync(versionFile, "utf8").trim() : "unknown",
@@ -186,6 +193,7 @@ export class GameData {
       uniqueMods,
       runes,
       essences,
+      constants,
       ...extra,
     });
   }

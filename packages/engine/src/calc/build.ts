@@ -8,7 +8,7 @@ import { calcDefence } from "../defence/defence.ts";
 import { addBuildItem, type ItemDefence } from "../defence/items.ts";
 import { minionDefence } from "../defence/minion.ts";
 import { calcMinionGem, skillStatMods } from "./gems.ts";
-import { calcAilments } from "./ailments.ts";
+import { calcAilments, ailmentRulesFrom } from "./ailments.ts";
 import { calcHit, type DamageType, type Enemy, type HitResult, type HitSkill } from "./hit.ts";
 import { attackHit, weaponFromItem } from "./weapon.ts";
 import { spellHit } from "./skill.ts";
@@ -135,7 +135,13 @@ export function calcBuild(gd: GameData, build: Build, opts: CalcBuildOptions = {
 
   // 5b. Defences.
   const enemyLevel = gd.monsterLevels.size ? gd.monsterLevel(build.config.enemy.level) : undefined;
-  const defence = calcDefence(player, ctx, { enemy: enemyLevel, resistPenalty: counters.resistPenalty, spiritReserved });
+  const defence = calcDefence(player, ctx, {
+    enemy: enemyLevel,
+    resistPenalty: counters.resistPenalty,
+    spiritReserved,
+    maxEvade: gd.constants.get("DefaultMaxEvadeChancePercent"),
+    deflectPrevented: gd.constants.get("BasePercentDamageDeflected"),
+  });
   if (defence.spirit < spiritReserved) warnings.push(`Skills reserve ${spiritReserved} spirit but the character has ${defence.spirit}.`);
 
   // 5c. Skills.
@@ -278,7 +284,7 @@ function calcSkillGroup(
   else if (skill.types.includes("Spell")) hitSkill = spellHit(gd, skill.id, group.active.level);
   if (!hitSkill) return undefined;
   const hit: HitResult = calcHit(local, hitSkill, { conditions, enemy });
-  const dotDps = calcAilments(local, hit, hitSkill.keywords, { conditions }).reduce((sum, a) => sum + a.dps, 0);
+  const dotDps = calcAilments(local, hit, hitSkill.keywords, { conditions, rules: ailmentRulesFrom(gd.constants) }).reduce((sum, a) => sum + a.dps, 0);
   return {
     group: index,
     name: skill.name,
