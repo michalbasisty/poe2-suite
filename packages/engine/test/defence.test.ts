@@ -226,4 +226,25 @@ describe.skipIf(!cacheDir)("calcBuild on full game data", () => {
     expect(r.treeIssues).toEqual({ orphans: [], missing: [] });
     expect(r.main?.hitDps ?? 0).toBeGreaterThan(0);
   });
+
+  it("applies a socketed rune by item class, exactly once", () => {
+    const full = GameData.fromDir(cacheDir!);
+    const body = [...full.baseItems.values()].find((b) => b.itemClass === "Body Armour" && b.releaseState === "released" && b.properties.armour && !b.properties.evasion)!;
+    const rune = [...full.runes.values()].find((r) => {
+      const e = r.byClass["Body Armour"];
+      return e && Object.keys(e.stats).some((s) => s.startsWith("base_fire_damage_resistance"));
+    })!;
+    expect(rune).toBeTruthy();
+    const effect = rune.byClass["Body Armour"]!;
+    const fire = Object.entries(effect.stats).find(([id]) => id.startsWith("base_fire_damage_resistance"))!;
+
+    const b = emptyBuild(full.version, "Witch");
+    b.level = 90;
+    b.items["Body Armour"] = { baseId: body.id, rarity: "Normal", mods: [], socketed: [rune.id] };
+    const r = calcBuild(full, b, { quiet: true });
+    expect(r.defence.uncappedResists!.fire).toBe(fire[1]);
+    // The same stat already on the item (copied text lists the rune's mod too): not added twice.
+    b.items["Body Armour"] = { ...b.items["Body Armour"]!, extraStats: { [fire[0]]: fire[1] } };
+    expect(calcBuild(full, b, { quiet: true }).defence.uncappedResists!.fire).toBe(fire[1]);
+  });
 });

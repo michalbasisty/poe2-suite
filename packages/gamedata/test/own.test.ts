@@ -3,6 +3,7 @@ import {
   applyHandler,
   buildFromDump,
   buildMods,
+  buildRunes,
   decodeStatDescFile,
   GameData,
   linkMinionSkills,
@@ -258,6 +259,35 @@ describe("own extraction from a dump", () => {
 
   it("reports what it built", () => {
     expect(built.report.counts).toMatchObject({ mods: 1, baseItems: 1, skills: 2, passives: 2, linkedMinionSkills: 1 });
+  });
+});
+
+describe("buildRunes (SoulCoreStats by item class)", () => {
+  it("maps each category to its item classes and lets the most specific one win", () => {
+    const tables = {
+      ItemClasses: [{ _index: 0, Id: "Body Armour" }, { _index: 1, Id: "Gloves" }, { _index: 2, Id: "Wand" }],
+      Stats: [{ _index: 0, Id: "base_maximum_life" }, { _index: 1, Id: "base_fire_damage_resistance_%" }, { _index: 2, Id: "base_ignite_effect_+%" }],
+      BaseItemTypes: [{ _index: 0, Id: "Metadata/Items/SoulCores/RuneFire", Name: "Desert Rune" }],
+      SoulCores: [{ _index: 0, BaseItemType: 0 }],
+      SoulCoreStatCategories: [
+        { _index: 0, Id: "All", TargetItemClasses: [] },
+        { _index: 1, Id: "Martial Weapon", TargetItemClasses: [] },
+        { _index: 4, Id: "Armour", TargetItemClasses: [] },
+        { _index: 5, Id: "Body Armour", TargetItemClasses: [0] },
+        { _index: 20, Id: "Wand", TargetItemClasses: [2] },
+      ],
+      SoulCoreStats: [
+        { _index: 0, SoulCore: 0, StatCategory: 4, Stats: [1], StatsValues: [14], BondedStats: [0], BondedStatsValues: [20] },
+        { _index: 1, SoulCore: 0, StatCategory: 5, Stats: [0], StatsValues: [50], BondedStats: [0], BondedStatsValues: [10] },
+        { _index: 2, SoulCore: 0, StatCategory: 20, Stats: [2], StatsValues: [8], BondedStats: [], BondedStatsValues: [] },
+      ],
+    } as never;
+    const rune = buildRunes(tables).runes["Metadata/Items/SoulCores/RuneFire"]!;
+    expect(rune.name).toBe("Desert Rune");
+    // "Body Armour" is more specific than "Armour": the body armour block wins there.
+    expect(rune.byClass["Body Armour"]).toMatchObject({ stats: { base_maximum_life: 50 } });
+    expect(rune.byClass["Gloves"]).toMatchObject({ stats: { "base_fire_damage_resistance_%": 14 } });
+    expect(rune.byClass["Wand"]).toMatchObject({ stats: { "base_ignite_effect_+%": 8 } });
   });
 });
 

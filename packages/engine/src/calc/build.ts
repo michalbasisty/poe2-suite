@@ -99,7 +99,23 @@ export function calcBuild(gd: GameData, build: Build, opts: CalcBuildOptions = {
     if (!gd.baseItems.has(item.baseId)) warnings.push(`${slot}: unknown base ${item.baseId}.`);
     const unknownMods = item.mods.filter((m) => !gd.mods.has(m.id)).map((m) => m.id);
     if (unknownMods.length) warnings.push(`${slot}: unknown mods ${unknownMods.join(", ")}.`);
-    if (item.socketed?.length) warnings.push(`${slot}: socketed runes / soul cores are not calculated yet.`);
+    if (item.socketed?.length) {
+      const base = gd.baseItems.get(item.baseId);
+      for (const runeId of item.socketed) {
+        const rune = gd.runes.get(runeId);
+        if (!rune) {
+          warnings.push(`${slot}: unknown rune ${runeId}.`);
+          continue;
+        }
+        const effect = base ? (rune.byClass[base.itemClass] ?? rune.any) : undefined;
+        if (!effect) {
+          warnings.push(`${slot}: ${rune.name} has no effect in ${base?.itemClass ?? "this slot"}.`);
+          continue;
+        }
+        const bonded = Object.keys(effect.bonded);
+        if (bonded.length) warnings.push(`${slot}: ${rune.name} bonded bonus is not modelled (${bonded.join(", ")}).`);
+      }
+    }
     itemDefences.push(addBuildItem(gd, collector, store, slot, item));
   }
   if (skippedSlots) warnings.push("Flasks and charms only apply while used: not included.");

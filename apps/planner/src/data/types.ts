@@ -80,6 +80,14 @@ export interface PlannerGem {
   colour: string;
 }
 
+/** A rune / soul core with what it gives in each item class, already written as display lines. */
+export interface PlannerRune {
+  id: string;
+  name: string;
+  byClass: Record<string, { lines: string[]; bonded: string[] }>;
+  any?: { lines: string[]; bonded: string[] };
+}
+
 export interface PlannerSkill {
   id: string;
   name: string;
@@ -98,6 +106,7 @@ export interface PlannerData {
   bases: PlannerBase[];
   mods: PlannerMod[];
   gems: PlannerGem[];
+  runes: PlannerRune[];
   skills: Record<string, PlannerSkill>;
   uniques: { name: string; itemClass: string }[];
 }

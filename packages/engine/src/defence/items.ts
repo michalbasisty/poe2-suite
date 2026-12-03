@@ -1,4 +1,4 @@
-import type { BaseItem, GameData } from "@poe2/gamedata";
+import type { BaseItem, GameData, RuneEffect } from "@poe2/gamedata";
 import type { BuildItem } from "../build.ts";
 import { context, ModStore, type Modifier } from "../mods.ts";
 import type { StatCollector } from "../sources.ts";
@@ -43,7 +43,22 @@ export function buildItemStats(gd: GameData, item: BuildItem): Record<string, nu
     });
   }
   for (const [id, v] of Object.entries(item.extraStats ?? {})) stats[id] = (stats[id] ?? 0) + v;
+  // Socketed runes / soul cores: what a rune grants depends on the item class. A stat the item
+  // already has from a mod is not added twice (copied text and PoB list the rune's mod as well).
+  if (base && item.socketed?.length) {
+    for (const runeId of item.socketed) {
+      const effect = runeEffect(gd, runeId, base.itemClass);
+      if (!effect) continue;
+      for (const [id, v] of Object.entries(effect.stats)) if (!(id in stats)) stats[id] = v;
+    }
+  }
   return stats;
+}
+
+/** The effect a rune gives in an item of this class (its "All Equipment" stats as fallback). */
+export function runeEffect(gd: GameData, runeId: string, itemClass: string): RuneEffect | undefined {
+  const rune = gd.runes.get(runeId);
+  return rune ? (rune.byClass[itemClass] ?? rune.any) : undefined;
 }
 
 export function itemDefence(gd: GameData, slot: string, item: BuildItem, mods: Modifier[]): ItemDefence {

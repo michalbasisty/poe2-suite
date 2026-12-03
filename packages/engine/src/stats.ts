@@ -594,6 +594,209 @@ Object.assign(STEMS, {
   base_gain_x_rage_on_hit: { name: "RageOnHit" },
   cold_damage_to_return_to_melee_attacker: { name: "Damage", keywords: ["Thorns", "Cold"] },
   lightning_damage_to_return_to_melee_attacker: { name: "Damage", keywords: ["Thorns", "Lightning"] },
+  // Sixth batch: the remaining recurring families after the 2 Dec pass.
+  life_gained_on_enemy_death: { name: "LifeOnKill" },
+  mana_gained_on_enemy_death: { name: "ManaOnKill" },
+  fire_damage_taken: { name: "DamageTaken", keywords: ["Fire"] },
+  cold_damage_taken: { name: "DamageTaken", keywords: ["Cold"] },
+  lightning_damage_taken: { name: "DamageTaken", keywords: ["Lightning"] },
+  chaos_damage_taken: { name: "DamageTaken", keywords: ["Chaos"] },
+  cold_and_lightning_damage_resistance: { name: "ColdAndLightningResist" },
+  cold_and_lightning_resist: { name: "ColdAndLightningResist" },
+  base_lightning_damage: { name: "LightningDamage" },
+  base_fire_damage: { name: "FireDamage" },
+  base_cold_damage: { name: "ColdDamage" },
+  base_physical_damage: { name: "PhysicalDamage" },
+  enemies_in_presence: { name: "EnemyDebuff", keywords: ["Presence"] },
+  charm_possesed_by: { name: "CharmEffect" },
+  chance_to_gain: { name: "ChargeChance" },
+  chance_to_grant: { name: "GrantToAlliesChance" },
+  gain_arcane_surge: { name: "ArcaneSurgeChance" },
+  gain_frenzy_charge: { name: "FrenzyChargeGain" },
+  gain_power_charge: { name: "PowerChargeGain" },
+  gain_endurance_charge: { name: "EnduranceChargeGain" },
+  gain_maximum_endurance_charges_on_endurance_charge_gained: { name: "EnduranceChargeMaxOnGainChance" },
+  gain_maximum_frenzy_charges_on_frenzy_charge_gained: { name: "FrenzyChargeMaxOnGainChance" },
+  gain_maximum_power_charges_on_power_charge_gained: { name: "PowerChargeMaxOnGainChance" },
+  base_life_leech: { name: "LifeLeech" },
+  base_mana_leech: { name: "ManaLeech" },
+  unique_boss_curse_effect_on_self: { name: "CurseEffectOnSelf" },
+  local_soul_core_effect: { name: "SocketedRuneEffect" },
+  local_soul_core_gain_benefits_from_helmet_as_well: { name: "SocketedRuneHelmet" },
+  local_soul_core_gain_benefits_from_gloves_as_well: { name: "SocketedRuneGloves" },
+  local_soul_core_gain_benefits_from_boots_as_well: { name: "SocketedRuneBoots" },
+  companion_damage_as_cold: { name: "CompanionDamageAsCold" },
+  companion_damage_as_chaos: { name: "CompanionDamageAsChaos" },
+  companion_damage_as_fire: { name: "CompanionDamageAsFire" },
+  companion_movement_speed: { name: "MovementSpeed", keywords: ["Companion"] },
+  critical_strike_multiplier_vs_enemies_on_full_life: { name: "CritBonus", keywords: ["VsFullLife"] },
+  critical_strike_multiplier_vs_humanoids: { name: "CritBonus", keywords: ["VsHumanoids"] },
+  critical_hit_chance_vs_humanoids: { name: "CritChance", keywords: ["VsHumanoids"] },
+  invoke_spell_critical_strike_multiplier: { name: "CritBonus", keywords: ["Invocation"] },
+  // Seventh batch: item effects, flask triggers and remaining item-side families.
+  local_flask_use: { name: "FlaskUseTrigger" },
+  local_flask_gain: { name: "FlaskChargesGained" },
+  all_damage_taken: { name: "DamageTaken" },
+  local_gain_x_rage_on_hit: { name: "RageOnHit" },
+  consecrate_on_block: { name: "ConsecrateOnBlock" },
+  base_all_damage_bypass_energy_shield: { name: "DamageBypassEnergyShield" },
+  base_thorns_critical_strike_chance: { name: "ThornsCritChance" },
+  base_thorns_critical_strike_multiplier: { name: "ThornsCritBonus" },
+  gain_soul_eater: { name: "SoulEater" },
+  gain_onslaught_for: { name: "OnslaughtOnCondition" },
+  invocation_spell_critical_strike_multiplier: { name: "CritBonus", keywords: ["Invocation"] },
+  invocation_spell_critical_strike_chance: { name: "CritChance", keywords: ["Invocation"] },
+  recoup_elemental_damage_as_energy_shield: { name: "RecoupEnergyShield", keywords: ["Elemental"] },
+  buff_time_passed: { name: "BuffDurationPassed" },
+  parry_stun_threshold: { name: "StunThreshold", keywords: ["Parry"] },
+  faster_burn: { name: "IgniteSpeed" },
+  additional_combo_gain: { name: "ComboGainChance" },
+  spell_skills_fire_2_additional_projectiles_final_chance: { name: "AdditionalProjectileChance", keywords: ["Spell"] },
+  volatility_on_kill: { name: "VolatilityOnKill" },
+  surpassing_chance_to_gain_1_puppeteer_stack_on_using_command_skill: { name: "PuppeteerStackChance" },
+  body_armour_grants: { name: "BodyArmourGrant" },
+  physical_hit_and_dot_damage: { name: "DamageTaken" },
+  defend_with: { name: "DefendWith" },
+  chance_to_not_consume: { name: "NotConsumeChance" },
+  aggravate_bleeding: { name: "AggravateBleedingChance" },
+  stone_skin_grants: { name: "StoneSkinGrant" },
+  seal_gain_frequency: { name: "SealGainFrequency" },
+  charges_gained: { name: "ChargeGain" },
+  banner_aura_effect: { name: "AuraEffect", keywords: ["Banner"] },
+  puppet_master_effect: { name: "PuppetMasterEffect" },
+  armour_break_taken: { name: "ArmourBreakTaken" },
+  armour_break_and_sundered_armour_duration: { name: "Duration", keywords: ["ArmourBreak"] },
+  one_handed_attack_ailment_chance: { name: "AilmentChance", keywords: ["OneHanded", "Attack"] },
+  ballista_hit_damage_immobilisation_multiplier: { name: "ImmobiliseBuildup", keywords: ["Ballista", "Hit"] },
+  gain_x_instilling_lightning_when_charge_is_consumed: { name: "Instilling", keywords: ["Lightning"] },
+  gain_x_instilling_cold_when_charge_is_consumed: { name: "Instilling", keywords: ["Cold"] },
+  gain_x_instilling_fire_when_charge_is_consumed: { name: "Instilling", keywords: ["Fire"] },
+  life_recovery: { name: "LifeRecovery" },
+  bleeding_effect: { name: "BleedMagnitude" },
+  // Eighth batch: item effects and the remaining common tree families.
+  mana_reservation_efficiency: { name: "ReservationEfficiency" },
+  desecrate_on_block: { name: "DesecrateOnBlock" },
+  chance: { name: "ChanceEffect" },
+  projectiles_from_spells: { name: "ProjectileBehaviour", keywords: ["Spell"] },
+  life_gained_on_hit: { name: "LifeOnHit" },
+  life_gained_on_killing: { name: "LifeOnKill" },
+  ice_damage: { name: "ColdDamage" },
+  thunder_damage: { name: "LightningDamage" },
+  ash_damage: { name: "FireDamage" },
+  local_socketed_gems: { name: "SocketedGem" },
+  rage_loss_delay: { name: "RageLossDelay" },
+  energy_shield: { name: "EnergyShield" },
+  flask_mana_charges_used: { name: "FlaskChargesUsed", keywords: ["Mana"] },
+  flask_life_charges_used: { name: "FlaskChargesUsed", keywords: ["Life"] },
+  volatility_detonation_delay: { name: "VolatilityDelay" },
+  additional_infusion_gain: { name: "InfusionGainChance" },
+  jagged_ground_effect: { name: "JaggedGroundEffect" },
+  spells_impale_on_hit: { name: "ImpaleChance", keywords: ["Spell"] },
+  detonator_skill_area_of_effect: { name: "AreaOfEffect", keywords: ["Detonator"] },
+  freeze_applies_cold_resistance: { name: "FreezeColdResist" },
+  freeze_applies_cold_damage_taken: { name: "DamageTaken", keywords: ["Cold", "Frozen"] },
+  gain_fire_damage: { name: "FireDamage" },
+  damaging_ailments_deal_damage: { name: "AilmentSpeed" },
+  level_33_or_lower_life: { name: "Life", keywords: ["LowLevel"] },
+  level_33_or_lower_damage: { name: "Damage", keywords: ["LowLevel"] },
+  unique_jewel_specific_skill_level: { name: "GemLevel", keywords: ["Jewel"] },
+  // Ninth batch: every remaining normal-item stat (1-2 uses each) plus the biggest tree families.
+  chaos_dot_multiplier: { name: "DoTMultiplier", keywords: ["Chaos"] },
+  cold_dot_multiplier: { name: "DoTMultiplier", keywords: ["Cold"] },
+  physical_dot_multiplier: { name: "DoTMultiplier", keywords: ["Physical"] },
+  grenade_skill_cooldown_count: { name: "CooldownCharges", keywords: ["Grenade"] },
+  additional_maximum_infusion_stacks: { name: "InfusionStacksMax" },
+  surpassing_chance: { name: "PuppeteerStackChance" },
+  critical_hit_damaging_ailment_effect: { name: "AilmentMagnitude", keywords: ["Crit"] },
+  reduce_enemy_chaos_resistance_with_weapons: { name: "ChaosPenetration" },
+  projectile_base_number_of_targets_to_pierce: { name: "PierceCount" },
+  your_marks_spread_to_a_nearby_enemies_on_consume: { name: "MarksSpread" },
+  marked_enemy_damage_taken: { name: "DamageTaken", keywords: ["Marked"] },
+  base_rage_cost_efficiency: { name: "RageCostEfficiency" },
+  restore_life_on_warcry: { name: "LifeRecovery", keywords: ["Warcry"] },
+  withered_magnitude: { name: "WitheredEffect" },
+  mark_skill_duration: { name: "Duration", keywords: ["Mark"] },
+  weapon_swap_speed: { name: "WeaponSwapSpeed" },
+  elemental_penetration: { name: "ElementalPenetration" },
+  reflect_damage_taken_and_minion_reflect_damage_taken: { name: "DamageTaken", keywords: ["Reflect"] },
+  power_charge_on_block: { name: "PowerChargeOnBlockChance" },
+  nearby_enemies_chilled_on_block: { name: "ChillOnBlock" },
+  "recover_10%_of_maximum_mana_on_skill_use": { name: "ManaRecovery" },
+  max_fortification: { name: "FortificationMax" },
+  chance_to_crush_on_hit: { name: "CrushChance" },
+  gain_alchemists_genius_on_flask_use: { name: "AlchemistsGenius" },
+  unique_gain_onslaught_when_hit_duration: { name: "OnslaughtDurationOnHit" },
+  apply_anaemia_magnitude_on_hit: { name: "AnaemiaMagnitude" },
+  fire_spell_additional_critical_strike_chance: { name: "CritChance", keywords: ["Fire", "Spell"] },
+  base_maximum_seals_for_skill: { name: "SealMax" },
+  offering_spells_effect: { name: "OfferingEffect" },
+  minion_armour_break_physical_damage_dealt_as_armour_break: { name: "ArmourBreak", keywords: ["Minion"] },
+  minion_command_skill_skill_speed: { name: "Speed", keywords: ["Minion", "Command"] },
+  invocation_skill_maximum_energy: { name: "InvocationEnergyMax" },
+  spell_impale_magnitude: { name: "ImpaleMagnitude", keywords: ["Spell"] },
+  spell_elemental_ailment_magnitude: { name: "AilmentMagnitude", keywords: ["Spell", "Elemental"] },
+  minions_are_gigantic_if_have_revived_recently: { name: "MinionsGigantic" },
+  damage_removed_from_spectres_before_life_or_es: { name: "SpectreDamageBuffer" },
+  maximum_ward: { name: "Ward" },
+  recover_x_ward_on_block: { name: "WardOnBlock" },
+  recover_x_ward_on_charm_use: { name: "WardOnCharm" },
+  local_additional_attack_chain_chance: { name: "ChainChance", keywords: ["Local", "Attack"] },
+  base_all_attributes: { name: "AllAttributes" },
+  elemental_skill_limit: { name: "SkillLimit", keywords: ["Elemental"] },
+  "chance_to_retain_40%_of_glory_on_use": { name: "GloryRetention" },
+  bell_hit_limit: { name: "BellHitLimit" },
+  max_puppet_master_stacks: { name: "PuppetMasterStacksMax" },
+  additional_ballista_totems_allowed: { name: "TotemLimit", keywords: ["Ballista"] },
+  strength_and_dexterity: { name: "StrDex" },
+  strength_and_intelligence: { name: "StrInt" },
+  dexterity_and_intelligence: { name: "DexInt" },
+  base_poison_chance_is_bleed_chance_instead: { name: "PoisonChanceIsBleed" },
+  base_bleed_chance_is_poison_chance_instead: { name: "BleedChanceIsPoison" },
+  life_leech_can_overcap_life: { name: "LifeLeechOvercap" },
+  add_power_charge_on_critical_strike: { name: "PowerChargeOnCritChance" },
+  mana_gained_on_attack_hit_vs_cursed_enemies: { name: "ManaOnHit", keywords: ["Attack", "Cursed"] },
+  deflected_hit_damage_taken: { name: "DamageTaken", keywords: ["Deflected"] },
+  attack_added_chaos_damage: { name: "ChaosDamage", keywords: ["Attack"] },
+  poison_on_critical_strike: { name: "PoisonOnCrit" },
+  damage_vs_cursed_enemies_per_enemy_curse: { name: "Damage", keywords: ["VsCursed"] },
+  attack_skills_have_added_lightning_damage_equal_to: { name: "LightningDamage", keywords: ["Attack"] },
+  local_chaos_penetration: { name: "ChaosPenetration", keywords: ["Local"] },
+  cold_and_chaos_damage_resistance: { name: "ColdAndChaosResist" },
+  lightning_and_chaos_damage_resistance: { name: "LightningAndChaosResist" },
+  local_explicit_elemental_damage_mod_effect: { name: "ElementalModEffect" },
+  // Tree families.
+  parry_damage: { name: "Damage", keywords: ["Parry"] },
+  grenade_fuse_duration: { name: "Duration", keywords: ["Grenade"] },
+  recover_x_life_on_block: { name: "LifeRecovery", keywords: ["OnBlock"] },
+  critical_hit_bleeding_effect: { name: "BleedMagnitude", keywords: ["Crit"] },
+  enemies_you_blind_have_critical_strike_chance: { name: "CritChance", keywords: ["BlindedEnemies"] },
+  base_chance_to_not_consume_corpse: { name: "NotConsumeChance", keywords: ["Corpse"] },
+  ballista_critical_hit_chance: { name: "CritChance", keywords: ["Ballista"] },
+  ballista_critical_damage: { name: "CritBonus", keywords: ["Ballista"] },
+  armour_break_equal_to_physical_damage_dealt_on_critical_strike_with_spells: { name: "ArmourBreak", keywords: ["Spell", "Crit"] },
+  life_leech_amount: { name: "LifeLeechAmount" },
+  lightning_skill_additional_chain_chance: { name: "ChainChance", keywords: ["Lightning"] },
+  ignite_shock_chill_duration: { name: "AilmentDuration" },
+  damage_while_dual_wielding: { name: "Damage", keywords: ["DualWielding"] },
+  active_block_maximum_distance: { name: "BlockDistance" },
+  grenade_skill_area_of_effect: { name: "AreaOfEffect", keywords: ["Grenade"] },
+  parry_hit_damage_stun_multiplier: { name: "StunBuildup", keywords: ["Parry"] },
+  owl_feather_max_bonus_to_stack: { name: "OwlFeatherMax" },
+  distance_scaled_accuracy_rating_penalty: { name: "AccuracyPenalty" },
+  num_charm_slots: { name: "CharmSlots" },
+  your_slam_aftershock_chance: { name: "AftershockChance" },
+  your_mace_slam_aftershock_chance: { name: "AftershockChance" },
+  body_armour: { name: "Armour" },
+  poison_effect_vs_non_poisoned_enemies: { name: "PoisonMagnitude", keywords: ["VsNonPoisoned"] },
+  companion_takes_damage_before_you: { name: "CompanionDamageShare" },
+  gain_x_rage_on_ignite_hit: { name: "RageOnIgnite" },
+  flasks_chance_to_not_consume_charges: { name: "FlaskChargesNotConsumed" },
+  "local_gain_X_rage_on_hit": { name: "RageOnHit" },
+  minion_armour_break_physical_damage: { name: "ArmourBreak", keywords: ["Minion"] },
+  armour_break_physical_damage: { name: "ArmourBreak", keywords: ["Minion"] },
+  command_skill_skill_speed: { name: "Speed", keywords: ["Command"] },
+  "recover_X_ward_on_block": { name: "WardOnBlock" },
+  "recover_X_ward_on_charm_use": { name: "WardOnCharm" },
 });
 
 
@@ -638,6 +841,13 @@ const IGNORED_PREFIXES = [
   "delirium_", "abyss_", "abyssal_", "incursion_", "ultimatum_", "harbinger_", "labyrinth_", "maven_",
   "tower_", "uber_domain_", "memory_line_", "dropped_items_", "additional_item_drop", "soul_is_consumed",
   "base_monster_", "grant_", "poise_threshold_", "traps_invulnerable", "mines_invulnerable", "wind_skills_",
+  // More plumbing: test/dummy entries, league minigames, art variants, fishing, socket restrictions.
+  "dummy_", "blight_tower_", "other_rite_maps_", "can_only_spawn_", "created_remnants_", "local_can_only_socket_",
+  "unique_jewel_grants_", "suppress_phasing_visual", "fish_", "fishing_", "art_variation", "_art_variation",
+  "primordial_jewel_count", "mod_granted_passive", "totem_art_", "local_apply_extra_", "enemies_killed_while_",
+  "enemies_extra_damage", "enemy_extra_damage", "ground_tar_when_hit", "cast_socketed_spells", "local_can_socket",
+  "can_see_monster", "essence_abyss_", "essence_buff_", "essence_display_", "local_force_corruption_outcome",
+  "deal_1000_chaos_damage_per_second", "life_reserved_by_stat_only_for_midnight_bargain",
 ];
 
 
@@ -664,6 +874,20 @@ const EXACT_BASE: Record<string, Stem> = {
 };
 for (const [id, stem] of Object.entries(EXACT_BASE)) EXACT_STATS[id] = { ...stem, type: "BASE" };
 
+/** Whole ids whose shape defeats every split (a "%" mid-name, a literal "x%", a fixed per-1 stat). */
+Object.assign(EXACT_STATS, {
+  "local_+%_weapon_range": { name: "LocalWeaponRange", type: "INC" },
+  "local_%_weapon_range": { name: "LocalWeaponRange", type: "INC" },
+  "x%_of_armour_applies_to_elemental_damage_while_shapeshifted": { name: "ArmourAppliesToElemental", type: "BASE" },
+  "x%_of_damage_taken_while_channelling_recouped_as_life": { name: "RecoupLife", type: "BASE", keywords: ["Channelling"] },
+  "gain_%_maximum_energy_shield_as_freeze_threshold_+": { name: "FreezeThreshold", type: "BASE" },
+  "mana_reservation_efficiency_-2%_per_1": { name: "ReservationEfficiency", type: "INC" },
+  "minion_mana_reservation_efficiency_-2%_per_1": { name: "ReservationEfficiency", type: "INC", target: "minion" },
+  "archon_delay_expires_x%_faster": { name: "ArchonDelay", type: "BASE" },
+  "recoup_%_elemental_damage_as_energy_shield": { name: "RecoupEnergyShield", type: "BASE", keywords: ["Elemental"] },
+  "x%_of_armour_applies_to_elemental_damage": { name: "ArmourAppliesToElemental", type: "BASE" },
+} as never);
+
 /** Type markers in id order of precedence. Value sign: "-%" ids store reductions as positives. */
 const MARKERS: { token: string; type: ModType; negate: boolean }[] = [
   { token: "_+%_final", type: "MORE", negate: false },
@@ -677,7 +901,7 @@ const MARKERS: { token: string; type: ModType; negate: boolean }[] = [
 const CONVERT = /^(?:active_skill_base_|skill_|non_skill_base_|base_|active_skill_)?(physical|fire|cold|lightning|elemental)_damage_%_to_convert_to_(physical|fire|cold|lightning|chaos)(?:_(.+))?$/;
 const GAIN = /^(?:non_skill_base_|base_|skill_)?(all|physical|fire|cold|lightning|elemental)_damage_%_to_gain_as_(physical|fire|cold|lightning|chaos)(?:_(.+))?$/;
 
-const ADDED = /^(spell_and_attack_|attack_|spell_|melee_|global_|local_)?(minimum|maximum)_added_(physical|fire|cold|lightning|chaos)_damage$/;
+const ADDED = /^(spell_and_attack_|attack_|spell_|melee_|global_|local_)?(minimum|maximum)_added_(?:melee_)?(physical|fire|cold|lightning|chaos)_damage$/;
 
 /** "(minimum|maximum)_physical_damage_to_return_to_melee_attacker": thorns. */
 const THORNS = /^(minimum_|maximum_)?(physical|fire|cold|lightning)_damage_to_return_to_melee_attacker$/;
@@ -738,6 +962,9 @@ function flagName(id: string): string | undefined {
   if (id.startsWith("local_no_")) return "No" + camel(id.slice("local_no_".length));
   if (id.startsWith("ignore_")) return "Ignore" + camel(id.slice("ignore_".length));
   if (id.startsWith("never_")) return "Never" + camel(id.slice("never_".length));
+  if (id.startsWith("immune_to_")) return "ImmuneTo" + camel(id.slice("immune_to_".length));
+  if (id.startsWith("kill_enemy_on_hit")) return "CullingStrike";
+  if (id === "poison_reflected_to_self") return "PoisonReflected";
   const fixed: Record<string, string> = {
     cannot_die: "CannotDie",
     no_movement_speed: "NoMovementSpeed",
@@ -757,7 +984,11 @@ function flagName(id: string): string | undefined {
     self_take_no_extra_damage_from_critical_strikes: "NoExtraCritDamage",
     zero_chaos_resistance: "ZeroChaosResistance",
     your_elemental_resistances_do_not_exist: "NoElementalResistances",
+    action_speed_cannot_be_reduced_below_base: "ActionSpeedCannotBeReduced",
   };
+  // "..._damage_can_electrocute" and friends: which damage types can inflict which ailment.
+  const can = /_damage_can_(electrocute|chill|ignite|shock|poison|freeze|bleed)$/.exec(id);
+  if (can) return "DamageCan" + cap(can[1]!);
   return fixed[id];
 }
 
@@ -767,7 +998,12 @@ const QUALIFIERS: [string, string[]][] = [
   ["non_skill_base_", []],
   ["non_skill_", []],
   ["active_skill_", ["ActiveSkill"]],
+  ["local_left_ring_slot_", ["LeftRing"]],
+  ["local_right_ring_slot_", ["RightRing"]],
   ["local_", ["Local"]],
+  ["unique_local_", ["Unique"]],
+  ["unique_", ["Unique"]],
+  ["herald_of_", ["Herald"]],
   ["socketed_", ["Socketed"]],
   ["global_", []],
   ["skill_", []],
@@ -823,6 +1059,39 @@ function qualifiedStem(stem: string): Stem | undefined {
   return found ? { name: found.name, keywords: [...(found.keywords ?? []), ...kw] } : undefined;
 }
 
+/**
+ * Last resort for ids with a trailing condition ("life_gained_on_attack_hit_if_crit_recently"):
+ * the longest leading part that names a known stat is the stem, the rest is the condition. Heads
+ * of two or more words only, so "damage" alone can't swallow a whole unknown id.
+ */
+function addedStem(s: string): Stem | undefined {
+  const m = ADDED.exec(s);
+  if (!m) return undefined;
+  const [, scope, minMax, dmgType] = m;
+  const keywords = scope === "attack_" ? ["Attack"] : scope === "spell_" ? ["Spell"] : scope === "spell_and_attack_" ? ["Spell", "Attack"] : scope === "melee_" ? ["Melee"] : [];
+  return { name: `${scope === "local_" ? "Local" : ""}${cap(dmgType!)}${minMax === "minimum" ? "Min" : "Max"}`, keywords };
+}
+
+function thornsStem(s: string): Stem | undefined {
+  const m = THORNS.exec(s);
+  if (!m) return undefined;
+  const [, minMax, dmgType] = m;
+  return { name: `Thorns${cap(dmgType!)}${minMax === "minimum_" ? "Min" : minMax === "maximum_" ? "Max" : ""}`, keywords: ["Thorns"] };
+}
+
+function conditionalStem(stem: string): { stem: Stem; condition: string } | undefined {
+  const words = stem.split("_");
+  for (let i = words.length - 1; i >= 2; i--) {
+    const head = words.slice(0, i).join("_");
+    const peeled = head.replace(/^(?:unique_|local_|global_|non_skill_|skill_|active_skill_)+/, "");
+    const found =
+      gemLevelStem(head) ?? STEMS[head] ?? supportStem(head) ?? qualifiedStem(head) ?? addedStem(head) ?? thornsStem(head) ??
+      addedStem(peeled) ?? thornsStem(peeled);
+    if (found) return { stem: found, condition: words.slice(i).join("_") };
+  }
+  return undefined;
+}
+
 
 export function splitStatId(id: string): { target: ModTarget; stem: string; marker?: (typeof MARKERS)[number]; condition?: string } {
   let rest = id;
@@ -865,9 +1134,12 @@ function typeFromWording(wording: string | undefined): ModType | undefined {
   return undefined;
 }
 
+const IGNORED_EXACT = new Set(["level"]);
+
 export function interpretStat(id: string, rawValue: number, opts: InterpretOptions = {}): InterpretedStat {
   const source = opts.source ?? "unknown";
   const base = { stat: id, value: rawValue };
+  if (IGNORED_EXACT.has(id)) return { ...base, status: "ignored", mods: [] };
   if (IGNORED_PREFIXES.some((p) => id.startsWith(p))) return { ...base, status: "ignored", mods: [] };
 
   const value = opts.translations ? opts.translations.displayValue(id, rawValue) : rawValue;
@@ -920,6 +1192,13 @@ export function interpretStat(id: string, rawValue: number, opts: InterpretOptio
 
   // Conversion and gain-as: "physical_damage_%_to_convert_to_lightning", "non_skill_base_physical_damage_%_to_gain_as_fire".
   const idNoMinion = id.replace(/^(minion_|allies_in_presence_)/, "");
+  // "non_skill_base_all_damage_%_to_gain_as_random_element" / "...non_chaos_damage_%_to_gain_as_chaos".
+  const oddGain = /^(?:non_skill_base_)?(all|non_chaos)_damage_%_to_gain_as_(random_element|chaos)$/.exec(idNoMinion);
+  if (oddGain) {
+    const keywords = oddGain[1] === "non_chaos" ? ["NonChaos"] : [];
+    const name = `Gain${cap(oddGain[1]!)}As${cap(oddGain[2]!)}`;
+    return { ...base, status: "ok", mods: [{ name, type: "BASE", value, keywords, target, stat: id, source }] };
+  }
   for (const [re, verb] of [[CONVERT, "Convert"], [GAIN, "Gain"]] as const) {
     const m = re.exec(idNoMinion);
     if (!m) continue;
@@ -936,6 +1215,18 @@ export function interpretStat(id: string, rawValue: number, opts: InterpretOptio
     const keywords = curse[1]!.split("_").map(cap);
     return { ...base, status: "ok", mods: [{ name: "CurseOnHitChance", type: "BASE", value, keywords, target, stat: id, source }] };
   }
+  // "curse_on_hit_level_vulnerability" / "curse_on_hit_level_10_vulnerability_%": a fixed-level curse.
+  const curseLevel = /^curse_on_hit_level_(?:\d+_)?(.+?)(?:_%)?$/.exec(id);
+  if (curseLevel) {
+    const keywords = curseLevel[1]!.split("_").map(cap);
+    return { ...base, status: "ok", mods: [{ name: "CurseOnHitLevel", type: "BASE", value, keywords, target, stat: id, source }] };
+  }
+  // "explode_burning_enemies_for_10%_life_as_fire_on_kill_chance_%".
+  const explodeKill = /^explode_.*_on_kill_chance_%$/.exec(id);
+  if (explodeKill) {
+    const type = /as_(physical|fire|cold|lightning|chaos)/.exec(id)?.[1];
+    return { ...base, status: "ok", mods: [{ name: "ExplodeOnKill", type: "BASE", value, keywords: type ? [cap(type)] : [], target, stat: id, source }] };
+  }
   // "explode_on_death_%_main_hand_damage_to_deal_as_fire".
   const explode = /^explode_on_death_%_.*to_deal_as_(physical|fire|cold|lightning|chaos)$/.exec(id);
   if (explode) {
@@ -943,41 +1234,41 @@ export function interpretStat(id: string, rawValue: number, opts: InterpretOptio
   }
 
   // Flat added damage: "attack_minimum_added_fire_damage" -> FireMin BASE [Attack].
-  const added = ADDED.exec(stem);
-  if (added && !marker) {
-    const [, scope, minMax, dmgType] = added;
-    const local = scope === "local_";
-    const keywords = scope === "attack_" ? ["Attack"] : scope === "spell_" ? ["Spell"] : scope === "spell_and_attack_" ? ["Spell", "Attack"] : scope === "melee_" ? ["Melee"] : [];
-    const name = `${local ? "Local" : ""}${cap(dmgType!)}${minMax === "minimum" ? "Min" : "Max"}`;
-    return { ...base, status: condition ? "conditional" : "ok", mods: [{ name, type: "BASE", value, keywords, condition, target, stat: id, source }] };
+  const added = marker ? undefined : addedStem(stem);
+  if (added) {
+    return { ...base, status: condition ? "conditional" : "ok", mods: [{ name: added.name, type: "BASE", value, keywords: added.keywords ?? [], condition, target, stat: id, source }] };
   }
 
   // Thorns: "minimum_lightning_damage_to_return_to_melee_attacker".
-  const thorns = THORNS.exec(stem);
-  if (thorns && !marker) {
-    const [, minMax, dmgType] = thorns;
-    const name = `Thorns${cap(dmgType!)}${minMax === "minimum_" ? "Min" : minMax === "maximum_" ? "Max" : ""}`;
-    return { ...base, status: "ok", mods: [{ name, type: "BASE", value, keywords: ["Thorns"], target, stat: id, source }] };
+  const thorns = marker ? undefined : thornsStem(stem);
+  if (thorns) {
+    return { ...base, status: "ok", mods: [{ name: thorns.name, type: "BASE", value, keywords: ["Thorns"], target, stat: id, source }] };
   }
 
-  const known = STEMS[stem] ?? supportStem(stem) ?? qualifiedStem(stem);
+  let known = STEMS[stem] ?? supportStem(stem) ?? qualifiedStem(stem);
+  let split: { stem: Stem; condition: string } | undefined;
+  if (!known) {
+    split = conditionalStem(stem);
+    known = split?.stem;
+  }
   if (!known) return { ...base, status: "unknown", mods: [] };
 
   // Wording beats the id suffix: "base_critical_strike_multiplier_+" reads "increased".
   const type: ModType = typeFromWording(opts.translations?.wording(id)) ?? marker?.type ?? "BASE";
 
   const signed = marker?.negate ? -value : value;
+  const fullCondition = split ? [condition, split.condition].filter(Boolean).join("_") : condition;
   const mod: Modifier = {
     name: known.name,
     type,
     value: signed,
     keywords: known.keywords ?? [],
-    condition,
+    condition: fullCondition,
     target,
     stat: id,
     source,
   };
-  return { ...base, status: condition ? "conditional" : "ok", mods: [mod] };
+  return { ...base, status: fullCondition ? "conditional" : "ok", mods: [mod] };
 }
 
 export function interpretStats(stats: Record<string, number>, opts: InterpretOptions = {}): InterpretedStat[] {

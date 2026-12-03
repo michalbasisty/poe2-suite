@@ -1,6 +1,6 @@
 // Reshape GameData into the planner bundle (no side effects, so tests can import it).
 import type { GameData } from "@poe2/gamedata";
-import type { PlannerBase, PlannerClass, PlannerData, PlannerGem, PlannerMod, PlannerSkill, TreeNode } from "../src/data/types.ts";
+import type { PlannerBase, PlannerClass, PlannerData, PlannerGem, PlannerMod, PlannerRune, PlannerSkill, TreeNode } from "../src/data/types.ts";
 
 // Tree roots carry the old class names; each PoE 2 class starts on the root of its attribute pair.
 const ROOT_BY_ATTRIBUTES: Record<string, string> = { Str: "MARAUDER", Int: "WITCH", Dex: "RANGER", StrDex: "DUELIST", StrInt: "TEMPLAR", DexInt: "SIX" };
@@ -103,6 +103,14 @@ export function buildPlannerData(gd: GameData, source: string): PlannerData {
     };
   }
 
+  // Runes and soul cores: what they give depends on the item class, so store display lines per class.
+  const runes: PlannerRune[] = [...gd.runes.values()].map((r) => ({
+    id: r.id,
+    name: r.name,
+    byClass: Object.fromEntries(Object.entries(r.byClass).map(([cls, e]) => [cls, { lines: gd.translations.describe(e.stats), bonded: gd.translations.describe(e.bonded) }])),
+    ...(r.any ? { any: { lines: gd.translations.describe(r.any.stats), bonded: gd.translations.describe(r.any.bonded) } } : {}),
+  }));
+
   return {
     version: gd.version,
     source,
@@ -111,6 +119,7 @@ export function buildPlannerData(gd: GameData, source: string): PlannerData {
     bases,
     mods,
     gems: gems.sort((a, b) => a.name.localeCompare(b.name)),
+    runes: runes.sort((a, b) => a.name.localeCompare(b.name)),
     skills,
     uniques: gd.uniques.map((u) => ({ name: u.name, itemClass: u.itemClass })),
   };

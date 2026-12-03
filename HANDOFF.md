@@ -173,12 +173,17 @@ Coverage on 0.5.5.10: stat uses understood 81.3% on the tree, 60.8% on item mods
    Weapon sets are in: "Clicks" tree / set 1 / set 2 assigns nodes (blue / red ring), "Active set" switches
    the calculation, and `activeTreeNodes()` drops the inactive set and dedupes (imported builds list set
    nodes in both `tree.nodes` and the set).
-   Left: rune sockets. `item.socketed` is imported and carried, but the engine warns instead of applying it:
-   runes need the game's `StatCategory` (1 weapon / 3 armour / 4 jewellery?) and `BondedStats` rules, which
-   are not verified — guessing them would put wrong numbers in the build. Also left: jewel radius display.
-10. **Coverage**: 80.1% of stat uses on item mods and 83.6% on the tree on 2 Dec (was 60.8% / 81.3%), both over
-    the 80% launch target. The interpreter now peels qualifiers, reads `_permyriad`, flags on/off stats, reads
-    curse-on-hit and thorns, and ignores item plumbing (display, veiled, jewel meta, league systems).
+   Rune sockets are in: gamedata builds `runes.min.json` from SoulCores + SoulCoreStats +
+   SoulCoreStatCategories (what a rune gives depends on the item class), the engine applies socketed
+   runes in `buildItemStats` once (a stat already present from a mod is not added twice), and the
+   planner's item editor has a rune picker with the lines for that item class. The game's "Bonded:"
+   bonus is reported in warnings, not applied: only 10 of 240 runes are socket-bound, so the trigger
+   is not known. Left: jewel radius display.
+10. **Coverage**: on 3 Dec, normal item mods are **100%** of stat uses (0 unknown stats), the tree
+    90.4%, unique-only mods 81.4% (1,134 bespoke unique stats still reported), overall 87.2% of item
+    mod uses. The interpreter now also reads a trailing condition ("..._if_crit_recently"), added
+    damage with scopes, percentages-per-X, rune/league item families, and ignores test/art/league
+    plumbing rather than calling it unknown.
 11. **Minion planner milestone** (engine-plan Dec 5–9): 10 minion setups checked against in-game numbers.
 12. README's first paragraph still describes only the price checker and stash pricer; the planner sections below it are current.
 

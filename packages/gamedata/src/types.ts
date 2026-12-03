@@ -57,6 +57,28 @@ export interface Mod {
   tags: string[];
 }
 
+/**
+ * A rune or soul core: what it grants depends on the item class it is socketed into
+ * (SoulCoreStats.StatCategory). `bonded` stats are the game's "Bonded:" extra, which applies
+ * under a condition the data does not state (only 10 of 240 runes are socket-bound), so the
+ * engine reports them instead of guessing.
+ */
+export interface RuneEffect {
+  /** Stat id -> value. */
+  stats: Record<string, number>;
+  bonded: Record<string, number>;
+}
+
+export interface Rune {
+  /** Metadata path of the rune's base item, e.g. "Metadata/Items/SoulCores/RuneFire". */
+  id: string;
+  name: string;
+  /** Item class name -> effect when socketed into that class. */
+  byClass: Record<string, RuneEffect>;
+  /** The game's "All Equipment" fallback when no class-specific row matches. */
+  any?: RuneEffect;
+}
+
 export interface PassiveNode {
   /** Node hash, the number the game and build codes use. */
   id: number;

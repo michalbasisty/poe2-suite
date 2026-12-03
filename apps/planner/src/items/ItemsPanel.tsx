@@ -126,6 +126,7 @@ function ItemEditor({ slot }: { slot: ItemSlot }) {
         </label>
       </div>
       {base && <div className="meta">{base.itemClass} · requires level {base.req.level}{base.req.str ? `, ${base.req.str} Str` : ""}{base.req.dex ? `, ${base.req.dex} Dex` : ""}{base.req.int ? `, ${base.req.int} Int` : ""} {propSummary(base)}</div>}
+      {base && <SocketPicker base={base} item={item} onChange={(socketed) => update({ socketed })} />}
 
       <h4>
         Mods{" "}
@@ -160,8 +161,61 @@ function ItemEditor({ slot }: { slot: ItemSlot }) {
   );
 }
 
-function ModPicker({ base, unique, have, onAdd }: { base: PlannerBase; unique: boolean; have: Set<string | undefined>; onAdd: (m: PlannerMod) => void }) {
+/**
+ * Rune sockets: pick a rune, see what it gives in this item's class.
+ * shortcut: at most 3 sockets per item (the PoE 2 maximum); per-base socket counts are not in the game data.
+ */
+function SocketPicker({ base, item, onChange }: { base: PlannerBase; item: BuildItem; onChange: (socketed: string[]) => void }) {
   const { data } = usePlanner();
+  const [pick, setPick] = useState("");
+  const socketed = item.socketed ?? [];
+  const options = data.runes.filter((r) => r.byClass[base.itemClass] || r.any);
+  const linesOf = (id: string) => {
+    const r = data.runes.find((x) => x.id === id);
+    return (r?.byClass[base.itemClass] ?? r?.any)?.lines ?? [];
+  };
+  if (!options.length) return null;
+  return (
+    <div className="sockets">
+      <h4>
+        Runes / soul cores <span className="meta">{socketed.length} / 3</span>
+      </h4>
+      {socketed.map((id, i) => (
+        <div key={`${id}-${i}`} className="row">
+          <span className="grow">
+            {data.runes.find((r) => r.id === id)?.name ?? id}
+            {linesOf(id).length ? ` — ${linesOf(id).join("; ")}` : ""}
+          </span>
+          <button className="secondary small" onClick={() => onChange(socketed.filter((_, j) => j !== i))}>
+            ✕
+          </button>
+        </div>
+      ))}
+      <div className="row">
+        <select className="grow" value={pick} onChange={(e) => setPick(e.target.value)}>
+          <option value="">Pick a rune…</option>
+          {options.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.name} — {(r.byClass[base.itemClass] ?? r.any)?.lines.join("; ")}
+            </option>
+          ))}
+        </select>
+        <button
+          className="secondary"
+          disabled={!pick || socketed.length >= 3}
+          onClick={() => {
+            onChange([...socketed, pick]);
+            setPick("");
+          }}
+        >
+          Socket
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ModPicker({ base, unique, have, onAdd }: { base: PlannerBase; unique: boolean; have: Set<string | undefined>; onAdd: (m: PlannerMod) => void }) {  const { data } = usePlanner();
   const [q, setQ] = useState("");
   const [gen, setGen] = useState<string>(unique ? "unique" : "prefix");
   const list = useMemo(() => {

@@ -8,6 +8,7 @@ import { linkMinionSkills, minionsFromTables, type DatTables } from "./extracted
 import { parsePsg } from "./psg.ts";
 import { decodeStatDescFile, parseStatDescriptions, type StatDescEntry } from "./statdesc.ts";
 import { applyHandler, matches } from "./translations.ts";
+import type { Rune, RuneEffect } from "./types.ts";
 
 export type Row = Record<string, any> & { _index: number };
 export type Tables = Record<string, Row[]>;
@@ -654,6 +655,74 @@ export function buildMinions(dump: Dump, seedLinks?: { links?: Record<string, st
   };
 }
 
+/** PoE 2 item classes behind the game's empty-target rune categories ("Martial Weapon", "Armour"). */
+const MARTIAL_WEAPON_CLASSES = [
+  "Claw", "Dagger", "One Hand Sword", "One Hand Axe", "One Hand Mace",
+  "Two Hand Sword", "Two Hand Axe", "Two Hand Mace", "Bow", "Crossbow", "Spear", "Warstaff", "Flail", "Talisman",
+];
+const ARMOUR_CLASSES = ["Gloves", "Boots", "Body Armour", "Helmet", "Shield", "Focus", "Buckler"];
+
+/**
+ * Runes and soul cores: SoulCores -> BaseItemTypes for the id/name, SoulCoreStats for the stats and
+ * SoulCoreStatCategories for which item classes each block applies to. A rune can have several
+ * blocks (weapon / wand / armour); the most specific class match wins, "All" is the fallback.
+ */
+export function buildRunes(t: Tables): { runes: Record<string, Rune>; notes: string[] } {
+  const notes: string[] = [];
+  const itemClasses = t.ItemClasses ?? [];
+  const categories = t.SoulCoreStatCategories ?? [];
+  const stats = t.Stats ?? [];
+  const bases = t.BaseItemTypes ?? [];
+  const cores = t.SoulCores ?? [];
+  const rows = t.SoulCoreStats ?? [];
+  const className = (i: number) => itemClasses[i]?.Id as string | undefined;
+  const category = (i: number) => categories.find((c) => c._index === i) ?? categories[i];
+
+  const classesOf = (cat: Row | undefined): string[] => {
+    if (!cat) return [];
+    const targets = ((cat.TargetItemClasses ?? []) as number[]).map(className).filter(Boolean) as string[];
+    if (targets.length) return targets;
+    if (cat.Id === "All") return [];
+    if (cat.Id === "Martial Weapon") return MARTIAL_WEAPON_CLASSES;
+    if (cat.Id === "Armour") return ARMOUR_CLASSES;
+    notes.push(`Rune category "${cat.Id}" has no item classes: its stats are not applied.`);
+    return [];
+  };
+
+  const statMap = (ids: number[] = [], values: number[] = []) => {
+    const out: Record<string, number> = {};
+    ids.forEach((i, k) => {
+      const id = stats[i]?.Id as string | undefined;
+      if (id) out[id] = (out[id] ?? 0) + (values[k] ?? 0);
+    });
+    return out;
+  };
+
+  const runes: Record<string, Rune> = {};
+  for (const core of cores) {
+    const base = bases[core.BaseItemType];
+    if (!base) continue;
+    const effects = rows.filter((r) => r.SoulCore === core._index);
+    if (!effects.length) continue;
+    const byClass: Record<string, RuneEffect> = {};
+    let any: RuneEffect | undefined;
+    // Most specific category (fewest classes) first; "All" has none and only fills `any`.
+    const ordered = effects
+      .map((row) => ({ row, classes: classesOf(category(row.StatCategory)) }))
+      .sort((a, b) => (a.classes.length || 999) - (b.classes.length || 999));
+    for (const { row, classes } of ordered) {
+      const effect: RuneEffect = { stats: statMap(row.Stats, row.StatsValues), bonded: statMap(row.BondedStats, row.BondedStatsValues) };
+      if (!classes.length) {
+        any ??= effect;
+        continue;
+      }
+      for (const c of classes) byClass[c] ??= effect;
+    }
+    runes[base.Id as string] = { id: base.Id, name: base.Name, byClass, ...(any ? { any } : {}) };
+  }
+  return { runes, notes };
+}
+
 export function buildFromDump(
   dump: Dump,
   previous: (file: string) => any = () => undefined,
@@ -712,6 +781,12 @@ export function buildFromDump(
   if (minions.guessedSkillMinions.length) notes.push(`Minion links guessed by name (check): ${minions.guessedSkillMinions.join(", ")}`);
   if (minions.unlinkedMinionSkills.length) notes.push(`Minion skills without a minion: ${minions.unlinkedMinionSkills.join(", ")}`);
   if (!Object.keys(minions.minionLevels).length) notes.push("No MinionGemLevelScaling rows: minion level by gem level unknown.");
+
+  // Runes and soul cores: the same rune gives different stats by item class (SoulCoreStatCategories).
+  const runes = buildRunes(dump.tables);
+  files.set("runes.min.json", runes.runes);
+  counts.runes = Object.keys(runes.runes).length;
+  notes.push(...runes.notes);
 
   for (const [id, tree] of buildPassiveTrees(dump)) files.set(`passive_skill_trees/${id}.min.json`, tree);
   const tree = files.get("passive_skill_trees/Default.min.json") as any;

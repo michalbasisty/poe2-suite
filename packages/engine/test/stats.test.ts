@@ -37,6 +37,16 @@ describe("stat interpreter fallbacks (live items, 0.5.5.10)", () => {
     expect(interpretStat("local_jewel_effect_base_radius", 1).status).toBe("ignored");
   });
 
+  it("reads a trailing condition as the condition", () => {
+    expect(one("life_gained_on_attack_hit_if_crit_recently", 5)).toMatchObject({ name: "LifeOnHit", condition: "if_crit_recently" });
+    expect(one("attack_minimum_added_melee_lightning_damage_while_unarmed", 3)).toMatchObject({ name: "LightningMin", condition: "while_unarmed" });
+  });
+
+  it("ignores the bare level stat and keeps coverage honest", () => {
+    expect(interpretStat("level", 20).status).toBe("ignored");
+    expect(interpretStat("some_made_up_stat_+%", 1).status).toBe("unknown");
+  });
+
   it("still reports a stat it truly cannot name", () => {
     expect(interpretStat("some_made_up_stat_+%", 1).status).toBe("unknown");
   });

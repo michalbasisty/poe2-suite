@@ -15,7 +15,8 @@ apps/cli          `pnpm price < item.txt` from a terminal
 ```
 
 The build planner engine is our own, built on game data rather than Path of Building. Plan and
-milestones: [docs/engine-plan.md](docs/engine-plan.md).
+milestones: [docs/engine-plan.md](docs/engine-plan.md). Item runes and soul cores are applied by item
+class (their stats differ per slot); the game's "Bonded:" bonus is reported, not applied yet.
 
 ```bash
 pnpm --filter @poe2/gamedata fetch     # game data for the current patch into .cache/gamedata/

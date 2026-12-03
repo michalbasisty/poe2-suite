@@ -23,6 +23,7 @@ export const DUMP_TABLES = [
   "ItemSpirit",
   "SoulCores",
   "SoulCoreStats",
+  "SoulCoreStatCategories",
   "UniqueStashLayout",
   "UniqueStashTypes",
   "Words",
