@@ -73,8 +73,11 @@ export function TreeView({ areaKey, search, height, attributePick, assignSet = 0
   // Centre on the class start the first time the main tree shows.
   const centred = useRef<string>("");
   useEffect(() => {
-    if (areaKey !== "main" || centred.current === cls.name || size.w < 50) return;
-    centred.current = cls.name;
+    // Re-centre when the class or the canvas size changes (the canvas often measures its real size
+    // one render after mount; centring only once would draw the tree off-screen in small windows).
+    const key = `${cls.name}@${size.w}x${size.h}`;
+    if (areaKey !== "main" || centred.current === key || size.w < 50) return;
+    centred.current = key;
     const s = idx.get(cls.start);
     if (!s) return;
     const scale = Math.min(size.w, size.h) / 9000;
