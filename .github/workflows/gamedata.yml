@@ -61,7 +61,7 @@ jobs:
       - name: RePoE export (trade site ids, release states, and a cross-check)
         if: steps.patch.outputs.skip != 'true'
         continue-on-error: true
-        run: pnpm --filter @poe2/gamedata fetch --out "$PWD/.cache/repoe"
+        run: pnpm --filter @poe2/gamedata repoe --out "$PWD/.cache/repoe"
       - name: Build our data
         if: steps.patch.outputs.skip != 'true'
         run: |

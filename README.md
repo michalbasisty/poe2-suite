@@ -1,4 +1,4 @@
-﻿# poe2-suite
+# poe2-suite
 
 Path of Exile 2 tools that share one core: the **price checker**, the **stash pricer**, and a **build
 planner** with our own calculation engine on game data (not Path of Building).
@@ -19,7 +19,7 @@ milestones: [docs/engine-plan.md](docs/engine-plan.md). Item runes and soul core
 class (their stats differ per slot); the game's "Bonded:" bonus is reported, not applied yet.
 
 ```bash
-pnpm --filter @poe2/gamedata fetch     # game data for the current patch into .cache/gamedata/
+pnpm --filter @poe2/gamedata update    # game data for the current patch into .cache/gamedata/
 pnpm --filter @poe2/engine coverage    # how much of the game's stats the engine understands
 ```
 

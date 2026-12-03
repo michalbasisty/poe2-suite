@@ -10,6 +10,7 @@
   },
   "scripts": {
     "fetch": "tsx scripts/fetch.ts",
+    "repoe": "tsx scripts/fetch.ts",
     "diff": "tsx scripts/diff.ts",
     "dump": "tsx scripts/dump.ts",
     "build-data": "tsx scripts/build.ts",

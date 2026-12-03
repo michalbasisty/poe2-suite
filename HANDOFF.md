@@ -91,7 +91,7 @@ Game data:
 pnpm --filter @poe2/gamedata update          # whole pipeline locally: latest patch -> dump -> build-data -> uniques -> diff
 pnpm --filter @poe2/gamedata update --patch 1.0.0.0
 pnpm --filter @poe2/gamedata latest          # print the newest patch version
-pnpm --filter @poe2/gamedata fetch           # RePoE export only (fallback / cross-check)
+pnpm --filter @poe2/gamedata repoe          # RePoE export only (fallback / cross-check)
 pnpm --filter @poe2/gamedata compare         # our build vs RePoE
 pnpm --filter @poe2/engine coverage          # how much of the game's stats the engine understands
 pnpm --filter @poe2/import selfcheck         # item text -> mod id round-trip
