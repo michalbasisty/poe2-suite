@@ -8,7 +8,7 @@ import { linkMinionSkills, minionsFromTables, type DatTables } from "./extracted
 import { parsePsg } from "./psg.ts";
 import { decodeStatDescFile, parseStatDescriptions, type StatDescEntry } from "./statdesc.ts";
 import { applyHandler, matches } from "./translations.ts";
-import type { Rune, RuneEffect } from "./types.ts";
+import type { Essence, Rune, RuneEffect } from "./types.ts";
 
 export type Row = Record<string, any> & { _index: number };
 export type Tables = Record<string, Row[]>;
@@ -723,6 +723,48 @@ export function buildRunes(t: Tables): { runes: Record<string, Rune>; notes: str
   return { runes, notes };
 }
 
+/**
+ * Essences: Essences (base item + tier) and EssenceMods (essence x item category -> mod).
+ * EssenceTargetItemCategories lists the item classes each entry applies to. The guaranteed mod is a
+ * normal prefix/suffix, so its text and stats come from the mods we already built.
+ */
+function stripMarkup(text: string): string {
+  return text.replace(/\[[^\]|]*\|([^\]]*)\]/g, "$1").replace(/\[([^\]]*)\]/g, "$1");
+}
+
+export function buildEssences(t: Tables, mods: Record<string, unknown>): { essences: Record<string, Essence>; notes: string[] } {
+  const notes: string[] = [];
+  const essences = t.Essences ?? [];
+  const rows = t.EssenceMods ?? [];
+  const categories = t.EssenceTargetItemCategories ?? [];
+  const bases = t.BaseItemTypes ?? [];
+  const itemClasses = t.ItemClasses ?? [];
+  const classNames = (indices: number[] = []) => indices.map((i) => itemClasses[i]?.Id as string | undefined).filter(Boolean) as string[];
+  const out: Record<string, Essence> = {};
+  let skipped = 0;
+  for (const row of rows) {
+    const essence = essences[row.Essence];
+    const base = essence && bases[essence.BaseItemType];
+    const category = categories[row.TargetItemCategory];
+    if (!base || !category) {
+      skipped++;
+      continue;
+    }
+    const modId = t.Mods?.[row.Mod]?.Id as string | undefined;
+    const text = (modId && (mods[modId] as { text?: string } | undefined)?.text) || String(row.Text ?? "").trim();
+    if (!modId || !text) {
+      skipped++;
+      continue;
+    }
+    const entry: Essence =
+      out[base.Id] ?? { id: base.Id, name: base.Name, tier: Number(essence.Tier ?? 0), perfect: !!essence.Perfect, byClass: {} };
+    for (const cls of classNames(category.ItemClasses as number[])) entry.byClass[cls] ??= { modId, text: stripMarkup(text) };
+    out[base.Id] = entry;
+  }
+  if (skipped) notes.push(`${skipped} essence rows had no item class or mod text and were skipped.`);
+  return { essences: out, notes };
+}
+
 export function buildFromDump(
   dump: Dump,
   previous: (file: string) => any = () => undefined,
@@ -787,6 +829,11 @@ export function buildFromDump(
   files.set("runes.min.json", runes.runes);
   counts.runes = Object.keys(runes.runes).length;
   notes.push(...runes.notes);
+
+  const essences = buildEssences(dump.tables, mods);
+  files.set("essences.min.json", essences.essences);
+  counts.essences = Object.keys(essences.essences).length;
+  notes.push(...essences.notes);
 
   for (const [id, tree] of buildPassiveTrees(dump)) files.set(`passive_skill_trees/${id}.min.json`, tree);
   const tree = files.get("passive_skill_trees/Default.min.json") as any;

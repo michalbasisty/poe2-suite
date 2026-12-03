@@ -3,6 +3,7 @@ import {
   applyHandler,
   buildFromDump,
   buildMods,
+  buildEssences,
   buildRunes,
   decodeStatDescFile,
   GameData,
@@ -288,6 +289,26 @@ describe("buildRunes (SoulCoreStats by item class)", () => {
     expect(rune.byClass["Body Armour"]).toMatchObject({ stats: { base_maximum_life: 50 } });
     expect(rune.byClass["Gloves"]).toMatchObject({ stats: { "base_fire_damage_resistance_%": 14 } });
     expect(rune.byClass["Wand"]).toMatchObject({ stats: { "base_ignite_effect_+%": 8 } });
+  });
+});
+
+describe("buildEssences", () => {
+  it("maps each essence to the modifier it guarantees per item class", () => {
+    const tables = {
+      ItemClasses: [{ _index: 0, Id: "Body Armour" }, { _index: 1, Id: "Ring" }],
+      BaseItemTypes: [{ _index: 0, Id: "Metadata/Items/Currency/CurrencyEssenceLife", Name: "Essence of the Body" }],
+      Mods: [{ _index: 0, Id: "Life5" }],
+      Essences: [{ _index: 0, BaseItemType: 0, Tier: 1, Perfect: false }],
+      EssenceTargetItemCategories: [{ _index: 0, Id: "BodyArmour", ItemClasses: [0], Text: "Body Armour" }],
+      EssenceMods: [{ _index: 0, Essence: 0, TargetItemCategory: 0, Mod: 0, Text: "" }],
+    } as never;
+    const { essences } = buildEssences(tables, { Life5: { text: "+(80-99) to maximum [Life|Life]" } });
+    expect(essences["Metadata/Items/Currency/CurrencyEssenceLife"]).toMatchObject({
+      name: "Essence of the Body",
+      tier: 1,
+      perfect: false,
+      byClass: { "Body Armour": { modId: "Life5", text: "+(80-99) to maximum Life" } },
+    });
   });
 });
 

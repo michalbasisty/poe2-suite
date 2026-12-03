@@ -129,7 +129,7 @@ Local rehearsal on Windows (2 Dec): `dump` 46 s (871 files, passive graphs inclu
 | Price checker | live-tested on 2 Dec (rare with all mods matched, currency via poe.ninja); two matching bugs fixed | — |
 | Stash pricer | merged; poe.ninja exchange verified live, uniques now via trade lookups | #2 |
 | Planner import (build file, p2s1_ code, PoB, GGG character) | server route + UI merged on 2 Dec; PoB verified end-to-end locally | — |
-| Crafting overlay (`pnpm overlay`) | new 3 Dec: clipboard watcher, open affixes, per-currency possible mods with weight-share chances; Electron shell verified with a captured screenshot | — |
+| Crafting overlay (`pnpm overlay`, or `PoE2-Crafter.cmd`) | clipboard watcher, open affixes, per-currency possible mods with weight-share chances, Vaal corrupted implicits, 86 essences with their guaranteed mod per item class; portable build in `overlay-app/PoE2Crafter` | — |
 
 Coverage on 0.5.5.10: stat uses understood 81.3% on the tree, 60.8% on item mods (defence stats 78.6%).
 

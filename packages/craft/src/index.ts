@@ -31,6 +31,16 @@ export interface CraftData {
   version: string;
   bases: CraftBase[];
   mods: CraftMod[];
+  essences?: CraftEssence[];
+}
+
+/** An essence and the modifier it guarantees for each item class. */
+export interface CraftEssence {
+  id: string;
+  name: string;
+  tier: number;
+  perfect: boolean;
+  byClass: Record<string, { modId: string; text: string }>;
 }
 
 export interface CraftState {
@@ -62,6 +72,8 @@ export interface CraftOutcome {
   adds?: ModChance[];
   /** Affixes this currency can remove, with even odds unless the game says otherwise. */
   removes?: RemovalChance[];
+  /** Essences that apply to this item, each guaranteeing one modifier. */
+  essences?: { name: string; text: string; tier: number; perfect: boolean }[];
   /** True when the currency only rerolls numbers / rarity. */
   rerolls?: boolean;
 }
@@ -269,6 +281,15 @@ export function craftOutcomes(data: CraftData, base: CraftBase, state: CraftStat
     });
   }
   out.push({ id: "divine", label: "Divine Orb", note: "Rerolls the numeric values of every modifier.", rerolls: true });
+  // Essences: reroll the item and guarantee one modifier for this class.
+  const essences = (data.essences ?? [])
+    .map((e) => ({ e, effect: e.byClass[base.itemClass] }))
+    .filter((x): x is { e: CraftEssence; effect: { modId: string; text: string } } => !!x.effect)
+    .map((x) => ({ name: x.e.name, text: x.effect.text, tier: x.e.tier, perfect: x.e.perfect }))
+    .sort((a, b) => a.tier - b.tier || a.name.localeCompare(b.name));
+  if (essences.length) {
+    out.push({ id: "essence", label: "Essence", note: "Rerolls the item and guarantees one modifier for this item class.", essences });
+  }
   if (s.unmatched) {
     return out.map((o) => ({ ...o, note: [o.note, `${s.unmatched} copied line(s) did not match, so the slots may be off`].filter(Boolean).join(" · ") }));
   }

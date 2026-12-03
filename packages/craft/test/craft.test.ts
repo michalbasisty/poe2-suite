@@ -14,6 +14,15 @@ import {
 
 const data: CraftData = {
   version: "test",
+  essences: [
+    {
+      id: "ess",
+      name: "Essence of the Test",
+      tier: 1,
+      perfect: false,
+      byClass: { "Body Armour": { modId: "p2", text: "+(20-30) to maximum Life" } },
+    },
+  ],
   bases: [
     { id: "robe", name: "Test Robe", itemClass: "Body Armour", tags: ["armour", "body_armour", "default"] },
     { id: "ring", name: "Test Ring", itemClass: "Ring", tags: ["ring", "default"] },
@@ -129,6 +138,14 @@ describe("crafting outcomes", () => {
     expect(grouped.tiers).toBe(2);
     expect(grouped.chance).toBeGreaterThan(50);
     expect(grouped.tier.id).toBe("p1b"); // the highest tier is shown
+  });
+
+  it("lists essences that guarantee a modifier for the item class", () => {
+    const state = stateFromParsed(data, { baseType: "Test Robe", rarity: "Rare", itemLevel: 80, mods: [] })!;
+    const essence = craftOutcomes(data, robe, state).find((o) => o.id === "essence")!;
+    expect(essence.essences).toEqual([{ name: "Essence of the Test", text: "+(20-30) to maximum Life", tier: 1, perfect: false }]);
+    const ring = stateFromParsed(data, { baseType: "Test Ring", rarity: "Rare", itemLevel: 80, mods: [] })!;
+    expect(craftOutcomes(data, data.bases[1]!, ring).some((o) => o.id === "essence")).toBe(false);
   });
 
   it("offers Vaal corrupted implicits regardless of the affix slots", () => {

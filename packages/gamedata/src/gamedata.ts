@@ -14,6 +14,7 @@ import { normaliseTranslations, Translations } from "./translations.ts";
 import type {
   BaseItem,
   CharacterClass,
+  Essence,
   Gem,
   Mod,
   MonsterLevelStats,
@@ -39,6 +40,7 @@ export const REPOE_FILES = {
 export const EXTRACTED_MINIONS_FILE = "extracted/minions.json";
 export const EXTRACTED_UNIQUES_FILE = "extracted/uniques.json";
 export const RUNES_FILE = "runes.min.json";
+export const ESSENCES_FILE = "essences.min.json";
 
 /** Stat description files, most general first. */
 export const REPOE_TRANSLATION_FILES = [
@@ -79,6 +81,8 @@ export interface RawGameData {
   uniqueMods?: { name: string; base: string; mods: string[]; unmatched: string[] }[];
   /** Runes and soul cores by base item id (runes.min.json). */
   runes?: Record<string, Rune>;
+  /** Essences by base item id, with the modifier each guarantees per item class (essences.min.json). */
+  essences?: Record<string, Essence>;
 }
 
 /** All game data the engine needs, indexed for lookups. */
@@ -101,6 +105,8 @@ export class GameData {
   readonly minionIntrinsicStats: Record<string, number>;
   /** Runes and soul cores by base item id (what they grant depends on the item class). */
   readonly runes = new Map<string, Rune>();
+  /** Essences by base item id, with the modifier each guarantees per item class. */
+  readonly essences = new Map<string, Essence>();
   readonly uniques: UniqueItem[];
   readonly tree: PassiveTree;
   readonly translations: Translations;
@@ -129,6 +135,7 @@ export class GameData {
     for (const [k, v] of Object.entries(raw.minionLevels ?? {})) this.minionLevels.set(Number(k), v);
     this.minionIntrinsicStats = raw.minionIntrinsicStats ?? {};
     for (const [id, rune] of Object.entries(raw.runes ?? {})) this.runes.set(id, rune);
+    for (const [id, essence] of Object.entries(raw.essences ?? {})) this.essences.set(id, essence);
     this.uniques = normaliseUniques(raw.uniques as never);
     const modsByName = new Map((raw.uniqueMods ?? []).map((u) => [u.name, u]));
     for (const u of this.uniques) {
@@ -149,13 +156,14 @@ export class GameData {
   /** Read a RePoE export folder (see scripts/fetch.ts). */
   static fromDir(
     dir: string,
-    extra: Pick<RawGameData, "monsterVarieties" | "displayMinionTypes" | "skillMinions" | "minionLevels" | "minionIntrinsicStats" | "uniqueMods" | "actorLevels" | "cooldowns" | "runes"> = {},
+    extra: Pick<RawGameData, "monsterVarieties" | "displayMinionTypes" | "skillMinions" | "minionLevels" | "minionIntrinsicStats" | "uniqueMods" | "actorLevels" | "cooldowns" | "runes" | "essences"> = {},
   ): GameData {
     const read = (f: string) => JSON.parse(readFileSync(join(dir, f), "utf8"));
     // Written by scripts/extract.ts from the game's own files.
     const minions = existsSync(join(dir, EXTRACTED_MINIONS_FILE)) ? read(EXTRACTED_MINIONS_FILE) : undefined;
     const uniqueMods = existsSync(join(dir, EXTRACTED_UNIQUES_FILE)) ? read(EXTRACTED_UNIQUES_FILE).items : undefined;
     const runes = existsSync(join(dir, RUNES_FILE)) ? read(RUNES_FILE) : undefined;
+    const essences = existsSync(join(dir, ESSENCES_FILE)) ? read(ESSENCES_FILE) : undefined;
     const versionFile = join(dir, "VERSION");
     return new GameData({
       version: existsSync(versionFile) ? readFileSync(versionFile, "utf8").trim() : "unknown",
@@ -177,6 +185,7 @@ export class GameData {
       minionIntrinsicStats: minions?.intrinsicStats,
       uniqueMods,
       runes,
+      essences,
       ...extra,
     });
   }

@@ -91,6 +91,7 @@ async function smoke() {
     "+35% to Lightning Resistance",
   ].join("\n");
   if (!process.env.CRAFT_SMOKE_EMPTY) send(item);
+  if (process.env.CRAFT_SMOKE_CURRENCY) win.webContents.send("select-currency", process.env.CRAFT_SMOKE_CURRENCY);
   await new Promise((r) => setTimeout(r, 1500));
   const image = await win.webContents.capturePage();
   require("node:fs").writeFileSync(process.env.CRAFT_SMOKE, image.toPNG());

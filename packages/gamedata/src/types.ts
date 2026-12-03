@@ -79,6 +79,22 @@ export interface Rune {
   any?: RuneEffect;
 }
 
+/** One essence's guaranteed modifier per item class. */
+export interface EssenceEffect {
+  modId: string;
+  text: string;
+}
+
+export interface Essence {
+  /** Metadata path of the essence currency item. */
+  id: string;
+  name: string;
+  tier: number;
+  perfect: boolean;
+  /** Item class name -> the modifier it guarantees. */
+  byClass: Record<string, EssenceEffect>;
+}
+
 export interface PassiveNode {
   /** Node hash, the number the game and build codes use. */
   id: number;

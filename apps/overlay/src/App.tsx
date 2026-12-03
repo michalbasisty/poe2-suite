@@ -5,6 +5,7 @@ import { affixState, craftOutcomes, groupMods, stateFromParsed, type CraftData, 
 interface OverlayApi {
   onClipboard: (cb: (text: string) => void) => void;
   onClickThrough: (cb: (on: boolean) => void) => void;
+  onSelectCurrency?: (cb: (id: string) => void) => void;
   readClipboard: () => Promise<string>;
   toggleClickThrough: () => void;
   close: () => void;
@@ -46,6 +47,7 @@ export function App() {
       .catch((e) => setError(`Craft data missing (${e.message}). Run "pnpm --filter @poe2/overlay data".`));
     window.overlay?.onClipboard(setText);
     window.overlay?.onClickThrough(setClickThrough);
+    window.overlay?.onSelectCurrency?.((id) => setSelected(id));
   }, []);
 
   const parsed = useMemo(() => {
@@ -164,7 +166,7 @@ export function App() {
               >
                 <span className="currency-name">{SHORT[o.id] ?? o.label.replace(/ Orb$/, "")}</span>
                 <span className="currency-count">
-                  {o.adds ? groupMods(o.adds).length : o.removes ? o.removes.length : "reroll"}
+                  {o.adds ? groupMods(o.adds).length : o.essences ? o.essences.length : o.removes ? o.removes.length : "reroll"}
                 </span>
               </button>
             ))}
@@ -232,6 +234,21 @@ function OutcomePanel({ outcome, filter, setFilter }: { outcome: CraftOutcome; f
         </div>
       )}
 
+      {outcome.essences && (
+        <div className="essences">
+          <h3>Guarantees one modifier</h3>
+          {outcome.essences.map((e) => (
+            <div key={e.name} className="essence">
+              <span className="essence-name">
+                {e.name}
+                {e.perfect ? " (Perfect)" : ""}
+              </span>
+              <span className="essence-text">{e.text}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
       {outcome.adds && outcome.adds.length > 0 && (
         <>
           <div className="list-head">
@@ -276,7 +293,7 @@ function OutcomePanel({ outcome, filter, setFilter }: { outcome: CraftOutcome; f
         </>
       )}
 
-      {!outcome.adds && !outcome.removes && <p className="hint">This currency only rerolls existing values.</p>}
+      {!outcome.adds && !outcome.removes && !outcome.essences && <p className="hint">This currency only rerolls existing values.</p>}
     </section>
   );
 }
