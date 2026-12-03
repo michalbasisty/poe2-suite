@@ -63,7 +63,11 @@ export function buildPlannerData(gd: GameData, source: string): PlannerData {
   const mods: PlannerMod[] = [];
   for (const m of gd.mods.values()) {
     if (!(m.domain === "item" || m.domain === "desecrated" || m.domain === "flask" || m.domain === "misc")) continue;
-    if (!MOD_KINDS.has(m.generation) || !m.text) continue;
+    if (!MOD_KINDS.has(m.generation) || !m.text) {
+      // Stat-only implicits matter for jewels (radius); the picker hides blank text.
+      if (!(m.generation === "implicit" || m.generation === "unique")) continue;
+      if (!m.stats.some((s) => s.id === "local_jewel_effect_base_radius")) continue;
+    }
     if (m.domain === "misc" && m.generation !== "unique") continue;
     const spawn = m.spawnWeights.map((w) => (w.weight > 0 ? w.tag : `!${w.tag}`));
     mods.push({

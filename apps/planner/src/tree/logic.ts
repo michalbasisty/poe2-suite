@@ -3,7 +3,7 @@
  * class start through taken nodes. Clicking a far node takes the shortest path to it; removing a
  * node also removes everything that no longer links back to the start.
  */
-import type { PlannerClass, TreeNode } from "../data/types.ts";
+import type { PlannerClass, PlannerData, TreeNode } from "../data/types.ts";
 
 export class TreeIndex {
   readonly nodes = new Map<number, TreeNode>();
@@ -30,6 +30,23 @@ export class TreeIndex {
 /** Which part of the tree a node belongs to: "main" or an ascendancy key. */
 export function area(n: TreeNode): string {
   return n.ascendancy ?? "main";
+}
+
+/**
+ * A jewel's radius in tree units: the local_jewel_effect_base_radius stat on its base implicit or
+ * its own modifiers (Timeless jewels 800, unique jewels up to 1500). 0 when it has none.
+ */
+export function jewelRadius(data: PlannerData, item: { baseId: string; mods?: { id: string }[] }): number {
+  const mods = new Map(data.mods.map((m) => [m.id, m]));
+  const base = data.bases.find((b) => b.id === item.baseId);
+  const refs = [...(base?.implicits ?? []), ...(item.mods ?? []).map((m) => m.id)];
+  let radius = 0;
+  for (const id of refs) {
+    for (const s of mods.get(id)?.stats ?? []) {
+      if (s.id === "local_jewel_effect_base_radius") radius = Math.max(radius, s.max ?? s.min);
+    }
+  }
+  return radius;
 }
 
 /** The start node for an area: the class start for the main tree, the ascendancy start otherwise. */

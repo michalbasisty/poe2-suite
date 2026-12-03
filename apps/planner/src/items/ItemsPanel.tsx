@@ -221,7 +221,7 @@ function ModPicker({ base, unique, have, onAdd }: { base: PlannerBase; unique: b
   const list = useMemo(() => {
     const query = q.toLowerCase();
     return data.mods
-      .filter((m) => m.gen === gen)
+      .filter((m) => m.gen === gen && m.text)
       .filter((m) => (gen === "unique" ? true : canRoll(m, base)))
       .filter((m) => !query || m.text.toLowerCase().includes(query) || m.name.toLowerCase().includes(query))
       .sort((a, b) => a.group.localeCompare(b.group) || b.level - a.level)

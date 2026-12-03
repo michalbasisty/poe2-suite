@@ -7,7 +7,7 @@ import { breakdownFor } from "../src/calc/breakdown.ts";
 import { canRoll } from "../src/data/mods.ts";
 import type { PlannerClass, PlannerData, TreeNode } from "../src/data/types.ts";
 import { fromShareCode, historyReducer, reduce, toShareCode } from "../src/state/build.ts";
-import { availablePoints, countPoints, orphans, pathTo, removalSet, TreeIndex } from "../src/tree/logic.ts";
+import { availablePoints, countPoints, jewelRadius, orphans, pathTo, removalSet, TreeIndex } from "../src/tree/logic.ts";
 import { buildPlannerData } from "../scripts/planner-data.ts";
 
 // A small tree:   S - 1 - 2 - 3        O (other class start) - 5
@@ -92,6 +92,20 @@ describe("build state", () => {
     expect(switched.config.counters.weaponSet).toBe(2);
     const cleared = reduce(withSet, { type: "weaponSetNode", set: 1, nodes: [1], on: false });
     expect(cleared.tree.weaponSet1).toBeUndefined();
+  });
+});
+
+describe("jewel radius", () => {
+  const data = {
+    bases: [{ id: "j", name: "Jewel", itemClass: "Jewel", tags: [], implicits: ["R"], req: { level: 0, str: 0, dex: 0, int: 0 }, props: {}, grantsSkills: [] }],
+    mods: [{ id: "R", name: "", domain: "misc", gen: "unique", group: "g", text: "", level: 1, stats: [{ id: "local_jewel_effect_base_radius", min: 1000, max: 1000 }], spawn: [] }],
+  } as unknown as PlannerData;
+  it("reads the radius from the base implicit", () => {
+    expect(jewelRadius(data, { baseId: "j" })).toBe(1000);
+  });
+  it("is 0 when nothing grants a radius", () => {
+    const plain = { ...data, bases: [{ ...data.bases[0]!, implicits: [] }] } as PlannerData;
+    expect(jewelRadius(plain, { baseId: "j" })).toBe(0);
   });
 });
 

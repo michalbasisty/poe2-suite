@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePlanner } from "../context.tsx";
 import { ATTRIBUTE_CHOICE, type TreeNode } from "../data/types.ts";
-import { area, pathTo, removalSet } from "./logic.ts";
+import { area, jewelRadius, pathTo, removalSet } from "./logic.ts";
 
 /**
  * Canvas tree viewer for one area: the main tree, or one ascendancy.
@@ -96,6 +96,22 @@ export function TreeView({ areaKey, search, height, attributePick, assignSet = 0
     const sy = (y: number) => y * v.scale + v.y;
     const inView = (n: TreeNode) => sx(n.x) > -50 && sx(n.x) < size.w + 50 && sy(n.y) > -50 && sy(n.y) < size.h + 50;
 
+    // Jewel radius: show the area an equipped jewel affects, from its own radius stat.
+    for (const [socket, slot] of Object.entries(build.tree.jewels ?? {})) {
+      const node = idx.get(Number(socket));
+      const item = build.items[slot as keyof typeof build.items];
+      if (!node || !item || !allocated.has(node.id)) continue;
+      const radius = jewelRadius(data, item);
+      if (!radius) continue;
+      g.beginPath();
+      g.arc(sx(node.x), sy(node.y), radius * v.scale, 0, Math.PI * 2);
+      g.fillStyle = "rgba(216,180,106,0.07)";
+      g.fill();
+      g.strokeStyle = "rgba(216,180,106,0.4)";
+      g.lineWidth = 1.5;
+      g.stroke();
+    }
+
     // Links
     const seen = new Set<string>();
     g.lineCap = "round";
@@ -179,7 +195,7 @@ export function TreeView({ areaKey, search, height, attributePick, assignSet = 0
         g.fillText(n.kind === "classStart" && n.id === cls.start ? cls.name : n.name, x, y + r + 3);
       }
     }
-  }, [nodes, size, v, allocated, preview, matches, idx, areaKey, cls, build.tree.choices, set1, set2]);
+  }, [nodes, size, v, allocated, preview, matches, idx, areaKey, cls, build.tree.choices, set1, set2, build.tree.jewels, build.items, data]);
 
   const nodeAt = (sx: number, sy: number): TreeNode | undefined => {
     let best: TreeNode | undefined;
