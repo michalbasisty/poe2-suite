@@ -191,8 +191,7 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
    bonus is reported in warnings, not applied: only 10 of 240 runes are socket-bound, so the trigger
    is not known. Jewel radius is drawn on the tree from the jewel's own radius stat (base implicit or
    unique mod), via `jewelRadius()` in the planner.
-10. **Coverage**: on 3 Dec, **100.0%** of stat uses are understood in all four reports: passive tree
-    (5,637 uses), item mods (10,298), skill stats (356,450) and every stat description in the client
+10. **Coverage**: on 3 Dec, **100.0%** of stat uses are understood in all four reports: passive tree    (5,637 uses), item mods (10,298), skill stats (356,450) and every stat description in the client
     (13,617 distinct ids). That number is honest but has three parts: stats a calculation uses, skill
     behaviour switches (0/1, no game text, only inside a skill's stat set: 1,388 — nothing to apply),
     and stats named from their id only ("Unmodelled...", 439 tree / 967 item / 756 skill ids). The
@@ -208,7 +207,22 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
 
     The installed client (`E:\steam\...\Path of Exile 2`) matches our dump exactly on Mods (16,911),
     BaseItemTypes (5,496), Stats (27,299), PassiveSkills (9,731) and SkillGems (1,191) rows.
-11. **Minion planner milestone** (engine-plan Dec 5–9): 10 minion setups checked against in-game numbers.
+11. **Class starts are data, not a guess (4 Dec).** The tree in the client is **one** passive graph
+    (`Default`, 5,152 nodes including ascendancies) with **six** roots, evenly spaced on a ring around
+    the centre; the twelve classes in `Characters` map onto them in pairs. Confirmed from the client
+    itself, not only from our attribute-folder heuristic: `Characters.StartingPassive` points into
+    `StartingPassiveSkills`, whose rows are `Marauder2`, `Ranger2`, `Witch2`, `Duelist2`, `Templar2`,
+    `Shadow2`, each holding two opening passives (Witch: `Spell Damage` 4739 + `Energy Shield` 44871;
+    Warrior/Marauder: `Melee Damage` + `Armour`; Ranger/Huntress: `Attack Damage` + `Evasion`; and so
+    on). Witch and Sorceress share the row, as do Warrior/Marauder, Ranger/Huntress,
+    Mercenary/Duelist, Monk/Shadow and Druid/Templar.
+    **Not yet extracted:** add `StartingPassiveSkills` to `DUMP_TABLES` and `starting_passives` to
+    `buildCharacters`, then show each class's opening pair in the planner (it makes the classes feel
+    distinct even though the graph is shared). The psg roots six-start mapping we use now agrees with
+    these rows, so nothing in the planner is wrong; this is completeness, not a fix.
+    The planner now labels every start with its class pair, says why switching between paired classes
+    does not move the tree, and shows the pair in the class menu (`apps/planner/test/starts.test.ts`).
+11b. **Minion planner milestone** (engine-plan Dec 5–9): 10 minion setups checked against in-game numbers.
 12. README rewritten on 3 Dec around runnable examples (dropped this item).
 12b. **Deferred from the 4 Dec review (known, not fixed):** ailment damage is derived from the
     already-increased hit and applies generic increased damage and enemy resistance a second time

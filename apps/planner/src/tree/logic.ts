@@ -54,6 +54,22 @@ export function startFor(idx: TreeIndex, cls: PlannerClass, areaKey: string): nu
   return areaKey === "main" ? cls.start : idx.ascendancyStarts.get(areaKey);
 }
 
+/**
+ * Classes that begin at the same node. The 0.5 tree has six starts for its twelve classes, in pairs
+ * (Witch/Sorceress at the Intelligence start, Ranger/Huntress at Dexterity, and so on), so two classes
+ * can share one tree and differ only by attributes and ascendancy.
+ */
+export function classesAtStart(data: PlannerData, start: number): string[] {
+  return data.classes.filter((c) => c.start === start).map((c) => c.name);
+}
+
+/** What to call a start node: the class you play, or the classes that share it. */
+export function startLabel(data: PlannerData, start: number, cls: PlannerClass): string {
+  if (cls.start === start) return cls.name;
+  const names = classesAtStart(data, start);
+  return names.length ? names.join(" / ") : "";
+}
+
 function walkable(idx: TreeIndex, n: TreeNode, areaKey: string, start: number): boolean {
   if (area(n) !== areaKey) return false;
   if (n.choiceOption) return false;

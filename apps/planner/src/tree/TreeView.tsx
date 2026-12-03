@@ -4,7 +4,7 @@ import { usePlanner } from "../context.tsx";
 import { ATTRIBUTE_CHOICE, type TreeNode } from "../data/types.ts";
 import { reduce } from "../state/build.ts";
 import { deltaRows, formatDelta, type DeltaRow } from "./delta.ts";
-import { area, jewelRadius, pathTo, removalSet } from "./logic.ts";
+import { area, classesAtStart, jewelRadius, pathTo, removalSet, startLabel } from "./logic.ts";
 
 /**
  * Canvas tree viewer for one area: the main tree, or one ascendancy.
@@ -233,7 +233,7 @@ export function TreeView({ areaKey, search, height, attributePick, assignSet = 0
         g.font = `${n.kind === "classStart" ? 13 : 11}px system-ui`;
         g.textAlign = "center";
         g.textBaseline = "top";
-        g.fillText(n.kind === "classStart" && n.id === cls.start ? cls.name : n.name, x, y + r + 3);
+        g.fillText(n.kind === "classStart" ? startLabel(data, n.id, cls) || n.name : n.name, x, y + r + 3);
       }
     }
   }, [nodes, size, v, allocated, preview, matches, idx, areaKey, cls, build.tree.choices, set1, set2, build.tree.jewels, build.items, data]);
@@ -382,7 +382,11 @@ export function TreeView({ areaKey, search, height, attributePick, assignSet = 0
               ? `Click to remove ${preview.remove.size} node${preview.remove.size === 1 ? "" : "s"}${tip.attribute || tip.multipleChoice ? " · right-click to change choice" : ""}`
               : preview.add.size
                 ? `Click to take ${preview.add.size} point${preview.add.size === 1 ? "" : "s"}`
-                : tip.kind === "classStart" ? "Class start" : "Can't reach from your start"}
+                : tip.kind === "classStart"
+                  ? tip.id === cls.start
+                    ? "Class start"
+                    : `Class start of ${classesAtStart(data, tip.id).join(" and ")}`
+                  : "Can't reach from your start"}
           </div>
         </div>
       )}

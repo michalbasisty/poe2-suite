@@ -150,9 +150,17 @@ function Planner({ data }: { data: PlannerData }) {
             dispatch({ type: "class", className: c.name, start: c.start });
           }}
         >
-          {data.classes.map((c) => (
-            <option key={c.name} value={c.name}>{c.name}</option>
-          ))}
+          {data.classes.map((c) => {
+            // Two classes can begin at the same node; say which, so switching between them is not a
+            // mystery ("nothing changed" is correct: same tree, different ascendancy).
+            const shared = data.classes.filter((x) => x.start === c.start && x.name !== c.name).map((x) => x.name);
+            return (
+              <option key={c.name} value={c.name}>
+                {c.name}
+                {shared.length ? ` (with ${shared.join(", ")})` : ""}
+              </option>
+            );
+          })}
         </select>
         <select
           value={build.ascendancy ?? ""}

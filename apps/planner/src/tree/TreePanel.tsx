@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { usePlanner } from "../context.tsx";
 import { ATTRIBUTE_CHOICE } from "../data/types.ts";
-import { availablePoints, countPoints, MAX_ASCENDANCY_POINTS, orphans } from "./logic.ts";
+import { availablePoints, classesAtStart, countPoints, MAX_ASCENDANCY_POINTS, orphans } from "./logic.ts";
 import { TreeView } from "./TreeView.tsx";
 
 export function TreePanel() {
-  const { idx, build, cls, dispatch } = usePlanner();
+  const { data, idx, build, cls, dispatch } = usePlanner();
   const [search, setSearch] = useState("");
   const [view, setView] = useState<"main" | "asc">("main");
   const main = cls.str >= cls.dex && cls.str >= cls.int ? ATTRIBUTE_CHOICE.str : cls.dex >= cls.int ? ATTRIBUTE_CHOICE.dex : ATTRIBUTE_CHOICE.int;
@@ -21,6 +21,8 @@ export function TreePanel() {
   }, [build.ascendancy]);
   const lost = useMemo(() => orphans(idx, cls, allocated), [idx, cls, allocated]);
   const missing = build.tree.nodes.filter((id) => !idx.has(id));
+  // Two classes can share one start; say so instead of letting a class switch look like a no-op.
+  const sharedStart = classesAtStart(data, cls.start).filter((n) => n !== cls.name);
   const attrs = { str: 0, dex: 0, int: 0, open: 0 };
   for (const id of build.tree.nodes) {
     const n = idx.get(id);
@@ -94,6 +96,13 @@ export function TreePanel() {
           Reset tree
         </button>
       </div>
+      {sharedStart.length > 0 && (
+        <p className="note-bar">
+          {cls.name} starts at the same tree node as {sharedStart.join(" and ")}. The passive tree is one
+          shared tree with six starts for the twelve classes, so the two have the same nodes and the same
+          cost to reach them; they differ by base attributes and ascendancy.
+        </p>
+      )}
       {(lost.length > 0 || missing.length > 0) && (
         <div className="warn-bar">
           {lost.length > 0 && (
