@@ -91,6 +91,11 @@ async function smoke() {
     "+35% to Lightning Resistance",
   ].join("\n");
   if (!process.env.CRAFT_SMOKE_EMPTY) send(item);
+  if (process.env.CRAFT_SMOKE_PRICE) {
+    await new Promise((r) => setTimeout(r, 700));
+    await win.webContents.executeJavaScript("document.querySelector('.price-btn')?.click(); true");
+    await new Promise((r) => setTimeout(r, 16000));
+  }
   if (process.env.CRAFT_SMOKE_TARGET) {
     await new Promise((r) => setTimeout(r, 700));
     await win.webContents.executeJavaScript("document.querySelector('.mod.pickable')?.click(); true");
@@ -132,6 +137,16 @@ ipcMain.handle("economy", async (_event, { league = "Standard", type = "Currency
   if (!res.ok) throw new Error(`poe.ninja HTTP ${res.status}`);
   const data = await res.json();
   economyCache.set(key, { at: Date.now(), data });
+  return data;
+});
+ipcMain.handle("price", async (_event, { text = "", league = "Standard" } = {}) => {
+  const res = await fetch("http://127.0.0.1:8787/api/price-check", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ text, league, fetchCount: 10 }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
   return data;
 });
 ipcMain.on("toggle-click-through", () => toggleClickThrough());

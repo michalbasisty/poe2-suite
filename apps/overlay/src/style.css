@@ -653,3 +653,23 @@ h3 {
 @media (max-width: 470px) {
   .data-version { display: none; }
 }
+
+.price-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+.price-btn {
+  padding: 2px 8px;
+  font-size: 11px;
+}
+.price-text {
+  color: var(--gold);
+  font-size: 11px;
+}
+.price-error {
+  color: var(--warn);
+  font-size: 10.5px;
+}

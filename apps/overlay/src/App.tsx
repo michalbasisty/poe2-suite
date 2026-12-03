@@ -8,6 +8,7 @@ interface OverlayApi {
   onSelectCurrency?: (cb: (id: string) => void) => void;
   readClipboard: () => Promise<string>;
   economy?: (league: string, type: string) => Promise<Economy>;
+  price?: (text: string, league: string) => Promise<{ total?: number; relaxed?: boolean; summary?: { suggested?: { amount: number; currency: string; confidence: string } } }>;
   toggleClickThrough: () => void;
   close: () => void;
   hide: () => void;
@@ -49,6 +50,7 @@ export function App() {
   const [prices, setPrices] = useState<Map<string, number>>(new Map());
   const [priceError, setPriceError] = useState("");
   const [target, setTarget] = useState<{ currency: string; text: string; chance: number }>();
+  const [priceState, setPriceState] = useState<{ busy?: boolean; text?: string; error?: string }>({});
 
   useEffect(() => {
     fetch("./craft-data.json")
@@ -107,6 +109,22 @@ export function App() {
   }, [outcomes, selected]);
 
   const outcome = outcomes.find((o) => o.id === selected) ?? outcomes[0];
+
+  const checkPrice = async () => {
+    if (!parsed) return;
+    setPriceState({ busy: true });
+    try {
+      const r = await window.overlay?.price?.(text, league);
+      const s = r?.summary?.suggested;
+      setPriceState({
+        text: s
+          ? `~${Number(s.amount.toPrecision(3))} ${s.currency} · ${r?.total ?? 0} listings${r?.relaxed ? " · relaxed" : ""} · ${s.confidence}`
+          : "No priced listings",
+      });
+    } catch (e) {
+      setPriceState({ error: `${(e as Error).message} - is the local API running (pnpm dev)?` });
+    }
+  };
 
   // 1-9 switch currency, so the panel can be used without the mouse.
   useEffect(() => {
@@ -219,6 +237,13 @@ export function App() {
                 ))}
               </div>
             )}
+            <div className="price-row">
+              <button className="ghost price-btn" onClick={() => void checkPrice()} disabled={priceState.busy}>
+                {priceState.busy ? "Pricing…" : "Check price"}
+              </button>
+              {priceState.text && <span className="price-text">{priceState.text}</span>}
+              {priceState.error && <span className="price-error">{priceState.error}</span>}
+            </div>
           </section>
 
           <nav className="currencies" aria-label="Currency">
