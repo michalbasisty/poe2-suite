@@ -2,18 +2,36 @@
 // clipboard (copy an item in game with Ctrl+C, or Ctrl+Alt+C for affix headers).
 const { app, BrowserWindow, clipboard, globalShortcut, ipcMain, screen } = require("electron");
 const path = require("node:path");
+const fs = require("node:fs");
 
 let win = null;
 let lastText = "";
 let clickThrough = false;
 
+const boundsFile = () => path.join(app.getPath("userData"), "window.json");
+function savedBounds() {
+  try {
+    const b = JSON.parse(fs.readFileSync(boundsFile(), "utf8"));
+    if (b.width > 240 && b.height > 300) return b;
+  } catch {}
+  return undefined;
+}
+function saveBounds() {
+  if (!win) return;
+  try {
+    fs.mkdirSync(path.dirname(boundsFile()), { recursive: true });
+    fs.writeFileSync(boundsFile(), JSON.stringify(win.getBounds()));
+  } catch {}
+}
+
 function createWindow() {
   const { width } = screen.getPrimaryDisplay().workAreaSize;
+  const saved = savedBounds();
   win = new BrowserWindow({
-    width: 430,
-    height: 600,
-    x: Math.max(0, width - 450),
-    y: 40,
+    width: saved?.width ?? 430,
+    height: saved?.height ?? 600,
+    x: saved?.x ?? Math.max(0, width - 450),
+    y: saved?.y ?? 40,
     minWidth: 340,
     minHeight: 360,
     frame: false,
@@ -34,7 +52,20 @@ function createWindow() {
     if (isItem(t)) send(t);
     if (process.env.CRAFT_SMOKE) smoke();
   });
-  win.on("closed", () => (win = null));
+  let saveTimer;
+  const queueSave = () => {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveBounds, 400);
+  };
+  win.on("resize", queueSave);
+  win.on("move", queueSave);
+  win.webContents.on("before-input-event", (event, input) => {
+    if (input.type === "keyDown" && input.key === "Escape") win?.hide();
+  });
+  win.on("closed", () => {
+    saveBounds();
+    win = null;
+  });
 }
 
 const isItem = (t) => /Rarity:\s*(Normal|Magic|Rare|Unique)/i.test(t);
