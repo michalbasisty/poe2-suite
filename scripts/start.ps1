@@ -124,11 +124,13 @@ if (-not $up) {
 }
 
 $exe = Join-Path $root "overlay-app\PoE2Crafter\PoE2Crafter.exe"
-if (Test-Path $exe) {
-  Write-Host "Starting the in-game overlay."
-  $overlay = Start-Process -FilePath $exe -WorkingDirectory (Split-Path -Parent $exe) -PassThru
+$hubStarted = $false
+if ((Test-Path $exe) -and $env:POE2_NO_BROWSER -ne "1") {
+  Write-Host "Starting the tools window and the in-game overlay."
+  $overlay = Start-Process -FilePath $exe -ArgumentList "--hub" -WorkingDirectory (Split-Path -Parent $exe) -PassThru
   $pids.overlay = $overlay.Id
-} else {
+  $hubStarted = $true
+} elseif (-not (Test-Path $exe)) {
   Write-Host "Overlay not packaged yet; run Setup.cmd or PoE2-Crafter.cmd." -ForegroundColor Yellow
 }
 
@@ -174,8 +176,9 @@ if (-not $pidsFile) {
 }
 
 if ($env:POE2_NO_BROWSER -eq "1") {
-  Write-Host "Browser not opened (POE2_NO_BROWSER=1)."
-} else {
+  Write-Host "No windows opened (POE2_NO_BROWSER=1)."
+} elseif (-not $hubStarted) {
+  # No packaged app: fall back to the browser tabs.
   if ($up) { Start-Process "http://127.0.0.1:8787/" }
   if ($plannerUp) { Start-Process "http://localhost:5174/" } else { Write-Host "Planner is still starting; open http://localhost:5174 in a moment." -ForegroundColor Yellow }
 }

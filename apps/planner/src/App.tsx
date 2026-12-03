@@ -76,8 +76,12 @@ function Planner({ data }: { data: PlannerData }) {
   const idx = useMemo(() => treeIndex(data), [data]);
   const cls = data.classes.find((c) => c.name === build.className) ?? data.classes[0]!;
 
-  // Recalculate after edits settle; drop stale answers.
+  // Recalculate after edits settle; drop stale answers. While the engine is unreachable the page keeps
+  // asking every few seconds, so starting the API while the planner is open switches it to real
+  // numbers without a reload.
   const seq = useRef(0);
+  const retryTimer = useRef<number>();
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
     save(build);
     const n = ++seq.current;
@@ -86,10 +90,14 @@ function Planner({ data }: { data: PlannerData }) {
         if (n !== seq.current) return;
         setResult(r.result);
         setMode(r.mode);
+        if (r.mode === "mock") retryTimer.current = window.setTimeout(() => setRetry((x) => x + 1), 5000);
       });
     }, 60);
-    return () => clearTimeout(t);
-  }, [data, build]);
+    return () => {
+      clearTimeout(t);
+      clearTimeout(retryTimer.current);
+    };
+  }, [data, build, retry]);
 
   // A share link carries the build in its hash: open it, then drop the hash so a reload keeps edits.
   useEffect(() => {

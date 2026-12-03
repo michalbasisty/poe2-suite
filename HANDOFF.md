@@ -275,6 +275,16 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     cause of pnpm's `EPERM ... _tmp_...`); the install clears stale `_tmp_*` files, runs
     `--frozen-lockfile` first and retries a plain install twice before printing what to do.
 
+20. **One window, and a planner that finds the engine (3 Dec):** `PoE2Crafter.exe --hub` opens a normal
+    framed window on the local web app (price check / stash) with a menu: Tools → Planner (`Ctrl+2`),
+    Tools → Price check (`Ctrl+1`), Overlay → show/hide. `Start.cmd` launches it with the overlay panel
+    in the same process, so the tools no longer open as browser tabs; the browser is only a fallback
+    when the packaged app is missing. The planner no longer pins itself to mock numbers after one failed
+    request (the usual case: the page loads before the API is up): every calculation retries with a 3 s
+    backoff, and while on mock it retries by itself every 5 s, so starting the API switches an open
+    planner to real numbers without a reload. `package.mjs` closes a running panel before repackaging
+    instead of failing with EPERM. Range sliders use the brass accent.
+
 ## Launch schedule (Warsaw time, CET)
 
 - **Wed 10 Dec 09:00**: launch dry run. Trigger the Game data workflow by hand (or `update` locally); target is extract + diff +

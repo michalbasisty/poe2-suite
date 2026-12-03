@@ -34,8 +34,9 @@ apps/cli            `pnpm price`
 1. Install **Node 22+** once from nodejs.org (the only prerequisite; pnpm comes with it).
 2. Double-click **`Start.cmd`**. On a fresh checkout it installs dependencies, writes `.env`, downloads
    the game data, builds the web app, the planner and the overlay, runs the checks, then starts
-   everything: API + web at <http://127.0.0.1:8787>, planner at <http://localhost:5174>, in-game
-   overlay, and a **PoE 2 tools** shortcut on your desktop for next time.
+   everything in one **app window**: price check and stash, the planner behind the **Tools → Planner**
+   menu (`Ctrl+2`, `Ctrl+1` returns), and the in-game overlay panel. No browser tabs.
+   A **PoE 2 tools** shortcut lands on your desktop for next time.
 
 Every later start is that same file or the desktop shortcut: when the builds are already there it just
 starts (a few seconds). Close its window or run **`Stop.cmd`** to stop all three. `Setup.cmd` is the

@@ -64,6 +64,7 @@ input:hover, select:hover, textarea:hover { border-color: var(--border-strong); 
 input.tiny { width: 64px; padding: 4px 6px; }
 textarea { font: 12px/1.5 var(--font-mono); }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); width: auto; }
+input[type="range"] { accent-color: var(--accent); }
 
 button {
   display: inline-flex;

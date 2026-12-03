@@ -1,6 +1,7 @@
 // Build a portable Windows folder: Electron runtime + the built panel + the craft data.
 // Usage: pnpm --filter @poe2/overlay package   (builds the renderer first)
 import { cpSync, existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { join, resolve } from "node:path";
 
 const appDir = resolve(import.meta.dirname, "..");
@@ -11,7 +12,16 @@ const out = join(root, "overlay-app/PoE2Crafter");
 if (!existsSync(join(appDir, "dist/index.html"))) throw new Error("Build the panel first: pnpm --filter @poe2/overlay build");
 if (!existsSync(join(electronDist, "electron.exe"))) throw new Error("Electron is not installed: pnpm install");
 
-rmSync(out, { recursive: true, force: true });
+// A running panel holds its own files open, which Windows refuses to delete. It is our own app and it
+// has to restart to pick up the new build, so close it here instead of failing with EPERM.
+if (process.platform === "win32") {
+  try {
+    execFileSync("taskkill", ["/IM", "PoE2Crafter.exe", "/T", "/F"], { stdio: "ignore" });
+  } catch {
+    /* not running */
+  }
+}
+rmSync(out, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
 mkdirSync(out, { recursive: true });
 cpSync(electronDist, out, { recursive: true });
 rmSync(join(out, "resources/default_app.asar"), { force: true });

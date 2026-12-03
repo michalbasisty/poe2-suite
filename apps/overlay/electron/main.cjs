@@ -1,12 +1,15 @@
 // Electron shell for the crafting overlay: a frameless, always-on-top panel that watches the
 // clipboard (copy an item in game with Ctrl+C, or Ctrl+Alt+C for affix headers).
-const { app, BrowserWindow, clipboard, globalShortcut, ipcMain, screen } = require("electron");
+const { app, BrowserWindow, Menu, clipboard, globalShortcut, ipcMain, screen } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs");
 
 let win = null;
+let hub = null;
 let lastText = "";
 let clickThrough = false;
+// One exe, two jobs: the in-game overlay by default, plus a normal app window with --hub.
+const hubMode = process.argv.includes("--hub");
 
 const boundsFile = () => path.join(app.getPath("userData"), "window.json");
 function savedBounds() {
@@ -70,6 +73,69 @@ function createWindow() {
 
 const isItem = (t) => /Rarity:\s*(Normal|Magic|Rare|Unique)/i.test(t);
 
+/**
+ * The tools in a normal window instead of browser tabs: the price checker and stash live on the local
+ * server, the planner on its preview port, and the menu switches between them.
+ */
+function createHub() {
+  const { width, height } = screen.getPrimaryDisplay().workAreaSize;
+  hub = new BrowserWindow({
+    width: Math.min(1400, Math.round(width * 0.92)),
+    height: Math.min(960, Math.round(height * 0.92)),
+    title: "PoE 2 tools",
+    backgroundColor: "#0e0c0f",
+    autoHideMenuBar: false,
+    webPreferences: { contextIsolation: true, nodeIntegration: false },
+  });
+  const go = (url) => hub.loadURL(url);
+  hub.webContents.on("did-fail-load", (_e, code, description, url, isMainFrame) => {
+    if (!isMainFrame || url.startsWith("data:")) return;
+    const page = [
+      "<!doctype html><meta charset=\"utf-8\"><title>PoE 2 tools</title>",
+      "<style>body{background:#0e0c0f;color:#e9e3d7;font:15px/1.6 system-ui,sans-serif;display:grid;place-items:center;height:100vh;margin:0}",
+      "div{max-width:440px;text-align:center}h2{font-weight:600;margin:0 0 8px}p{color:#9b9288;margin:0}</style>",
+      `<div><h2>The local API is not running</h2><p>Start.cmd starts it with this window. If you opened PoE2Crafter itself, run Start.cmd instead.</p><p style="margin-top:12px;color:#6f6861">${description} (${code})</p></div>`,
+    ].join("");
+    hub.loadURL("data:text/html," + encodeURIComponent(page));
+  });
+  Menu.setApplicationMenu(
+    Menu.buildFromTemplate([
+      {
+        label: "Tools",
+        submenu: [
+          { label: "Price check / Stash", accelerator: "CmdOrCtrl+1", click: () => go("http://127.0.0.1:8787/") },
+          { label: "Planner", accelerator: "CmdOrCtrl+2", click: () => go("http://localhost:5174/") },
+          { type: "separator" },
+          { role: "reload" },
+          { role: "toggleDevTools" },
+          { type: "separator" },
+          { role: "quit" },
+        ],
+      },
+      { label: "Overlay", submenu: [{ label: "Show or hide (Alt+X)", click: () => (win?.isVisible() ? win.hide() : win?.show()) }] },
+    ]),
+  );
+  hub.loadURL("http://127.0.0.1:8787/");
+  if (process.env.HUB_SMOKE) {
+    hub.webContents.once("did-finish-load", async () => {
+      // A cold Electron can take a moment to paint; capture until the frame is real instead of
+      // writing an empty PNG on the first try.
+      for (let attempt = 0; attempt < 6; attempt++) {
+        await new Promise((r) => setTimeout(r, 1200));
+        const image = await hub.webContents.capturePage();
+        if (!image.isEmpty()) {
+          fs.writeFileSync(process.env.HUB_SMOKE, image.toPNG());
+          break;
+        }
+      }
+      app.quit();
+    });
+  }
+  hub.on("closed", () => {
+    hub = null;
+  });
+}
+
 function send(text) {
   lastText = text;
   win?.webContents.send("clipboard", text);
@@ -124,6 +190,7 @@ async function smoke() {
 
 app.whenReady().then(() => {
   createWindow();
+  if (hubMode) createHub();
   setInterval(() => {
     const t = clipboard.readText();
     if (t && t !== lastText && isItem(t) && win) send(t);
