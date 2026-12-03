@@ -150,7 +150,7 @@ So a build leaves the planner in one of three ways, all under **Import / export*
 
 | | What it is | Where it works |
 |---|---|---|
-| **Copy share link** | the whole build in the URL (`#b=p2s1_…`), nothing uploaded | send it in Discord, a wiki, a message; it opens this planner on that build |
+| **Copy share link** | the whole build in the URL (`#b=p2s1_…`), nothing uploaded | a deployed copy of the planner, or another window on this machine; the link can only open where the planner is reachable |
 | **Make PoB code** | a Path of Building code (XML → zlib → base64) built from our game ids and item text | paste into PoB's Import, or share it like any community build code |
 | **Download JSON** | the build file itself | re-import here, keep in a repo, diff it |
 
