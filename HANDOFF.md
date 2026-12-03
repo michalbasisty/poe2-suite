@@ -157,9 +157,12 @@ Coverage on 0.5.5.10: stat uses understood 81.3% on the tree, 60.8% on item mods
 4. **GGG character import** (`fetchGggCharacter`, character-window realm=poe2) is wired behind
    `POST /api/planner/import` {kind:"ggg"} and the planner's Import / export panel, but has not been run
    against a real public profile yet.
-5. **Defence/base constants** in `packages/engine/src/defence/constants.ts`, all `verified: false`: life per level 12,
-   mana per level 4, +2 life per Str, +2 mana per Int, +6 accuracy per Dex, base evasion 27, armour factor 10
-   (AR / (AR + 10 × hit)), deflect prevents 40%, max block 75, max res 75 / hard cap 90, quest spirit 100, no default
+5. **Defence/base constants** in `packages/engine/src/defence/constants.ts`. Since 3 Dec the engine reads the
+   game's own GameConstants table (`game_constants.min.json`): `maxEvade` (95) and `deflectPrevented` (40)
+   are data-backed and marked verified; ailment magnitudes and durations come from the same table via
+   `ailmentRulesFrom()`. Still unverified and needing the in-game character sheet: life per level 12,
+   mana per level 4, +2 life per Str, +2 mana per Int, +6 accuracy per Dex, base evasion 27, armour
+   factor 10 (AR / (AR + 10 × hit)), max block 75, max res 75 / hard cap 90, quest spirit 100, no default
    resist penalty. Compare with the in-game character sheet (a known character: class, level, attributes, gear),
    update the value and flip `verified`. Repeat on 1.0.
 6. **Formulas to check in game** (marked in `BuildResult.unverified`): hit chance (still PoE 1 constants), armour vs hits,
