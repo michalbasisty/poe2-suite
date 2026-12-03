@@ -271,7 +271,9 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     resilient: the id file is cleared of the read-only flag, falls back to `%TEMP%` when `.data` cannot
     be written (ACLs, a stale directory in its place), and `Stop.cmd` sweeps anything from this checkout
     still holding 8787/5174 plus the overlay. Starting while an instance is already up says so and
-    exits instead of failing on the port.
+    exits instead of failing on the port; a named mutex stops two windows from setting up at once (the
+    cause of pnpm's `EPERM ... _tmp_...`); the install clears stale `_tmp_*` files, runs
+    `--frozen-lockfile` first and retries a plain install twice before printing what to do.
 
 ## Launch schedule (Warsaw time, CET)
 

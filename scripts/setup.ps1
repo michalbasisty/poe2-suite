@@ -25,8 +25,31 @@ if (-not $pnpm) {
 Write-Host "node $node, pnpm $pnpm"
 
 Step "Installing dependencies (pnpm install)"
-pnpm install
-if ($LASTEXITCODE -ne 0) { Fail "pnpm install failed." }
+# pnpm writes a temp file next to the lockfile. An interrupted run can leave one behind, and a virus
+# scanner can hold a fresh one for a moment, which shows up as EPERM. Clear stale ones, prefer a
+# frozen install (it does not rewrite the lockfile at all), and retry before giving up.
+Get-ChildItem -Path $root -Filter "_tmp_*" -File -Force -ErrorAction SilentlyContinue |
+  Where-Object { $_.LastWriteTime -lt (Get-Date).AddMinutes(-5) } |
+  Remove-Item -Force -ErrorAction SilentlyContinue
+$installed = $false
+for ($attempt = 1; $attempt -le 3 -and -not $installed; $attempt++) {
+  if (Test-Path "pnpm-lock.yaml") { pnpm install --frozen-lockfile } else { pnpm install }
+  if ($LASTEXITCODE -eq 0) { $installed = $true; break }
+  Write-Host "pnpm install failed (attempt $attempt). Retrying with a plain install in 3 seconds..." -ForegroundColor Yellow
+  Start-Sleep -Seconds 3
+  pnpm install
+  if ($LASTEXITCODE -eq 0) { $installed = $true }
+}
+if (-not $installed) {
+  Write-Host ""
+  Write-Host "pnpm install keeps failing (EPERM usually means Windows refused a write in this folder)." -ForegroundColor Red
+  Write-Host "Try, in this order:"
+  Write-Host "  1. close every other Start.cmd / Setup.cmd window and run it again;"
+  Write-Host "  2. if you use Windows Defender Controlled folder access or another antivirus, allow this folder;"
+  Write-Host "  3. run this once in the folder to see the same error unfiltered:  pnpm install"
+  Write-Host "  4. if it persists, run Start.cmd once with 'Run as administrator'."
+  exit 1
+}
 
 Step "Environment file (.env)"
 if (Test-Path ".env") {

@@ -28,6 +28,19 @@ if (-not (Get-Command pnpm -ErrorAction SilentlyContinue) -and -not (Get-Command
   exit 1
 }
 
+# Two windows setting up at once race on pnpm's lockfile and fail with EPERM, so only one may run.
+$mutex = $null
+try {
+  $mutex = [System.Threading.Mutex]::new($false, "Global\poe2-suite-start-" + [Math]::Abs($root.ToLowerInvariant().GetHashCode()))
+  if (-not $mutex.WaitOne(0)) {
+    Write-Host "This folder is already being set up or is running in another window." -ForegroundColor Yellow
+    Write-Host "If you meant to start it again, use that window or run Stop.cmd first."
+    exit 0
+  }
+} catch {
+  $mutex = $null
+}
+
 # 2. First run: everything the apps need. Later runs skip this in a second.
 $needsSetup = $ForceSetup `
   -or (-not (Test-Path "node_modules")) `
@@ -119,6 +132,24 @@ if (Test-Path $exe) {
   Write-Host "Overlay not packaged yet; run Setup.cmd or PoE2-Crafter.cmd." -ForegroundColor Yellow
 }
 
+# The wrapper pnpm started can exit while vite stays listening, so record the processes that actually
+# hold the two ports as well; Stop.cmd kills every id in this map.
+function Port-Owner($port) {
+  $c = Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue | Select-Object -First 1
+  if ($c) { return $c.OwningProcess }
+  return $null
+}
+$plannerUp = $false
+for ($i = 0; $i -lt 20; $i++) {
+  try {
+    $r = Invoke-WebRequest -UseBasicParsing "http://localhost:5174/" -TimeoutSec 2
+    if ($r.StatusCode -eq 200) { $plannerUp = $true; break }
+  } catch { Start-Sleep -Milliseconds 500 }
+}
+if ($plannerUp) { Write-Host "Planner is up." } else { Write-Host "Planner did not answer on 5174; see .data\logs\planner.err.log" -ForegroundColor Yellow }
+$owner = Port-Owner 8787; if ($owner) { $pids.serverPort = $owner }
+$owner = Port-Owner 5174; if ($owner) { $pids.plannerPort = $owner }
+
 # Recording the ids is best effort: an unwritable .data (ACLs, Controlled Folder Access, another
 # account) must not kill a running set of apps. If .data is not writable the temp file is used instead.
 $pidsFile = $null
@@ -142,12 +173,11 @@ if (-not $pidsFile) {
   }
 }
 
-if ($up -and $env:POE2_NO_BROWSER -ne "1") { Start-Process "http://127.0.0.1:8787/" }
-Start-Sleep -Seconds 3
 if ($env:POE2_NO_BROWSER -eq "1") {
   Write-Host "Browser not opened (POE2_NO_BROWSER=1)."
 } else {
-  try { Invoke-WebRequest -UseBasicParsing "http://localhost:5174/" -TimeoutSec 2 | Out-Null; Start-Process "http://localhost:5174/" } catch { Write-Host "Planner is still starting; open http://localhost:5174 in a moment." -ForegroundColor Yellow }
+  if ($up) { Start-Process "http://127.0.0.1:8787/" }
+  if ($plannerUp) { Start-Process "http://localhost:5174/" } else { Write-Host "Planner is still starting; open http://localhost:5174 in a moment." -ForegroundColor Yellow }
 }
 
 Write-Host ""
@@ -159,5 +189,6 @@ try {
   foreach ($id in $pids.Values) { cmd /c "taskkill /PID $id /T /F >nul 2>&1" }
   Remove-Item (Join-Path $dataDir "pids.json") -ErrorAction SilentlyContinue
   Remove-Item (Join-Path $env:TEMP "poe2-suite-pids.json") -ErrorAction SilentlyContinue
+  try { if ($mutex) { $mutex.ReleaseMutex() } } catch {}
   Write-Host "Stopped."
 }

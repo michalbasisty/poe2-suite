@@ -42,6 +42,12 @@ starts (a few seconds). Close its window or run **`Stop.cmd`** to stop all three
 repair path and re-runs the whole setup with tests and the contact-email prompt.
 How to test each part: **[TESTING.md](TESTING.md)**.
 
+If the first run stops at `pnpm install` with `EPERM ... _tmp_...`, Windows refused a write in this
+folder: close any other Start/Setup window (only one may run at a time), then try again. If it keeps
+happening, allow this folder in Windows Defender's Controlled folder access or in your antivirus, or
+run `Start.cmd` once as administrator. The setup itself now clears stale `_tmp_*` files and installs
+with a frozen lockfile, which writes nothing next to it.
+
 ### Develop
 
 Needs Node 22+ and pnpm 10.

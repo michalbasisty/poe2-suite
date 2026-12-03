@@ -21,12 +21,14 @@ foreach ($path in $candidates) {
 }
 
 if ($pids) {
-  foreach ($name in "overlay", "planner", "server") {
-    $id = $pids.$name
-    if ($id) {
-      cmd /c "taskkill /PID $id /T /F >nul 2>&1"
-      if ($LASTEXITCODE -eq 0) { Write-Host "Stopped $name (pid $id)." } else { Write-Host "$name was not running (pid $id)." }
-    }
+  # Every id in the map, whatever it is called (wrappers, port owners, the overlay).
+  $seen = @{}
+  foreach ($prop in $pids.PSObject.Properties) {
+    $id = [int]$prop.Value
+    if ($seen.ContainsKey($id)) { continue }
+    $seen[$id] = $true
+    cmd /c "taskkill /PID $id /T /F >nul 2>&1"
+    if ($LASTEXITCODE -eq 0) { Write-Host "Stopped $($prop.Name) (pid $id)." } else { Write-Host "$($prop.Name) was not running (pid $id)." }
   }
   foreach ($path in $used) { Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue }
 }
