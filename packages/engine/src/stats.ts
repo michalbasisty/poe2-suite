@@ -797,6 +797,55 @@ Object.assign(STEMS, {
   command_skill_skill_speed: { name: "Speed", keywords: ["Command"] },
   "recover_X_ward_on_block": { name: "WardOnBlock" },
   "recover_X_ward_on_charm_use": { name: "WardOnCharm" },
+  // Tenth batch: unique-item mechanics the coverage report still flagged.
+  local_flask: { name: "FlaskBehaviour" },
+  chance_to_avoid_death: { name: "AvoidDeathChance" },
+  chance_to_be_inflicted_with_an_ailment: { name: "AilmentChanceOnSelf" },
+  ignite_effect: { name: "IgniteMagnitude" },
+  chill_as_though_damage: { name: "ChillMagnitude" },
+  electrocutes_as_though_dealt_damage: { name: "ElectrocuteMagnitude" },
+  thunder_buff_effect: { name: "HeraldEffect" },
+  ice_buff_effect: { name: "HeraldEffect" },
+  ash_buff_effect: { name: "HeraldEffect" },
+  thunder_mana_reservation_efficiency: { name: "ReservationEfficiency" },
+  ice_mana_reservation_efficiency: { name: "ReservationEfficiency" },
+  ash_mana_reservation_efficiency: { name: "ReservationEfficiency" },
+  gain_x_rage: { name: "RageGain" },
+  gain_x_fragile_regrowth: { name: "FragileRegrowth" },
+  lose_all_power_charges_on_reaching_maximum_power_charges: { name: "LoseChargesAtMax" },
+  lose_all_rage_on_reaching_maximum_rage: { name: "LoseRageAtMax" },
+  lose_all_fragile_regrowth_when_hit: { name: "LoseFragileRegrowth" },
+  number_of_additional_chains_for_spell_projectiles: { name: "AdditionalChains", keywords: ["Spell"] },
+  number_of_zombies_allowed: { name: "ZombieLimit" },
+  dodge_roll_speed: { name: "DodgeRollSpeed" },
+  dodge_roll_travel_distance: { name: "DodgeRollDistance" },
+  dodge_roll_phasing_without_visual: { name: "DodgeRollPhasing" },
+  local_ring_nova_spells_area_of_effect: { name: "AreaOfEffect", keywords: ["Ring", "Spell"] },
+  keystone_iron_reflexes: { name: "Keystone", keywords: ["IronReflexes"] },
+  keystone_iron_grip: { name: "Keystone", keywords: ["IronGrip"] },
+  keystone_iron_will: { name: "Keystone", keywords: ["IronWill"] },
+  life_leech_maximum_life_on_spell_cast: { name: "LifeLeech", keywords: ["Spell"] },
+  life_leech_also_recovers_based_on_lightning_damage: { name: "LifeLeech", keywords: ["Lightning"] },
+  life_leech_excess_goes_to_energy_shield: { name: "LifeLeechToEnergyShield" },
+  life_flask_recovery_is_instant: { name: "FlaskBehaviour", keywords: ["Instant"] },
+  life_flask_recovery_can_overcap_life: { name: "FlaskBehaviour", keywords: ["Overcap"] },
+  critical_strikes_ignore_elemental_resistances: { name: "CritIgnoreResistances" },
+  critical_strikes_ignore_lightning_resistance: { name: "CritIgnoreResistances", keywords: ["Lightning"] },
+  critical_strikes_deal_no_damage: { name: "CritDealsNoDamage" },
+  gain_onslaught_during_flask_effect: { name: "Onslaught", keywords: ["Flask"] },
+  gain_onslaught_while_you_have_fortify: { name: "Onslaught", keywords: ["Fortify"] },
+  gain_onslaught_while_at_maximum_endurance_charges: { name: "Onslaught", keywords: ["EnduranceCharges"] },
+  x_armour: { name: "Armour" },
+  recover_x_life: { name: "LifeRecovery" },
+  recover_x_mana: { name: "ManaRecovery" },
+  reflect_chills: { name: "ReflectChill" },
+  vaal_skill_effect_duration: { name: "Duration", keywords: ["Vaal"] },
+  vaal_skill_soul_refund_chance: { name: "VaalSoulRefundChance" },
+  vaal_skill_critical_strike_chance: { name: "CritChance", keywords: ["Vaal"] },
+  modifiers_to_claw_damage_also_affect_unarmed_melee_damage: { name: "ModifierRedirect" },
+  fire_and_cold_resist: { name: "FireAndColdResist" },
+  fire_and_lightning_resist: { name: "FireAndLightningResist" },
+  all_damage_to: { name: "Damage", keywords: ["AllDamage"] },
 });
 
 
@@ -848,6 +897,7 @@ const IGNORED_PREFIXES = [
   "enemies_extra_damage", "enemy_extra_damage", "ground_tar_when_hit", "cast_socketed_spells", "local_can_socket",
   "can_see_monster", "essence_abyss_", "essence_buff_", "essence_display_", "local_force_corruption_outcome",
   "deal_1000_chaos_damage_per_second", "life_reserved_by_stat_only_for_midnight_bargain",
+  "royale_monster_", "strongbox_monsters_", "breachstone_", "maps_with_powerful_bosses", "unique_beetle_",
 ];
 
 
@@ -1226,6 +1276,12 @@ export function interpretStat(id: string, rawValue: number, opts: InterpretOptio
   if (explodeKill) {
     const type = /as_(physical|fire|cold|lightning|chaos)/.exec(id)?.[1];
     return { ...base, status: "ok", mods: [{ name: "ExplodeOnKill", type: "BASE", value, keywords: type ? [cap(type)] : [], target, stat: id, source }] };
+  }
+  // "gain_%_life_when_spirit_charge_expires_or_consumed".
+  const gainPct = /^gain_%_(life|es)_when_(.+)$/.exec(id);
+  if (gainPct) {
+    const name = gainPct[1] === "life" ? "LifeRecovery" : "EnergyShieldRecovery";
+    return { ...base, status: "conditional", mods: [{ name, type: "BASE", value, keywords: [], condition: gainPct[2]!, target, stat: id, source }] };
   }
   // "explode_on_death_%_main_hand_damage_to_deal_as_fire".
   const explode = /^explode_on_death_%_.*to_deal_as_(physical|fire|cold|lightning|chaos)$/.exec(id);

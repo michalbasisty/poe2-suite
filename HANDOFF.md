@@ -180,7 +180,7 @@ Coverage on 0.5.5.10: stat uses understood 81.3% on the tree, 60.8% on item mods
    bonus is reported in warnings, not applied: only 10 of 240 runes are socket-bound, so the trigger
    is not known. Left: jewel radius display.
 10. **Coverage**: on 3 Dec, normal item mods are **100%** of stat uses (0 unknown stats), the tree
-    90.4%, unique-only mods 81.4% (1,134 bespoke unique stats still reported), overall 87.2% of item
+    90.5%, unique-only mods 83.2% (1,022 bespoke unique stats still reported), overall 88.5% of item
     mod uses. The interpreter now also reads a trailing condition ("..._if_crit_recently"), added
     damage with scopes, percentages-per-X, rune/league item families, and ignores test/art/league
     plumbing rather than calling it unknown.
