@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
-import type { BuildItem, ItemSlot } from "@poe2/engine/build";
-import { usePlanner } from "../context.tsx";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { BuildItem, BuildResult, ItemSlot } from "@poe2/engine/build";
+import { calculate } from "../calc/index.ts";
+import { fmt, usePlanner } from "../context.tsx";
 import { canRoll, classesForSlot, rolledText } from "../data/mods.ts";
 import type { PlannerBase, PlannerMod } from "../data/types.ts";
 
@@ -149,6 +150,7 @@ function ItemEditor({ slot }: { slot: ItemSlot }) {
         </label>
       </div>
       {base && <div className="meta">{base.itemClass} · requires level {base.req.level}{base.req.str ? `, ${base.req.str} Str` : ""}{base.req.dex ? `, ${base.req.dex} Dex` : ""}{base.req.int ? `, ${base.req.int} Int` : ""} {propSummary(base)}</div>}
+      <ItemCompare slot={slot} item={item} />
       {base && <SocketPicker base={base} item={item} onChange={(socketed) => update({ socketed })} />}
 
       <h4>
@@ -180,6 +182,152 @@ function ItemEditor({ slot }: { slot: ItemSlot }) {
       ))}
       {base && <ModPicker base={base} unique={item.rarity === "Unique"} have={new Set(item.mods.map((m) => modIndex.get(m.id)?.group))} onAdd={(mod) => update({ mods: [...item.mods, { id: mod.id, kind: KIND_OF[mod.gen] ?? "explicit", values: mod.stats.map((s) => s.max) }] })} />}
       <ExtraStats item={item} onChange={(extraStats) => update({ extraStats })} />
+    </div>
+  );
+}
+
+/**
+ * Item comparison: paste a candidate for this slot and see what swapping to it would change.
+ * The candidate is never equipped until "Use it" is pressed; the delta is calculated on the same
+ * data and the same calc path as the main result, so it cannot drift from the sidebar.
+ */
+function ItemCompare({ slot, item }: { slot: ItemSlot; item: BuildItem }) {
+  const { data, build, dispatch, result } = usePlanner();
+  const [candidate, setCandidate] = useState<BuildItem>();
+  const [after, setAfter] = useState<BuildResult>();
+  const [error, setError] = useState<string>();
+  const [manual, setManual] = useState("");
+  const [showManual, setShowManual] = useState(false);
+  const seq = useRef(0);
+
+  useEffect(() => {
+    if (!candidate) {
+      setAfter(undefined);
+      return;
+    }
+    const n = ++seq.current;
+    const t = setTimeout(() => {
+      calculate(data, { ...build, items: { ...build.items, [slot]: candidate } }).then((r) => {
+        if (n === seq.current) setAfter(r.result);
+      });
+    }, 60);
+    return () => clearTimeout(t);
+    // Only the candidate matters here; the current build is read when the candidate is set.
+  }, [candidate]);
+
+  const resolveText = async (text: string): Promise<boolean> => {
+    setError(undefined);
+    if (!text.trim()) {
+      setError("Nothing to read: copy the item in game first (Ctrl+C).");
+      return false;
+    }
+    const r = await fetch("/api/planner/item", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) });
+    const j = (await r.json()) as { item?: BuildItem; error?: string };
+    if (!r.ok || !j.item) {
+      setError(j.error ?? `HTTP ${r.status}`);
+      return false;
+    }
+    setCandidate(j.item);
+    setShowManual(false);
+    return true;
+  };
+
+  /** Browsers that block clipboard reads (or a pane without focus) get a text box instead. */
+  const pick = async () => {
+    let ok = false;
+    try {
+      ok = await resolveText(await navigator.clipboard.readText());
+    } catch (e) {
+      setError(`Clipboard not readable here (${(e as Error).message}).`);
+    }
+    if (!ok) setShowManual(true);
+  };
+
+  if (!result) return null;
+  if (!candidate) {
+    return (
+      <div className="compare">
+        <div className="row wrap">
+          <button className="secondary small" onClick={() => void pick()}>
+            Compare with a copied item
+          </button>
+          {error && <span className="bad">{error}</span>}
+        </div>
+        {showManual && (
+          <div className="row">
+            <textarea className="grow" rows={6} placeholder="Paste the item text here" value={manual} onChange={(e) => setManual(e.target.value)} />
+            <button className="secondary small" disabled={!manual.trim()} onClick={() => void resolveText(manual)}>
+              Compare
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  const rows: { label: string; now: number; next: number; suffix?: string }[] = after
+    ? [
+        { label: "Total DPS", now: result.totalDps, next: after.totalDps },
+        { label: "Main hit DPS", now: result.main?.hitDps ?? 0, next: after.main?.hitDps ?? 0 },
+        { label: "Life", now: result.defence.life, next: after.defence.life },
+        { label: "Energy shield", now: result.defence.energyShield, next: after.defence.energyShield },
+        { label: "Mana", now: result.defence.mana, next: after.defence.mana },
+        { label: "Armour", now: result.defence.armour, next: after.defence.armour },
+        { label: "Evasion", now: result.defence.evasion, next: after.defence.evasion },
+        { label: "Spirit", now: result.defence.spirit, next: after.defence.spirit },
+        ...(["fire", "cold", "lightning", "chaos"] as const).map((k) => ({
+          label: `${k[0]!.toUpperCase()}${k.slice(1)} res`,
+          now: result.defence.resists[k],
+          next: after.defence.resists[k],
+          suffix: "%",
+        })),
+      ]
+    : [];
+
+  return (
+    <div className="compare">
+      <div className="row wrap">
+        <h4 className="grow">
+          Swap to {candidate.name || candidate.uniqueName || "candidate"}
+          {after ? "" : " (calculating…)"}
+        </h4>
+        <button className="secondary small" onClick={() => dispatch({ type: "item", slot, item: candidate })}>
+          Use it
+        </button>
+        <button className="secondary small" onClick={() => void pick()}>
+          Replace candidate
+        </button>
+        <button className="secondary small" onClick={() => setCandidate(undefined)}>
+          Clear
+        </button>
+      </div>
+      {error && <div className="bad">{error}</div>}
+      {after && (
+        <table className="compare-table">
+          <thead>
+            <tr>
+              <th />
+              <th className="num">Now</th>
+              <th className="num">After</th>
+              <th className="num">Change</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => {
+              const d = r.next - r.now;
+              const tone = Math.abs(d) < 0.005 ? "meta" : d > 0 ? "good" : "bad";
+              return (
+                <tr key={r.label}>
+                  <td>{r.label}</td>
+                  <td className="num">{fmt(r.now)}{r.suffix}</td>
+                  <td className="num">{fmt(r.next)}{r.suffix}</td>
+                  <td className={`num ${tone}`}>{d > 0 ? "+" : ""}{fmt(d)}{r.suffix}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
     </div>
   );
 }

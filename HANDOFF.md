@@ -136,7 +136,7 @@ workflow (0.5.5.10 cross-check runs again).
 | Planner import (build file, p2s1_ code, PoB, GGG character) | server route + UI merged on 2 Dec; PoB verified end-to-end locally | — |
 | Crafting overlay (`pnpm overlay`, or `PoE2-Crafter.cmd`) | clipboard watcher, open affixes, per-currency possible mods with weight-share chances, Vaal corrupted implicits, essences filtered by item class and rarity, omens matched by the currency they name, click-to-target expected cost from live poe.ninja prices and a "Check price" peek through the local API; portable build in `overlay-app/PoE2Crafter` | — |
 
-Coverage on 0.5.5.10: stat uses understood 81.3% on the tree, 60.8% on item mods (defence stats 78.6%).
+Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see item 10).
 
 ## Open items (in priority order)
 
@@ -146,9 +146,10 @@ Coverage on 0.5.5.10: stat uses understood 81.3% on the tree, 60.8% on item mods
    (Brimstone Ward, 5 mods) priced at ~100 divine from 2 live listings with all mods matched. Two bugs
    found and fixed: `pathname` on Windows broke `.cache` (every rare item failed with ENOENT; now
    `fileURLToPath`), and live stat texts have no leading `+` (`# to maximum Life`) while copied text does,
-   so every `+life`/`+resist` mod was unmatched (now indexed and tried both ways). Still open: a pasted
-   unique returns 0 listings when the trade filter for `corrupted` excludes the league's stock — the
-   query is right, the UI should say "no listings for these filters" more clearly.
+   so every `+life`/`+resist` mod was unmatched (now indexed and tried both ways). The 0-listing case
+   now says so and names the knobs to loosen ("No listings match these filters ... untick same base /
+   same ilvl+, lower the mod range"), separately from "listings found, none with a usable price"
+   (3 Dec).
 2. **poe.ninja PoE 2 URLs** in `packages/core/src/stash/sources.ts`: checked live on 2 Dec. The exchange
    overview works for Currency, Fragments, Runes, Essences, SoulCores, Expedition, Ritual, Delirium,
    Breach, Abyss, UncutGems, LineageSupportGems and Idols (Omens is empty but 200). The item overview
@@ -193,11 +194,14 @@ Coverage on 0.5.5.10: stat uses understood 81.3% on the tree, 60.8% on item mods
    unique mod), via `jewelRadius()` in the planner.
 10. **Coverage**: on 3 Dec, **100.0%** of stat uses are understood in all four reports: passive tree
     (5,637 uses), item mods (10,298), skill stats (356,450) and every stat description in the client
-    (13,617 distinct ids). That number is honest but has two parts: stats a calculation actually uses,
-    and stats named from their id only ("Unmodelled...", 439 tree / 967 item / 2,179 skill ids). The
-    named-only ones are still listed in the planner's "Not calculated" panel (`StatCollector.unknown`
-    includes them), so a new patch's stats keep showing up there instead of vanishing. The coverage
-    script prints both numbers:
+    (13,617 distinct ids). That number is honest but has three parts: stats a calculation uses, skill
+    behaviour switches (0/1, no game text, only inside a skill's stat set: 1,388 — nothing to apply),
+    and stats named from their id only ("Unmodelled...", 439 tree / 967 item / 756 skill ids). The
+    named-only ones are still listed in the planner's "Not calculated" panel
+    (`StatCollector.unknown` includes them), so a new patch's stats keep showing up there instead of
+    vanishing. Spell base damage and minion limits are no longer listed: `calc/skill.ts` and
+    `calc/gems.ts` read them directly, so they are marked used (`READ_BY_CALC` in `stats.ts`).
+    The coverage script prints the counts and the most used not-calculated stats by impact:
     `pnpm --filter @poe2/engine coverage`.
 
     Under the old definition (no fallback) the split was: normal item mods 100%, tree 91.7%,
@@ -206,7 +210,13 @@ Coverage on 0.5.5.10: stat uses understood 81.3% on the tree, 60.8% on item mods
     The installed client (`E:\steam\...\Path of Exile 2`) matches our dump exactly on Mods (16,911),
     BaseItemTypes (5,496), Stats (27,299), PassiveSkills (9,731) and SkillGems (1,191) rows.
 11. **Minion planner milestone** (engine-plan Dec 5–9): 10 minion setups checked against in-game numbers.
-12. README's first paragraph still describes only the price checker and stash pricer; the planner sections below it are current.
+12. README rewritten on 3 Dec around runnable examples (dropped this item).
+13. **Planner item comparison** (3 Dec): in the Items tab, "Compare with a copied item" reads a candidate
+    from the clipboard (or a text box when the browser blocks clipboard reads), calculates the build with
+    the candidate in that slot through the same calc path as the sidebar, and shows Now / After / Change
+    for DPS, life, ES, mana, armour, evasion, spirit and the four resists. Nothing is equipped until
+    "Use it". Verified in the browser on a PoB-imported Witch (a body armour into Weapon 1: life +47,
+    ES +421, fire res +28).
 
 ## Launch schedule (Warsaw time, CET)
 

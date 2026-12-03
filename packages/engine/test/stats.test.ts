@@ -59,4 +59,21 @@ describe("stat interpreter fallbacks (live items, 0.5.5.10)", () => {
     expect(c.usesCovered).toBe(4);
     expect(c.unmodelled).toBe(1);
   });
+
+  it("does not report skill values the calc reads as not calculated", () => {
+    // spellHit reads these as the skill's base damage.
+    for (const id of ["spell_minimum_base_fire_damage", "spell_maximum_base_fire_damage"]) {
+      const r = interpretStat(id, 10, { skill: true });
+      expect(r.status).toBe("ok");
+      expect(r.mods).toEqual([]);
+    }
+  });
+
+  it("calls a skill's 0/1 switches metadata, and only inside a skill's stat set", () => {
+    expect(interpretStat("can_perform_skill_while_moving", 1, { skill: true }).status).toBe("metadata");
+    // The same id outside a skill is still reported, not hidden.
+    expect(isUnmodelled(interpretStat("can_perform_skill_while_moving", 1))).toBe(true);
+    // A skill stat with a real magnitude is not a switch.
+    expect(isUnmodelled(interpretStat("active_skill_base_area_of_effect_radius", 25, { skill: true }))).toBe(true);
+  });
 });

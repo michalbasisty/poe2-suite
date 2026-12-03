@@ -13,7 +13,7 @@ import type { ModTarget, ModType, Modifier } from "./mods.ts";
  *   "_while_shapeshifted") becomes a condition the user switches on.
  */
 
-export type StatStatus = "ok" | "conditional" | "unknown" | "ignored";
+export type StatStatus = "ok" | "conditional" | "unknown" | "ignored" | "metadata";
 
 export interface InterpretedStat {
   stat: string;
@@ -1088,6 +1088,8 @@ function supportStem(stem: string): Stem | undefined {
 export interface InterpretOptions {
   translations?: Translations;
   source?: string;
+  /** The stats come from a skill's own stat set (the calc reads some of them directly). */
+  skill?: boolean;
 }
 
 const EMPOWERED = /^power_charged_(?:zombies?|skeletons?|minions?)_/;
@@ -1292,6 +1294,22 @@ function typeFromWording(wording: string | undefined): ModType | undefined {
   return undefined;
 }
 
+/**
+ * Skill stats the damage pipeline reads as base values instead of as modifiers: spell base damage
+ * per element (calc/skill.ts) and the minion limits (calc/gems.ts). They are used, not skipped.
+ */
+const READ_BY_CALC = /^(spell_(?:min|max)imum_base_[a-z]+_damage|base_number_of_.*_allowed|skill_desired_initial_amount|number_of_minions_allowed)$/;
+
+/**
+ * Behaviour switches the game's skill engine reads (0/1), not amounts to apply: "can perform while
+ * moving", "is a projectile", "deal no damage". They count as understood (there is nothing to
+ * calculate) but never as modifiers. A stat only qualifies inside a skill's own stat set, so a tree
+ * or item stat is never hidden this way.
+ */
+function isSkillFlag(id: string, value: number, opts: InterpretOptions): boolean {
+  return opts.skill === true && (value === 0 || value === 1) && opts.translations?.wording(id) === undefined;
+}
+
 const IGNORED_EXACT = new Set(["level"]);
 
 export function interpretStat(id: string, rawValue: number, opts: InterpretOptions = {}): InterpretedStat {
@@ -1418,6 +1436,8 @@ export function interpretStat(id: string, rawValue: number, opts: InterpretOptio
   // Last resort: the id itself names the stat. It is reported as "Unmodelled..." — named and shown,
   // but no calculation applies it (the Not calculated panel in the planner still lists these).
   if (!known) {
+    if (READ_BY_CALC.test(id)) return { ...base, status: "ok", mods: [] };
+    if ((rawValue === 0 || rawValue === 1) && isSkillFlag(id, rawValue, opts)) return { ...base, status: "metadata", mods: [] };
     const name = `Unmodelled${generatedName(stem || id)}`;
     const type = typeFromWording(opts.translations?.wording(id)) ?? marker?.type ?? "BASE";
     const value2 = marker?.negate ? -value : value;
@@ -1460,16 +1480,21 @@ export interface Coverage {
   conditional: number;
   ignored: number;
   unknown: number;
+  /** Behaviour switches the game's skill engine reads (0/1), not numbers to calculate. */
+  metadata: number;
   /** Named from the id but no calculation uses it yet ("Unmodelled..."). */
   unmodelled: number;
   /** Unknown stats, most used first. */
   topUnknown: { stat: string; uses: number }[];
+  /** Named from the id only, most used first: what to model next, by impact. */
+  topUnmodelled: { stat: string; name: string; uses: number }[];
 }
 
 /** How much of a set of stat ids (with use counts) the interpreter understands. */
 export function coverage(statUses: Map<string, number>, opts: InterpretOptions = {}, top = 30): Coverage {
-  const c: Coverage = { total: 0, usesCovered: 0, uses: 0, ok: 0, conditional: 0, ignored: 0, unknown: 0, unmodelled: 0, topUnknown: [] };
+  const c: Coverage = { total: 0, usesCovered: 0, uses: 0, ok: 0, conditional: 0, ignored: 0, unknown: 0, metadata: 0, unmodelled: 0, topUnknown: [], topUnmodelled: [] };
   const unknown: { stat: string; uses: number }[] = [];
+  const unmodelled: { stat: string; name: string; uses: number }[] = [];
   for (const [stat, uses] of statUses) {
     c.total++;
     const r = interpretStat(stat, 1, opts);
@@ -1478,10 +1503,14 @@ export function coverage(statUses: Map<string, number>, opts: InterpretOptions =
       c.uses += uses;
       if (r.status !== "unknown") c.usesCovered += uses;
     }
-    if (isUnmodelled(r)) c.unmodelled++;
+    if (isUnmodelled(r)) {
+      c.unmodelled++;
+      unmodelled.push({ stat, name: r.mods[0]!.name, uses });
+    }
     if (r.status === "unknown") unknown.push({ stat, uses });
   }
   c.topUnknown = unknown.sort((a, b) => b.uses - a.uses).slice(0, top);
+  c.topUnmodelled = unmodelled.sort((a, b) => b.uses - a.uses).slice(0, top);
   return c;
 }
 

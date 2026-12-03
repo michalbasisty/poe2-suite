@@ -17,8 +17,8 @@ export class StatCollector {
 
   constructor(private readonly gd: GameData) {}
 
-  add(source: string, stats: Record<string, number>): Modifier[] {
-    const interpreted = interpretStats(stats, { translations: this.gd.translations, source });
+  add(source: string, stats: Record<string, number>, opts: { skill?: boolean } = {}): Modifier[] {
+    const interpreted = interpretStats(stats, { translations: this.gd.translations, source, skill: opts.skill });
     this.reports.push({ source, stats: interpreted });
     return interpreted.flatMap((i) => i.mods);
   }

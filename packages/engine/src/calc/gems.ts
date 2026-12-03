@@ -40,7 +40,7 @@ export function skillStatMods(gd: GameData, collector: StatCollector, skillId: s
   const set = gd.skills.get(skillId)?.statSets[statSet];
   if (!set) return [];
   const lvl = set.levels.get(level) ?? set.levels.get(Math.max(...set.levels.keys()));
-  return lvl ? collector.add(source, lvl.stats) : [];
+  return lvl ? collector.add(source, lvl.stats, { skill: true }) : [];
 }
 
 /** "base_number_of_zombies_allowed", "skill_desired_initial_amount", ... */

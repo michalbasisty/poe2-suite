@@ -23,17 +23,21 @@ const skillIds = count(
 const allIds = count(gd.translations.list.flatMap((t) => t.ids));
 
 const pct = (n: number, d: number) => `${((n / Math.max(d, 1)) * 100).toFixed(1)}%`;
-for (const [label, ids] of [
-  ["Passive tree", treeIds],
-  ["Item mods", itemIds],
-  ["Skill stats", skillIds],
-  ["All stat descriptions", allIds],
+for (const [label, ids, o] of [
+  ["Passive tree", treeIds, opts],
+  ["Item mods", itemIds, opts],
+  ["Skill stats", skillIds, { ...opts, skill: true }],
+  ["All stat descriptions", allIds, opts],
 ] as const) {
-  const c = coverage(ids, opts, Number(process.env.TOP ?? 25));
+  const c = coverage(ids, o, Number(process.env.TOP ?? 25));
   console.log(`\n${label} (game ${gd.version}): ${c.total} distinct stats`);
   console.log(`  by use: ${pct(c.usesCovered, c.uses)} of ${c.uses} stat uses understood (ignored ones excluded)`);
-  console.log(`  understood ${c.ok} (${pct(c.ok, c.total)}), conditional ${c.conditional}, ignored ${c.ignored}, unknown ${c.unknown}`);
+  console.log(`  understood ${c.ok} (${pct(c.ok, c.total)}), conditional ${c.conditional}, ignored ${c.ignored}, behaviour flags ${c.metadata}, unknown ${c.unknown}`);
   console.log(`  named but not calculated: ${c.unmodelled}`);
   console.log(`  most used unknown:`);
   for (const u of c.topUnknown) console.log(`    ${String(u.uses).padStart(4)}  ${u.stat}`);
+  if (c.topUnmodelled.length) {
+    console.log(`  most used not calculated (impact first):`);
+    for (const u of c.topUnmodelled) console.log(`    ${String(u.uses).padStart(4)}  ${u.stat}  ->  ${u.name}`);
+  }
 }

@@ -127,7 +127,9 @@ pnpm planner        # writes apps/planner/public/data/planner-data.json, then :5
 - **Tree**: click to allocate (shortest path), right-click attribute/choice nodes; **Clicks** assigns
   new nodes to the tree or a weapon set; **Active set** picks which set the numbers use; jewel
   sockets show the jewel's radius.
-- **Items**: pick a base and roll mods, or **Paste item (Ctrl+C)** into the slot.
+- **Items**: pick a base and roll mods, or **Paste item (Ctrl+C)** into the slot. **Compare with a
+  copied item** calculates a swap before you make it: Now / After / Change for DPS, life, ES, mana,
+  armour, evasion, spirit and resists, with "Use it" to equip the candidate.
 - **Skills**: gem groups with level/quality and supports; minions get their own panel.
 - **Config**: enemy, conditions, charges and stacks.
 - **Builds**: save/load named builds; **Import / export** takes share codes, build JSON, PoB codes,
@@ -202,8 +204,12 @@ Essences        client      95 rows, dump      95 -> MATCH
 GameConstants   client     121 rows, dump     121 -> MATCH
 ```
 
-`coverage` reports both figures: every stat id is identified (100%), and the count named from its id
-only (`Unmodelled…`, no calculation yet) — those also appear in the planner's "Not calculated" panel.
+`coverage` splits every report three ways: stats a calculation applies, skill behaviour switches (0/1
+flags with no game text, only inside a skill's own stat set — there is nothing to calculate), and stats
+named from their id only (`Unmodelled…`, no calculation yet). 100% of stat uses are understood in all
+four reports on 0.5.5.10; the named-only ones also appear in the planner's "Not calculated" panel, and
+spell base damage / minion limits are not among them (the calc reads those values directly). The script
+also prints the most used not-calculated stats, so the next thing to model is the most used one.
 
 ### Import and parse an item text (library)
 

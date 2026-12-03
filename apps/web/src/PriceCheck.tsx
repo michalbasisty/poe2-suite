@@ -138,7 +138,16 @@ export function PriceCheckPage() {
                   )}
                 </>
               ) : (
-                <div className="price none">No priced listings</div>
+                <>
+                  <div className="price none">
+                    {result.total === 0 ? "No listings match these filters" : "Listings found, none with a usable price"}
+                  </div>
+                  <p className="meta">
+                    {result.total === 0
+                      ? "The search is correct; the league has nothing with these filters right now. Loosen it: untick same base / same ilvl+, lower the mod range, or open the search and edit it on the trade site."
+                      : "The listings are bait or unpriced. Open the search on the trade site to look at them yourself."}
+                  </p>
+                </>
               )
             ) : (
               <p className="meta">In-app prices are off. The search opens on the official trade site.</p>

@@ -123,6 +123,12 @@ pre { background: var(--panel); padding: 10px; border-radius: 6px; }
 .gem-search { min-width: 240px; }
 .stats-line { margin-top: 6px; }
 
+/* Item comparison */
+.compare { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 10px 0; background: #1a171d; }
+.compare-table { max-width: 460px; }
+.compare-table td { padding: 2px 6px; border-bottom: none; }
+.compare-table .num { text-align: right; font-variant-numeric: tabular-nums; min-width: 68px; }
+
 /* Minions */
 .minion { border-top: 1px solid var(--border); padding-top: 10px; margin-top: 10px; }
 .minion-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 16px; margin: 8px 0; }
