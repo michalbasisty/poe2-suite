@@ -53,6 +53,9 @@ currency's possible mods with estimated chances (weight shares, not exact odds).
 `Alt+Z` toggles click-through. The game must run in windowed or borderless mode for an overlay to
 show on top. Logic lives in `@poe2/craft`, the Electron shell in `apps/overlay`.
 
+On this machine you can also just double-click **`PoE2 Crafter.cmd`** in the repo root: it builds
+the data and panel on first run, then starts the overlay.
+
 ## How a price check works
 
 1. `parseItemText` turns the clipboard text into a `ParsedItem` (class, rarity, base, ilvl, quality,
