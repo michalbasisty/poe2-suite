@@ -20,6 +20,7 @@ export * from "./stash/types.ts";
 export { splitItemTexts, stashFromItemTexts, stashFromJson, fetchStashWithSession } from "./stash/import.ts";
 export {
   itemKey,
+  overrideKey,
   ManualPrices,
   NinjaPrices,
   TradePrices,

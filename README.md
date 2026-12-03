@@ -138,8 +138,14 @@ curl -s -X POST http://127.0.0.1:8787/api/stash/value \
 ```
 
 The response carries per-item prices with their source, per-tab totals, a sell list with ready
-`~price` notes and the change since the last snapshot. Stash JSON from GGG's item format can be
-imported with `{"json": ...}` instead of `text`; data is stored in `.data/` (`POE2_DATA_DIR`).
+`~price` notes and the change since the last snapshot. Every unpriced item carries a `reason`
+("no listings match it", "over the N-lookup limit", "trade lookups are off", "no price table knows
+this item") and `key`, the override id you pass to `PUT /api/stash/overrides` (`{key, amount,
+currency, league}`) to price that exact item yourself — rares are keyed by base *and* mods, and
+overrides are stored per league. Stash JSON from GGG's item format can be imported with `{"json": ...}`
+instead of `text`; data is stored in `.data/` (`POE2_DATA_DIR`).
+The API answers only requests addressed to this machine, only from the app's own origin, and only
+JSON mutation bodies (403/415 otherwise).
 
 ### Build planner
 
@@ -149,9 +155,11 @@ pnpm planner        # writes apps/planner/public/data/planner-data.json, then :5
 
 - **Tree**: click to allocate (shortest path), right-click attribute/choice nodes; **Clicks** assigns
   new nodes to the tree or a weapon set; **Active set** picks which set the numbers use; jewel
-  sockets show the jewel's radius. Hovering a node before you take it shows **vs now** — the engine
-  recalculates with the node (and its path, or without it for an allocated node) and prints the change
-  in DPS (with percent), life, energy shield, armour, evasion, spirit and resists.
+  sockets show the jewel's radius. All classes share one passive tree and start at their own root;
+  with an ascendancy picked, **Passive tree | <Ascendancy> tree** switches to that class's second
+  tree. Hovering a node before you take it shows **vs now** — the engine recalculates with the node
+  (and its path, or without it for an allocated node) and prints the change in DPS (with percent),
+  life, energy shield, armour, evasion, spirit and resists.
 - **Items**: pick a base and roll mods, or **Paste item (Ctrl+C)** into the slot. **Compare with a
   copied item** calculates a swap before you make it: Now / After / Change for DPS, life, ES, mana,
   armour, evasion, spirit and resists, with "Use it" to equip the candidate.

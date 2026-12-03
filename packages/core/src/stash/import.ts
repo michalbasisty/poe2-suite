@@ -106,7 +106,12 @@ export async function fetchStashWithSession(
   const wanted = opts.tabIndexes ?? meta.map((t, i) => t.i ?? i);
   const tabs: StashTab[] = [];
   for (const idx of wanted) {
-    const r = idx === (opts.tabIndexes?.[0] ?? 0) ? first : await client.getJson<{ items?: ApiItem[] }>("stash", `${base}&tabs=0&tabIndex=${idx}`);
+    const r =
+      idx === (opts.tabIndexes?.[0] ?? 0)
+        ? first
+        : await client.getJson<{ items?: ApiItem[]; error?: { message: string } }>("stash", `${base}&tabs=0&tabIndex=${idx}`);
+    // A page can fail with an empty items list; importing that would silently replace a real tab.
+    if (r.error) throw new Error(`Stash tab ${idx} refused: ${r.error.message}`);
     const m = meta.find((t) => (t.i ?? t.index) === idx) ?? {};
     tabs.push(tabFrom({ ...m, items: r.items ?? [] }, idx));
   }

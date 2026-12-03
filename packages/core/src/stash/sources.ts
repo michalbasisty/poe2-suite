@@ -11,6 +11,23 @@ export function itemKey(item: ParsedItem): string {
   return `type:${item.baseType}`.toLowerCase();
 }
 
+/**
+ * Key for a manual override. Two rares or magics on the same base are not worth the same, so their
+ * own mod lines are part of the key; a unique or currency is one thing wherever it drops.
+ */
+export function overrideKey(item: ParsedItem): string {
+  const key = itemKey(item);
+  if (item.rarity !== "Rare" && item.rarity !== "Magic") return key;
+  const sig = item.mods
+    .map((m) => `${m.text}|${m.values.join(",")}`)
+    .sort()
+    .join(";");
+  if (!sig) return key;
+  let h = 2166136261;
+  for (let i = 0; i < sig.length; i++) h = Math.imul(h ^ sig.charCodeAt(i), 16777619);
+  return `${key}|${(h >>> 0).toString(36)}`;
+}
+
 export interface PriceSource {
   readonly name: string;
   /** Price what you can; leave the rest out of the map. Keyed by StashItem.id. */
@@ -25,11 +42,20 @@ export type Rates = Record<string, number>;
 
 export class ManualPrices implements PriceSource {
   readonly name = "manual";
-  constructor(private readonly prices: Record<string, { amount: number; currency: string }>) {}
-  async priceMany(items: StashItem[]): Promise<Map<string, UnitPrice>> {
+  /**
+   * `prices` is keyed by "<league>|<overrideKey>". A key without a league prefix is still read, so
+   * prices set before leagues were separated keep working.
+   */
+  constructor(
+    private readonly prices: Record<string, { amount: number; currency: string }>,
+    private readonly league?: string,
+  ) {}
+  async priceMany(items: StashItem[], league?: string): Promise<Map<string, UnitPrice>> {
+    const l = league ?? this.league ?? "";
     const out = new Map<string, UnitPrice>();
     for (const s of items) {
-      const p = this.prices[itemKey(s.item)];
+      const key = overrideKey(s.item);
+      const p = this.prices[`${l}|${key}`] ?? this.prices[key];
       if (p) out.set(s.id, { ...p, source: this.name, confidence: "high", at: new Date().toISOString(), detail: "set by you" });
     }
     return out;
@@ -196,6 +222,8 @@ export class TradePrices implements PriceSource {
   readonly name = "trade";
   /** Set when a run stopped early because of rate limits. */
   stoppedEarly?: string;
+  /** Why an item got no price, so a valuation can say it instead of only counting it. */
+  readonly reasons = new Map<string, string>();
 
   constructor(
     private readonly checker: PriceChecker,
@@ -204,6 +232,7 @@ export class TradePrices implements PriceSource {
 
   async priceMany(items: StashItem[], league: string): Promise<Map<string, UnitPrice>> {
     this.stoppedEarly = undefined;
+    this.reasons.clear();
     const filter =
       this.opts.filter ??
       ((s) =>
@@ -217,12 +246,15 @@ export class TradePrices implements PriceSource {
         const r = await this.checker.checkParsed(s.item, { league, fetchCount: this.opts.fetchCount ?? 10 });
         const sug = r.summary.suggested;
         if (sug) out.set(s.id, { amount: sug.amount, currency: sug.currency, source: this.name, confidence: sug.confidence, at: new Date().toISOString(), detail: r.searchUrl });
+        else this.reasons.set(s.id, r.total === 0 ? "no listings match it" : "listings are unpriced or bait");
       } catch (e) {
         if (e instanceof RateLimitedError) {
           this.stoppedEarly = e.message;
+          this.reasons.set(s.id, "rate limited");
           break;
         }
         // one bad item shouldn't stop the run
+        this.reasons.set(s.id, `trade error: ${(e as Error).message}`);
       }
     }
     return out;

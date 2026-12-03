@@ -5,6 +5,8 @@ import type { PreparedSearch, PriceCheckResult } from "@poe2/core";
 
 type Result = (PreparedSearch & Partial<PriceCheckResult>) & { mock: boolean };
 
+const STRATEGY: Record<string, string> = { unique: "by unique name", "by-type": "by base type", "by-mods": "by modifiers" };
+
 export function PriceCheckPage() {
   const saved = loadSettings();
   const [text, setText] = useState("");
@@ -19,6 +21,11 @@ export function PriceCheckPage() {
   const [direct, setDirect] = useState(false);
   const [sameBase, setSameBase] = useState(saved.sameBase ?? false);
   const [sameIlvl, setSameIlvl] = useState(saved.sameIlvl ?? false);
+  // Which inputs produced the result on screen: editing anything above makes it stale, so an old
+  // price can't sit under new text looking like an answer to it.
+  const [checked, setChecked] = useState("");
+  const signature = JSON.stringify([text, league, modRange, sameBase, sameIlvl, direct]);
+  const stale = !!result && checked !== signature;
 
   // Remember the controls, so the next visit opens on the league and thresholds you use.
   useEffect(() => saveSettings({ league, modRange, sameBase, sameIlvl }), [league, modRange, sameBase, sameIlvl]);
@@ -47,6 +54,7 @@ export function PriceCheckPage() {
         body: JSON.stringify({ text, league, modRange: modRange / 100, enabledStatIds, matchBaseType: sameBase, matchItemLevel: sameIlvl }),
       });
       setResult(r);
+      setChecked(signature);
       if (!keepToggles) setEnabled(Object.fromEntries(r.matchedMods.map((m) => [m.statId, m.enabled])));
     } catch (e) {
       setError((e as Error).message);
@@ -111,7 +119,16 @@ export function PriceCheckPage() {
       {error && <p className="error">{error}</p>}
 
       {result && (
-        <section className="result">
+        <section className={`result ${stale ? "stale" : ""}`}>
+          {stale && (
+            <div className="warn-bar">
+              These prices are for the item and settings you last checked. Change something above, then{" "}
+              <button type="button" className="link-btn" onClick={() => check(false)} disabled={busy || !text.trim()}>
+                check again
+              </button>
+              .
+            </div>
+          )}
           <div className="item">
             <h2>
               {result.item.name && <span>{result.item.name} </span>}
@@ -134,7 +151,8 @@ export function PriceCheckPage() {
                   <div className={`badge ${s.suggested.confidence}`}>{s.suggested.confidence} confidence</div>
                   {result.relaxed && (
                     <p className="meta">
-                      Nothing matches every modifier; these prices are for items sharing at least 60% of them.
+                      Exact search found nothing. These prices are for items sharing at least 60% of the modifiers, so
+                      they are a comparable-item estimate, not this item's price.
                     </p>
                   )}
                 </>
@@ -145,7 +163,7 @@ export function PriceCheckPage() {
                   </div>
                   <p className="meta">
                     {result.total === 0
-                      ? "The search is correct; the league has nothing with these filters right now. Loosen it: untick same base / same ilvl+, lower the mod range, or open the search and edit it on the trade site."
+                      ? "The search itself is fine; the league has nothing with these filters right now. Loosen it: untick same base / same ilvl+, lower the mod range, or open the search and edit it on the trade site."
                       : "The listings are bait or unpriced. Open the search on the trade site to look at them yourself."}
                   </p>
                 </>
@@ -155,15 +173,25 @@ export function PriceCheckPage() {
             )}
             <p className="meta">
               {result.total !== undefined && <>{result.total} matching listings · </>}
-              <a href={result.tradeLink} target="_blank" rel="noreferrer">
-                Open on trade site ↗
+              <a href={result.relaxed ? result.searchUrl : result.tradeLink} target="_blank" rel="noreferrer">
+                {result.relaxed ? "Open the search that was priced ↗" : "Open on trade site ↗"}
               </a>
+            </p>
+            <p className="meta">
+              Searched: {result.relaxed ? "at least 60% of the modifiers" : STRATEGY[result.strategy] ?? result.strategy}
+              {result.matchedMods.length > 0 && ` · ${result.matchedMods.filter((m) => enabled[m.statId] ?? true).length} of ${result.matchedMods.length} modifiers`}
             </p>
           </div>
 
-          {result.matchedMods.length > 0 && (
+          {(result.matchedMods.length > 0 || result.unmatchedMods.length > 0) && (
             <div className="mods">
-              <h3>Searched mods</h3>
+              {result.matchedMods.length === 0 && (
+                <p className="warn-bar">
+                  None of this item's lines match a trade stat, so the search is by {STRATEGY[result.strategy]?.replace("by ", "") ?? "type"} only
+                  and the price is a base price, not this item's.
+                </p>
+              )}
+              {result.matchedMods.length > 0 && <h3>Searched mods</h3>}
               {result.matchedMods.map((m) => (
                 <label key={m.statId} className="mod">
                   <input
@@ -181,15 +209,18 @@ export function PriceCheckPage() {
                   <span>{m}</span>
                 </div>
               ))}
-              <button type="button" className="secondary" onClick={() => check(true)} disabled={busy}>
-                Search again with selected mods
-              </button>
+              {result.matchedMods.length > 0 && (
+                <button type="button" className="secondary" onClick={() => check(true)} disabled={busy}>
+                  Search again with selected mods
+                </button>
+              )}
             </div>
           )}
 
-          {s && (
+          {s && s.listings.length > 0 && (
           <div className="listings">
             <h3>Cheapest listings</h3>
+            <div className="table-scroll">
             <table>
               <thead>
                 <tr>
@@ -212,6 +243,7 @@ export function PriceCheckPage() {
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
           )}
         </section>

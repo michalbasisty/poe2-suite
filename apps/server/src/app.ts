@@ -48,6 +48,30 @@ export function createApp(client: TradeClient, opts: { mock: boolean; directLook
   const ninja = new NinjaPrices(client);
   const app = new Hono();
 
+  // The API holds the user's stash and price overrides, and binding 127.0.0.1 does not stop a page
+  // in a browser from posting to it. Only this machine, only our own pages, only JSON bodies.
+  const port = process.env.PORT || "8787";
+  const origins = new Set([
+    `http://127.0.0.1:${port}`,
+    `http://localhost:${port}`,
+    "http://127.0.0.1:5173",
+    "http://localhost:5173",
+    "http://127.0.0.1:5174",
+    "http://localhost:5174",
+  ]);
+  app.use("*", async (c, next) => {
+    const host = (c.req.header("host") ?? "").toLowerCase();
+    if (host && !/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(host)) {
+      return c.json({ error: "This API only answers requests addressed to this machine." }, 403);
+    }
+    const origin = c.req.header("origin");
+    if (origin && !origins.has(origin)) return c.json({ error: "Cross-site request refused." }, 403);
+    if (/^(POST|PUT|PATCH|DELETE)$/.test(c.req.method) && !(c.req.header("content-type") ?? "").includes("application/json")) {
+      return c.json({ error: "Send application/json." }, 415);
+    }
+    await next();
+  });
+
   app.onError((err, c) => {
     if (err instanceof RateLimitedError) {
       c.header("Retry-After", String(err.retryAfterSec));

@@ -1,6 +1,6 @@
 // Electron shell for the crafting overlay: a frameless, always-on-top panel that watches the
 // clipboard (copy an item in game with Ctrl+C, or Ctrl+Alt+C for affix headers).
-const { app, BrowserWindow, Menu, clipboard, globalShortcut, ipcMain, screen } = require("electron");
+const { app, BrowserWindow, Menu, clipboard, globalShortcut, ipcMain, screen, shell } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs");
 
@@ -10,6 +10,35 @@ let lastText = "";
 let clickThrough = false;
 // One exe, two jobs: the in-game overlay by default, plus a normal app window with --hub.
 const hubMode = process.argv.includes("--hub");
+
+// The only pages this app shows: the local suite (and the dev server), plus its own packaged files.
+// Anything else is a link for the user's browser, not a navigation inside a window that can reach
+// the API through the preload bridge.
+const ALLOWED = [
+  `http://127.0.0.1:${process.env.POE2_PORT || 8787}`,
+  "http://127.0.0.1:5173",
+  "http://localhost:5173",
+  ...(process.env.VITE_DEV_SERVER_URL ? [process.env.VITE_DEV_SERVER_URL.replace(/\/$/, "")] : []),
+];
+function isLocal(url) {
+  return ALLOWED.some((a) => url === a || url.startsWith(`${a}/`)) || (url.startsWith("file://") && url.includes("/dist/"));
+}
+
+/** Keep a window on our own pages, and send outside links to the default browser. */
+function harden(w) {
+  w.webContents.on("will-navigate", (e, url) => {
+    if (!isLocal(url)) e.preventDefault();
+  });
+  w.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:/i.test(url)) shell.openExternal(url);
+    return { action: "deny" };
+  });
+}
+
+/** True when the call came from one of our own pages, not from something loaded into a window. */
+function fromLocal(event) {
+  return isLocal(String(event?.senderFrame?.url ?? ""));
+}
 
 const boundsFile = () => path.join(app.getPath("userData"), "window.json");
 function savedBounds() {
@@ -25,6 +54,19 @@ function saveBounds() {
     fs.mkdirSync(path.dirname(boundsFile()), { recursive: true });
     fs.writeFileSync(boundsFile(), JSON.stringify(win.getBounds()));
   } catch {}
+}
+
+// One instance: a second double-click focuses the tools window instead of starting another copy.
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on("second-instance", () => {
+    const w = hub || win;
+    if (!w) return;
+    if (w.isMinimized()) w.restore();
+    w.show();
+    w.focus();
+  });
 }
 
 function createWindow() {
@@ -48,6 +90,7 @@ function createWindow() {
   });
   win.setAlwaysOnTop(true, "screen-saver");
   win.setMenuBarVisibility(false);
+  harden(win);
   if (process.env.VITE_DEV_SERVER_URL) win.loadURL(process.env.VITE_DEV_SERVER_URL);
   else win.loadFile(path.join(__dirname, "../dist/index.html"));
   win.webContents.on("did-finish-load", () => {
@@ -65,8 +108,10 @@ function createWindow() {
   win.webContents.on("before-input-event", (event, input) => {
     if (input.type === "keyDown" && input.key === "Escape") win?.hide();
   });
-  win.on("closed", () => {
+  win.on("close", () => {
     saveBounds();
+  });
+  win.on("closed", () => {
     win = null;
   });
 }
@@ -88,6 +133,7 @@ function createHub() {
     webPreferences: { preload: path.join(__dirname, "preload.cjs"), contextIsolation: true, nodeIntegration: false, additionalArguments: ["--poe2-mode=hub"] },
   });
   const go = (url) => hub.loadURL(url);
+  harden(hub);
   hub.webContents.on("did-fail-load", (_e, code, description, url, isMainFrame) => {
     if (!isMainFrame || url.startsWith("data:")) return;
     const page = [
@@ -134,12 +180,16 @@ function createHub() {
   }
   hub.on("closed", () => {
     hub = null;
+    // The tools window is the app: closing it quits, taking the overlay panel with it.
+    app.quit();
   });
 }
 
 function send(text) {
   lastText = text;
   win?.webContents.send("clipboard", text);
+  // The Craft page in the tools window reads the same clipboard events.
+  hub?.webContents.send("clipboard", text);
 }
 
 async function smoke() {
@@ -194,7 +244,7 @@ app.whenReady().then(() => {
   else createWindow();
   setInterval(() => {
     const t = clipboard.readText();
-    if (t && t !== lastText && isItem(t) && win) send(t);
+    if (t && t !== lastText && isItem(t) && (win || hub)) send(t);
   }, 700);
   globalShortcut.register("Alt+X", () => showOverlay());
   globalShortcut.register("Alt+Z", () => toggleClickThrough());
@@ -202,9 +252,12 @@ app.whenReady().then(() => {
 
 /** The overlay window is created when asked for, not at launch: the tools window opens alone. */
 function showOverlay() {
-  if (!win) createWindow();
-  if (win?.isVisible()) win.hide();
-  else win?.show();
+  if (!win) {
+    createWindow();
+    return;
+  }
+  if (win.isVisible()) win.hide();
+  else win.show();
 }
 
 ipcMain.on("show-overlay", () => {
@@ -218,12 +271,13 @@ function toggleClickThrough() {
   win?.webContents.send("click-through", clickThrough);
 }
 
-ipcMain.handle("read-clipboard", () => clipboard.readText());
+ipcMain.handle("read-clipboard", (event) => (fromLocal(event) ? clipboard.readText() : ""));
 
 // poe.ninja economy prices (supported public surface), cached 10 minutes, fetched from the main
 // process so there is no CORS problem and the User-Agent is ours.
 const economyCache = new Map();
-ipcMain.handle("economy", async (_event, { league = "Standard", type = "Currency" } = {}) => {
+ipcMain.handle("economy", async (event, { league = "Standard", type = "Currency" } = {}) => {
+  if (!fromLocal(event)) throw new Error("refused");
   const key = `${league}|${type}`;
   const hit = economyCache.get(key);
   if (hit && Date.now() - hit.at < 10 * 60 * 1000) return hit.data;
@@ -234,7 +288,8 @@ ipcMain.handle("economy", async (_event, { league = "Standard", type = "Currency
   economyCache.set(key, { at: Date.now(), data });
   return data;
 });
-ipcMain.handle("price", async (_event, { text = "", league = "Standard" } = {}) => {
+ipcMain.handle("price", async (event, { text = "", league = "Standard" } = {}) => {
+  if (!fromLocal(event)) throw new Error("refused");
   const res = await fetch("http://127.0.0.1:8787/api/price-check", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -247,18 +302,21 @@ ipcMain.handle("price", async (_event, { text = "", league = "Standard" } = {}) 
 
 // Stash: the same local API the browser page uses. Nothing is written here; the API owns the store.
 const api = (path, init) => fetch(`http://127.0.0.1:8787${path}`, init);
-ipcMain.handle("leagues", async () => {
+ipcMain.handle("leagues", async (event) => {
+  if (!fromLocal(event)) throw new Error("refused");
   const res = await fetch("http://127.0.0.1:8787/api/leagues");
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const data = await res.json();
   return (data.leagues ?? []).map((l) => l.id);
 });
-ipcMain.handle("stash", async () => {
+ipcMain.handle("stash", async (event) => {
+  if (!fromLocal(event)) throw new Error("refused");
   const [summary, history] = await Promise.all([api("/api/stash"), api("/api/stash/snapshots")]);
   if (!summary.ok) throw new Error(`HTTP ${summary.status}`);
   return { ...(await summary.json()), snapshots: history.ok ? ((await history.json()).snapshots ?? []) : [] };
 });
-ipcMain.handle("value-stash", async (_event, opts = {}) => {
+ipcMain.handle("value-stash", async (event, opts = {}) => {
+  if (!fromLocal(event)) throw new Error("refused");
   const res = await api("/api/stash/value", {
     method: "POST",
     headers: { "content-type": "application/json" },

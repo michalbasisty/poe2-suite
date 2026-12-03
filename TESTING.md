@@ -40,15 +40,25 @@ pnpm dev:mock     # API + web on http://localhost:5173, nothing is sent to GGG
 | `packages/core/test/fixtures/rare-chest.txt` | a price, "Mock data, not real prices", six mods matched, one unmatched line ("Some brand new mod nobody has seen") |
 | `packages/core/test/fixtures/currency.txt` | a currency price from the exchange table, not a listing search |
 
+After a result, change the league or a toggle: the result dims and a bar says the prices are for the
+last check with a "check again" link. When nothing matches every modifier, the link opens **the search
+that was priced** (the relaxed one), and the line under it names the strategy. If no modifier matched
+at all, a bar says the price is only a base price.
+
 **Stash** — paste `packages/core/test/fixtures/unique.txt` or the JSON in
 `packages/core/test/fixtures/stash-tab.json`, then *Price stash*: a total in exalted, per-tab bars,
-a "Worth listing" list with `~price` notes.
+a "Worth listing" list with `~price` notes. Items without a price show **why** under Source ("no
+listings match it", "over the N-lookup limit", "trade lookups are off", "no price table knows this
+item") and the total says it is a floor when anything is unpriced. Changing the base currency or the
+lookup count marks the numbers stale until you price again. *Set price* writes an override for that
+exact item (two rares on one base keep their own prices) in that league only.
 
 **Planner** - `pnpm planner` (bundle + API + http://localhost:5174), or **Tools → Planner** in the tools
 window (`http://127.0.0.1:8787/planner/`, the same build served by the local server):
 
 - *Import / export* → drop a PoB code or a build JSON → item names and the tree appear.
-- *Tree*: hover a node before taking it: the tooltip's **vs now** block lists what that node and its path change (DPS with percent, life, ES, armour, evasion, spirit, resists). Allocated nodes show what removing them would cost.
+- *Tree*: hover a node before taking it: the tooltip's **vs now** block lists what that node and its path change (DPS with percent, life, ES, armour, evasion, spirit, resists). Allocated nodes show what removing them would cost. The number matches what clicking gives, attribute pick included.
+- *Trees per class*: every class starts at its own root on one shared passive tree; pick an ascendancy in the header and the toolbar shows **Passive tree | <Ascendancy> tree** — the second button shows that ascendancy's own tree full height. Switching class moves the view to the new root.
 - *Rotation*: check the arithmetic holds — average DPS ≈ damage per cycle ÷ cycle time; set a skill to
   2 uses and the cycle time grows by that skill's cast time; a DoT band appears only while its
   duration runs.

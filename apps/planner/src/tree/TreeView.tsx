@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { calculate } from "../calc/index.ts";
 import { usePlanner } from "../context.tsx";
 import { ATTRIBUTE_CHOICE, type TreeNode } from "../data/types.ts";
+import { reduce } from "../state/build.ts";
 import { deltaRows, formatDelta, type DeltaRow } from "./delta.ts";
 import { area, jewelRadius, pathTo, removalSet } from "./logic.ts";
 
@@ -52,17 +53,21 @@ export function TreeView({ areaKey, search, height, attributePick, assignSet = 0
   }, [hover, allocated, idx, cls]);
 
   // What taking (or removing) the hovered node would change, calculated on the same engine as the
-  // sidebar. Debounced, and keyed by node so a stale answer never lands on the wrong tooltip.
+  // sidebar. The candidate build is made by the same reducer the click uses, so the number in the
+  // tooltip is the number you get after clicking (attribute picks and weapon-set clicks included).
   const candidate = useMemo(() => {
     if (!hover || !result) return undefined;
     if (allocated.has(hover.node.id)) {
-      const nodes = [...allocated].filter((n) => !preview.remove.has(n));
-      return { id: hover.node.id, nodes };
+      const nodes = removalSet(idx, cls, allocated, hover.node.id);
+      return { id: hover.node.id, build: reduce(build, { type: "deallocate", nodes }) };
     }
-    const add = [...preview.add].filter((n) => !allocated.has(n));
-    if (!add.length) return undefined;
-    return { id: hover.node.id, nodes: [...allocated, ...add] };
-  }, [hover, result, allocated, preview]);
+    const path = pathTo(idx, cls, allocated, hover.node.id);
+    if (!path.length) return undefined;
+    const choices = attributePick ? Object.fromEntries(path.filter((id) => idx.get(id)?.attribute).map((id) => [id, attributePick])) : undefined;
+    let next = reduce(build, { type: "allocate", nodes: path, choices });
+    if (assignSet) next = reduce(next, { type: "weaponSetNode", set: assignSet, nodes: path, on: true });
+    return { id: hover.node.id, build: next };
+  }, [hover, result, allocated, preview, idx, cls, build, attributePick, assignSet]);
 
   const [delta, setDelta] = useState<{ id: number; rows: DeltaRow[] } | null>(null);
   useEffect(() => {
@@ -70,7 +75,7 @@ export function TreeView({ areaKey, search, height, attributePick, assignSet = 0
     if (!candidate || !result) return;
     let live = true;
     const t = setTimeout(() => {
-      calculate(data, { ...build, tree: { ...build.tree, nodes: candidate.nodes } })
+      calculate(data, candidate.build)
         .then((r) => {
           if (live) setDelta({ id: candidate.id, rows: deltaRows(result, r.result) });
         })
@@ -80,7 +85,7 @@ export function TreeView({ areaKey, search, height, attributePick, assignSet = 0
       live = false;
       clearTimeout(t);
     };
-  }, [candidate, data, build, result]);
+  }, [candidate, data, result]);
 
   // Size to the container.
   useEffect(() => {

@@ -120,6 +120,8 @@ if (Stale @("apps/overlay/src", "apps/overlay/electron", "apps/overlay/index.htm
 Need "apps/web/dist/index.html" "Run Setup.cmd first (it builds the web app)."
 Need "apps/planner/dist/index.html" "Run Setup.cmd first (it builds the planner)."
 Need "apps/overlay/dist/index.html" "Run Setup.cmd first (it builds the craft page)."
+# The craft page loads this next to itself; without it the page shows nothing.
+Need "apps/overlay/dist/craft-data.json" "Run Setup.cmd first (it builds the craft data)."
 
 # A previous run still serving means somebody double-clicked again: reuse it instead of fighting over
 # the port and failing with EADDRINUSE somewhere in a log file.
@@ -185,7 +187,9 @@ try {
 }
 if (-not $pidsFile) {
   try {
-    $pidsFile = Join-Path $env:TEMP "poe2-suite-pids.json"
+    # Namespaced by checkout: %TEMP% is shared, and two checkouts must not stop each other's app.
+    $tag = ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($root)))).Replace("-", "").Substring(0, 8)
+    $pidsFile = Join-Path $env:TEMP "poe2-suite-pids-$tag.json"
     [IO.File]::WriteAllText($pidsFile, ($pids | ConvertTo-Json), [Text.Encoding]::ASCII)
     Write-Host "Could not write .data\pids.json ($pidsError); recorded the ids in $pidsFile instead." -ForegroundColor Yellow
     Write-Host "Stop.cmd checks that file too, so stopping still works." -ForegroundColor Yellow

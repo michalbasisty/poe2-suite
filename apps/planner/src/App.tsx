@@ -74,6 +74,8 @@ function Planner({ data }: { data: PlannerData }) {
   const [breakdown, setBreakdown] = useState<string>();
   const [shareOpen, setShareOpen] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
+  // Import warnings outlive the panel that produced them: the panel closes on load.
+  const [notice, setNotice] = useState<string>();
   const idx = useMemo(() => treeIndex(data), [data]);
   const cls = data.classes.find((c) => c.name === build.className) ?? data.classes[0]!;
 
@@ -183,7 +185,15 @@ function Planner({ data }: { data: PlannerData }) {
         )}
       </header>
       {libraryOpen && <BuildLibrary build={build} onLoad={(b) => dispatch({ type: "replace", build: withAscendancy(b, data) })} onClose={() => setLibraryOpen(false)} />}
-      {shareOpen && <SharePanel build={build} onLoad={(b) => { dispatch({ type: "replace", build: withAscendancy(b, data) }); setShareOpen(false); }} onNew={() => { dispatch({ type: "replace", build: newBuild(data.version, cls.name, cls.start) }); setShareOpen(false); }} />}
+      {shareOpen && <SharePanel build={build} onLoad={(b) => { dispatch({ type: "replace", build: withAscendancy(b, data) }); setShareOpen(false); }} onNote={setNotice} onNew={() => { dispatch({ type: "replace", build: newBuild(data.version, cls.name, cls.start) }); setShareOpen(false); }} />}
+      {notice && (
+        <div className="warn-bar">
+          {notice}{" "}
+          <button type="button" className="link-btn" onClick={() => setNotice(undefined)}>
+            dismiss
+          </button>
+        </div>
+      )}
       <nav className="tabs">
         {TABS.map((t) => (
           <button key={t} className={`tab ${t === tab ? "active" : ""}`} onClick={() => setTab(t)}>
@@ -260,7 +270,7 @@ function BuildLibrary({ build, onLoad, onClose }: { build: Build; onLoad: (b: Bu
   );
 }
 
-function SharePanel({ build, onLoad, onNew }: { build: Build; onLoad: (b: Build) => void; onNew: () => void }) {
+function SharePanel({ build, onLoad, onNote, onNew }: { build: Build; onLoad: (b: Build) => void; onNote?: (s: string) => void; onNew: () => void }) {
   const { data } = usePlanner();
   const [code, setCode] = useState("");
   const [pob, setPob] = useState("");
@@ -299,7 +309,10 @@ function SharePanel({ build, onLoad, onNew }: { build: Build; onLoad: (b: Build)
   function report(res: { build: Build; warnings?: string[] }) {
     onLoad(res.build);
     const n = res.warnings?.length ?? 0;
-    setNote(n ? `Imported with ${n} warning${n === 1 ? "" : "s"}: ${res.warnings!.slice(0, 3).join("; ")}${n > 3 ? "…" : ""}` : "Imported.");
+    const msg = n ? `Imported with ${n} warning${n === 1 ? "" : "s"}: ${res.warnings!.slice(0, 3).join("; ")}${n > 3 ? "…" : ""}` : "Imported.";
+    setNote(msg);
+    // The panel closes on load, so the warnings also go to the page.
+    onNote?.(msg);
   }
 
   /** PoB code: the format the community shares builds in, built from our own data, no service. */

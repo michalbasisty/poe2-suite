@@ -5,8 +5,9 @@ import { loadSettings, saveSettings } from "./settings.ts";
 
 type TabInfo = { id: string; name: string; index: number; type?: string; items: number };
 type StashSummary = { stash: null | { league: string; importedAt: string; source: string; tabs: TabInfo[] } };
+type ValuedItem = PricedItem & { key: string; reason?: string };
 type Valued = {
-  valuation: Omit<StashValuation, "items"> & { items: (PricedItem & { key: string })[] };
+  valuation: Omit<StashValuation, "items"> & { items: ValuedItem[] };
   sell: { id: string; note: string; value: number }[];
   change: null | { from: string; total: number; tabs: { tabId: string; name: string; change: number }[] };
   warnings: string[];
@@ -47,6 +48,11 @@ export function StashPage() {
   const [error, setError] = useState("");
   const [tabFilter, setTabFilter] = useState("all");
   const [mock, setMock] = useState(false);
+  const [copied, setCopied] = useState("");
+  // Which settings produced the prices on screen, so changing them can't leave an old total
+  // looking like the answer to the new ones.
+  const [pricedWith, setPricedWith] = useState("");
+  const settingsSig = JSON.stringify([base, lookups, minSell]);
 
   useEffect(() => saveSettings({ stashBase: base, stashLookups: lookups, stashMinSell: minSell }), [base, lookups, minSell]);
 
@@ -88,6 +94,8 @@ export function StashPage() {
       const body = isJson ? { json: JSON.parse(t), league, tabName } : { text: t, league, tabName };
       const r = await post<StashSummary>("/api/stash/import", body);
       setSummary(r.stash);
+      // The old total belongs to the old tabs.
+      setResult(null);
       setInput("");
     });
 
@@ -95,20 +103,22 @@ export function StashPage() {
     run("Removing…", async () => {
       const r = await api<StashSummary>(`/api/stash/tabs/${encodeURIComponent(id)}`, { method: "DELETE" });
       setSummary(r.stash);
+      setResult(null);
     });
 
   const value = () =>
     run("Pricing… trade lookups are rate limited, this can take a minute", async () => {
       const r = await post<Valued>("/api/stash/value", { baseCurrency: base, tradeLookups: lookups, minSell });
       setResult(r);
+      setPricedWith(settingsSig);
       setHistory((await api<{ snapshots: Snapshot[] }>("/api/stash/snapshots")).snapshots);
     });
 
-  const setOverride = (key: string, current?: number) => {
-    const v = window.prompt(`Your price for one "${key.replace(/^\w+:/, "")}" in ${base} (empty to clear)`, current ? fmt(current) : "");
+  const setOverride = (key: string, label: string, current?: number) => {
+    const v = window.prompt(`Your price per unit for ${label} in ${base} (empty to clear)`, current ? fmt(current) : "");
     if (v === null) return;
     run("Saving…", async () => {
-      await post("/api/stash/overrides", { key, amount: Number(v) || 0, currency: base }, "PUT");
+      await post("/api/stash/overrides", { key, amount: Number(v) || 0, currency: base, league: summary?.league ?? league }, "PUT");
       await value();
     });
   };
@@ -197,6 +207,16 @@ export function StashPage() {
       {busy && <p className="meta">{busy}</p>}
       {error && <p className="error">{error}</p>}
 
+      {result && pricedWith !== settingsSig && (
+        <div className="warn-bar">
+          These prices were made with other settings.{" "}
+          <button type="button" className="link-btn" onClick={value} disabled={!!busy}>
+            price the stash again
+          </button>{" "}
+          to compare like with like.
+        </div>
+      )}
+
       {result && (
         <>
           <section className="cards">
@@ -227,6 +247,12 @@ export function StashPage() {
               <p className="meta">
                 {result.valuation.items.length - result.valuation.unpriced} of {result.valuation.items.length} items priced
               </p>
+              {result.valuation.unpriced > 0 && (
+                <p className="meta">
+                  The total is a floor, not the stash value: {result.valuation.unpriced} item
+                  {result.valuation.unpriced === 1 ? " has" : "s have"} no price. The list below says why.
+                </p>
+              )}
             </div>
           </section>
 
@@ -239,6 +265,7 @@ export function StashPage() {
           {result.sell.length > 0 && (
             <section className="panel">
               <h3>Worth listing ({result.sell.length})</h3>
+              <div className="table-scroll">
               <table>
                 <tbody>
                   {result.sell.map((s) => {
@@ -251,8 +278,20 @@ export function StashPage() {
                           <code>{s.note}</code>
                         </td>
                         <td>
-                          <button type="button" className="secondary small" onClick={() => navigator.clipboard?.writeText(s.note)}>
-                            Copy note
+                          <button
+                            type="button"
+                            className="secondary small"
+                            onClick={async () => {
+                              try {
+                                await navigator.clipboard?.writeText(s.note);
+                                setCopied(s.id);
+                                setTimeout(() => setCopied(""), 1500);
+                              } catch {
+                                setError("Clipboard access was blocked; select the note and copy it yourself.");
+                              }
+                            }}
+                          >
+                            {copied === s.id ? "Copied" : "Copy note"}
                           </button>
                         </td>
                       </tr>
@@ -260,6 +299,7 @@ export function StashPage() {
                   })}
                 </tbody>
               </table>
+              </div>
             </section>
           )}
 
@@ -275,6 +315,7 @@ export function StashPage() {
                 ))}
               </select>
             </h3>
+            <div className="table-scroll">
             <table>
               <thead>
                 <tr>
@@ -303,10 +344,16 @@ export function StashPage() {
                       ) : (
                         (i.price?.source ?? "")
                       )}
+                      {i.value === undefined && i.reason && <div className="why">{i.reason}</div>}
                     </td>
                     <td>{i.value !== undefined ? fmt(i.value) : ""}</td>
                     <td>
-                      <button type="button" className="secondary small" onClick={() => setOverride(i.key, i.value !== undefined ? i.value / i.quantity : undefined)}>
+                      <button
+                        type="button"
+                        className="secondary small"
+                        title="Set this exact item's price yourself"
+                        onClick={() => setOverride(i.key, itemLabel(i), i.value !== undefined ? i.value / i.quantity : undefined)}
+                      >
                         Set price
                       </button>
                     </td>
@@ -314,6 +361,7 @@ export function StashPage() {
                 ))}
               </tbody>
             </table>
+            </div>
           </section>
         </>
       )}

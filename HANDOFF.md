@@ -173,8 +173,7 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
 **Code work:**
 
 7. **Uniques without a match**: ~4% of poe2db lines don't map to mod ids and are kept as text. New 1.0 uniques show only
-   their name until poe2db updates (usually within a day). Manual entry in the item editor is the fallback.
-8. **Minion links**: `DisplayMinionMonsterType` is empty in PoE 2, so skill → minion comes from `seed/minion-links.json`
+   their name until poe2db updates (usually within a day). Manual entry in the item editor is the fallback.8. **Minion links**: `DisplayMinionMonsterType` is empty in PoE 2, so skill → minion comes from `seed/minion-links.json`
    + name matching. On 2 Dec the seed gained 12 links read from the real dump (mist raven, the three djinns,
    demon magus, spirit vessel, azmerian wolf/swarm, bone/pain offering spikes, wolf pack): linked skills
    27 → 35, guessed 4 → 0. Still unlinked: SoulOfferingPlayer (no soul spike variety exists), SkyfallPlayer,
@@ -211,6 +210,13 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     BaseItemTypes (5,496), Stats (27,299), PassiveSkills (9,731) and SkillGems (1,191) rows.
 11. **Minion planner milestone** (engine-plan Dec 5–9): 10 minion setups checked against in-game numbers.
 12. README rewritten on 3 Dec around runnable examples (dropped this item).
+12b. **Deferred from the 4 Dec review (known, not fixed):** ailment damage is derived from the
+    already-increased hit and applies generic increased damage and enemy resistance a second time
+    (`packages/engine/src/calc/ailments.ts`), and misses are not taken into account for application
+    chance — this needs in-game numbers before changing, so it stays in `BuildResult.unverified`.
+    PoB export does not write `extraStats` (mods kept as text) or ascendancy pick-one choices; the
+    import path warns about both, the export does not. Rotation DoTs are clipped at the cycle end
+    instead of wrapping into the next cycle, so a late application loses some uptime.
 13. **Planner item comparison** (3 Dec): in the Items tab, "Compare with a copied item" reads a candidate
     from the clipboard (or a text box when the browser blocks clipboard reads), calculates the build with
     the candidate in that slot through the same calc path as the sidebar, and shows Now / After / Change
@@ -319,6 +325,43 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     `PoE2-Crafter.exe` without `--hub` still runs the standalone panel from `PoE2-Crafter.cmd`.
     Verified: `/`, `/planner/`, `/craft/` and the 1.45 MB craft data all return 200; hub captures show
     the four tabs on the price page and the craft page with the suite header and its onboarding.
+
+25. **Three reviews, and what they turned up (4 Dec):** oracle reviews of the engine/planner, the
+    price/stash core and the desktop shell found real defects; the ones fixed here:
+    - **Planner/engine:** weapon-set passives in both sets counted as absent (`activeTreeNodes`);
+      deallocating left ids in the weapon-set arrays so the engine reactivated them; minion level
+      ignored the gem's game-data level; a second identical rune and a rune whose stat also came from
+      an affix were both dropped; a jewel counted with its socket unallocated (and after a class
+      switch); the item "vs now" comparison kept a stale answer when the equipped build changed.
+    - **Class trees:** the extraction has **one** passive graph with 6 roots (12 classes share a
+      root pair, e.g. Witch/Sorceress at 54447); what differs per class is the root and its
+      ascendancy, which is a second tree. The ascendancy was a 300px overlay; it is now a full-height
+      view with `Passive tree | <Ascendancy> tree` buttons in the tree toolbar, so switching class
+      visibly switches trees.
+    - **Hover deltas:** the tooltip build is now produced by the same `reduce()` the click uses, so
+      attribute picks and weapon-set clicks are included; before, the tooltip could differ from the
+      click.
+    - **Price/stash:** the JSON store had unlocked read-modify-write (two saves could lose one); it now
+      has a per-file queue and `update()`. Manual overrides were keyed by base type, so every rare on
+      one base shared a price and the price followed the item into another league: they are keyed by
+      `overrideKey` (base + mod hash for rares/magic) and stored as `<league>|<key>`. Stash items with
+      no price now carry a `reason` ("no listings match it", "over the N-lookup limit", "trade lookups
+      are off", "no price table knows this item") and the page says the total is a floor. The price
+      page marks a result stale when the item or a control changes, links the search that was actually
+      priced (the relaxed one when relaxed), names the strategy, and warns when no modifier matched so
+      the price is only a base price. Later stash pages that failed used to import as empty tabs.
+    - **Desktop shell:** hub now gets clipboard events (the Craft page in the hub never updated
+      before); first `Alt+X` no longer creates then immediately hides the panel; closing the tools
+      window quits the app; one instance only; window navigation and `setWindowOpenHandler` are
+      limited to the local suite, and every IPC handler checks the sender frame; the HTTP API refuses
+      a foreign `Host`/`Origin` and non-JSON mutations (403/415). `Setup.cmd` now builds the craft data
+      (`public/craft-data.json`) before packaging — without it a fresh checkout had an empty craft
+      page. `stop.ps1` verifies a recorded pid belongs to this checkout before killing it, and the
+      `%TEMP%` pid file is namespaced per checkout.
+    Verified: `pnpm test` 202 passed (4 new: override keys/league, store concurrency, failed update),
+    typecheck, `/`, `/planner/`, `/craft/` 200, guard probes (same-origin 200, foreign origin 403,
+    no content-type 415, spoofed Host 403), ascendancy tree capture, price page states, stash reasons
+    from a live valuation (`unpriced=1`, reason "no listings match it", key `type:omen sceptre|mkfrus`).
 
 ## Launch schedule (Warsaw time, CET)
 

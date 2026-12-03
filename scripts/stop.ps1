@@ -2,14 +2,22 @@
 # directory left by an interrupted run: recorded ids first, then a sweep of this checkout's processes.
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
-$candidates = @((Join-Path $root ".data\pids.json"), (Join-Path $env:TEMP "poe2-suite-pids.json"))
+$tag = ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($root)))).Replace("-", "").Substring(0, 8)
+$candidates = @(
+  (Join-Path $root ".data\pids.json"),
+  (Join-Path $env:TEMP "poe2-suite-pids-$tag.json"),
+  # The old shared file; its ids are only stopped when they are this checkout's (see the check below).
+  (Join-Path $env:TEMP "poe2-suite-pids.json")
+)
 
 $pids = $null
 $used = @()
+$recordedAt = $null
 foreach ($path in $candidates) {
   if (Test-Path -LiteralPath $path -PathType Leaf) {
     try {
       $pids = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+      $recordedAt = (Get-Item -LiteralPath $path).LastWriteTime
       $used += $path
       break
     } catch {
@@ -21,12 +29,24 @@ foreach ($path in $candidates) {
 }
 
 if ($pids) {
-  # Every id in the map, whatever it is called (wrappers, port owners, the overlay).
+  # Every id in the map, whatever it is called (wrappers, port owners, the overlay). Windows reuses
+  # pids, so an id is only killed when the process looks like ours: from this folder, or started when
+  # the ids were recorded. Otherwise the number may now belong to something else entirely.
   $seen = @{}
   foreach ($prop in $pids.PSObject.Properties) {
     $id = [int]$prop.Value
     if ($seen.ContainsKey($id)) { continue }
     $seen[$id] = $true
+    $proc = Get-CimInstance Win32_Process -Filter "ProcessId=$id" -ErrorAction SilentlyContinue
+    if (-not $proc) { Write-Host "$($prop.Name) was not running (pid $id)."; continue }
+    $ours = ($proc.CommandLine -and $proc.CommandLine.Contains($root)) -or ($proc.ExecutablePath -and $proc.ExecutablePath.StartsWith($root, "OrdinalIgnoreCase"))
+    if (-not $ours -and $recordedAt) {
+      try { $ours = [math]::Abs(([datetime]$proc.CreationDate - $recordedAt).TotalMinutes) -lt 3 } catch {}
+    }
+    if (-not $ours) {
+      Write-Host "pid $id now belongs to $($proc.Name), not this checkout; leaving it alone." -ForegroundColor Yellow
+      continue
+    }
     cmd /c "taskkill /PID $id /T /F >nul 2>&1"
     if ($LASTEXITCODE -eq 0) { Write-Host "Stopped $($prop.Name) (pid $id)." } else { Write-Host "$($prop.Name) was not running (pid $id)." }
   }

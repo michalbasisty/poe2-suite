@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { usePlanner } from "../context.tsx";
 import { ATTRIBUTE_CHOICE } from "../data/types.ts";
 import { availablePoints, countPoints, MAX_ASCENDANCY_POINTS, orphans } from "./logic.ts";
@@ -7,7 +7,7 @@ import { TreeView } from "./TreeView.tsx";
 export function TreePanel() {
   const { idx, build, cls, dispatch } = usePlanner();
   const [search, setSearch] = useState("");
-  const [showAsc, setShowAsc] = useState(true);
+  const [view, setView] = useState<"main" | "asc">("main");
   const main = cls.str >= cls.dex && cls.str >= cls.int ? ATTRIBUTE_CHOICE.str : cls.dex >= cls.int ? ATTRIBUTE_CHOICE.dex : ATTRIBUTE_CHOICE.int;
   const [pick, setPick] = useState<number>(main);
   const allocated = useMemo(() => new Set(build.tree.nodes), [build.tree.nodes]);
@@ -15,6 +15,10 @@ export function TreePanel() {
   const [assignSet, setAssignSet] = useState<0 | 1 | 2>(0);
   const activeSet = build.config.counters?.weaponSet === 2 ? 2 : 1;
   const available = availablePoints(build.level);
+  // A cleared ascendancy must not leave the ascendancy tree on screen.
+  useEffect(() => {
+    if (!build.ascendancy) setView("main");
+  }, [build.ascendancy]);
   const lost = useMemo(() => orphans(idx, cls, allocated), [idx, cls, allocated]);
   const missing = build.tree.nodes.filter((id) => !idx.has(id));
   const attrs = { str: 0, dex: 0, int: 0, open: 0 };
@@ -73,9 +77,19 @@ export function TreePanel() {
             </span>
           )}
         </span>
-        <button className="secondary small" onClick={() => setShowAsc((x) => !x)} disabled={!build.ascendancy}>
-          {showAsc ? "Hide" : "Show"} ascendancy
-        </button>
+        {/* A class has two trees: the shared passive tree from its start, and its ascendancy's own. */}
+        {build.ascendancy ? (
+          <span className="tree-views" role="tablist" aria-label="Which tree">
+            <button role="tab" aria-selected={view === "main"} className={view === "main" ? "active" : ""} onClick={() => setView("main")}>
+              Passive tree
+            </button>
+            <button role="tab" aria-selected={view === "asc"} className={view === "asc" ? "active" : ""} onClick={() => setView("asc")}>
+              {cls.ascendancies.find((a) => a.id === build.ascendancy)?.name ?? "Ascendancy"} tree
+            </button>
+          </span>
+        ) : (
+          <span className="meta" title="The ascendancy picker is in the header">No ascendancy: the class's second tree is hidden until you pick one</span>
+        )}
         <button className="secondary small" onClick={() => confirmReset() && dispatch({ type: "resetTree", keep: [cls.start, ...(build.ascendancy ? [idx.ascendancyStarts.get(build.ascendancy)!] : [])] })}>
           Reset tree
         </button>
@@ -92,13 +106,13 @@ export function TreePanel() {
         </div>
       )}
       <div className="tree-area">
-        <TreeView areaKey="main" search={search} height="100%" attributePick={pick} assignSet={assignSet} />
-        {build.ascendancy && showAsc && build.tree.nodes.some((id) => idx.get(id)?.ascendancy === build.ascendancy) && (
-          <div className="asc-overlay">
-            <div className="asc-title">{cls.ascendancies.find((a) => a.id === build.ascendancy)?.name}</div>
-            <TreeView areaKey={build.ascendancy} search={search} height={300} />
-          </div>
-        )}
+        <TreeView
+          areaKey={view === "asc" && build.ascendancy ? build.ascendancy : "main"}
+          search={search}
+          height="100%"
+          attributePick={pick}
+          assignSet={assignSet}
+        />
       </div>
       <details className="tree-help">
         <summary>How the tree works</summary>
@@ -106,7 +120,8 @@ export function TreePanel() {
           Click a node to take it with the shortest path, click a taken node to remove it and what hangs off it. Right-click a
           taken attribute node to pick Str/Dex/Int, or a pick-one notable to change its option. Scroll to zoom, drag to move.
           With Clicks set to Set 1 or Set 2, clicking a taken node toggles it into that weapon set (blue / red ring); the
-          Active set decides which one the calculations use.
+          Active set decides which one the calculations use. Every class uses the same passive tree but starts at its own
+          root; the ascendancy is a second, smaller tree of its own, and the two buttons above switch between them.
         </p>
       </details>
       {big.length > 0 && (

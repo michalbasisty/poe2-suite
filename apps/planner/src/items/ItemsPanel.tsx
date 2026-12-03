@@ -45,16 +45,20 @@ function ItemEditor({ slot }: { slot: ItemSlot }) {
   const modIndex = useMemo(() => new Map(data.mods.map((m) => [m.id, m])), [data]);
   const [baseQuery, setBaseQuery] = useState("");
   const [pasteError, setPasteError] = useState<string>();
+  const [pasteWarnings, setPasteWarnings] = useState<string[]>([]);
 
   /** Read a copied item from the clipboard, resolve its mods to ids on the server, set it here. */
   const pasteItem = async () => {
     setPasteError(undefined);
+    setPasteWarnings([]);
     try {
       const text = await navigator.clipboard.readText();
       const r = await fetch("/api/planner/item", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) });
       const j = (await r.json()) as { item?: BuildItem; error?: string; warnings?: string[] };
       if (!r.ok || !j.item) throw new Error(j.error ?? `HTTP ${r.status}`);
       set(j.item);
+      // Lines the import could not turn into a mod: say so instead of quietly dropping them.
+      setPasteWarnings(j.warnings ?? []);
     } catch (e) {
       setPasteError((e as Error).message);
     }
@@ -112,6 +116,11 @@ function ItemEditor({ slot }: { slot: ItemSlot }) {
         <button className="secondary small" onClick={() => set(undefined)}>Remove item</button>
       </div>
       {pasteError && <div className="bad">{pasteError}</div>}
+      {pasteWarnings.length > 0 && (
+        <div className="warn-bar">
+          Pasted, but these lines were not turned into mods and are not counted: {pasteWarnings.join("; ")}
+        </div>
+      )}
       <div className="row wrap">
         <label>
           Rarity
@@ -212,8 +221,9 @@ function ItemCompare({ slot, item }: { slot: ItemSlot; item: BuildItem }) {
       });
     }, 60);
     return () => clearTimeout(t);
-    // Only the candidate matters here; the current build is read when the candidate is set.
-  }, [candidate]);
+    // Recompute when the candidate, the equipped build or the slot changes: the "now" side moves with
+    // gear and weapon-set switches, and the comparison must not keep an old answer.
+  }, [candidate, build, data]);
 
   const resolveText = async (text: string): Promise<boolean> => {
     setError(undefined);

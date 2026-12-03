@@ -47,7 +47,9 @@ export function activeTreeNodes(build: Build): number[] {
   const weaponSet = build.config.counters?.weaponSet === 2 ? 2 : 1;
   const activeSet = weaponSet === 2 ? build.tree.weaponSet2 : build.tree.weaponSet1;
   const inactiveSet = new Set(weaponSet === 2 ? (build.tree.weaponSet1 ?? []) : (build.tree.weaponSet2 ?? []));
-  return [...new Set([...build.tree.nodes, ...(activeSet ?? [])])].filter((id) => !inactiveSet.has(id));
+  const keep = new Set(activeSet ?? []);
+  // A node listed in both sets is active with either; only nodes exclusive to the other set drop.
+  return [...new Set([...build.tree.nodes, ...(activeSet ?? [])])].filter((id) => !inactiveSet.has(id) || keep.has(id));
 }
 
 export function calcBuild(gd: GameData, build: Build, opts: CalcBuildOptions = {}): BuildResult {
@@ -85,7 +87,10 @@ export function calcBuild(gd: GameData, build: Build, opts: CalcBuildOptions = {
   }
 
   // 3. Items.
-  const jewelSlots = build.tree.jewels ? new Set(Object.entries(build.tree.jewels).filter(([sock]) => treeNodes.includes(Number(sock))).map(([, slot]) => slot)) : undefined;
+  // A jewel only counts while its socket is allocated. The mapping (tree.jewels) is optional: the
+  // slot name carries the socket hash, so an editor-made "Jewel <node>" with no mapping still works.
+  const allocatedJewelNodes = new Set(treeNodes.filter((id) => gd.tree.nodes.get(id)?.kind === "jewel"));
+  const jewelAllowed = (slot: string) => allocatedJewelNodes.has(Number(slot.slice(6)));
   const itemDefences: ItemDefence[] = [];
   let skippedSlots = 0;
   for (const [slot, item] of Object.entries(build.items) as [ItemSlot, BuildItem][]) {
@@ -95,7 +100,7 @@ export function calcBuild(gd: GameData, build: Build, opts: CalcBuildOptions = {
       continue;
     }
     if (/^(Weapon|Offhand) [12]$/.test(slot) && !slot.endsWith(String(weaponSet))) continue;
-    if (slot.startsWith("Jewel ") && jewelSlots && !jewelSlots.has(slot)) continue;
+    if (slot.startsWith("Jewel ") && !jewelAllowed(slot)) continue;
     if (!gd.baseItems.has(item.baseId)) warnings.push(`${slot}: unknown base ${item.baseId}.`);
     const unknownMods = item.mods.filter((m) => !gd.mods.has(m.id)).map((m) => m.id);
     if (unknownMods.length) warnings.push(`${slot}: unknown mods ${unknownMods.join(", ")}.`);
@@ -217,17 +222,19 @@ function calcSkillGroup(
     warnings.push(`${skill.name}: no minion data for this skill yet (needs the game data extraction).`);
   }
   if (gd.minionsForSkill(skill.id).length) {
-    const minionLevel = group.minionLevel ?? build.level;
-    if (group.minionLevel === undefined) warnings.push(`${skill.name}: minion level not set, using character level ${build.level}.`);
     const r = calcMinionGem(gd, collector, player, {
       skillId: skill.id,
       level: group.active.level,
       supports: supports.map((s) => ({ skillId: s.skillId, level: s.level })),
-      minionLevel,
+      // The gem's own level for the minion level unless the group overrides it; the character level
+      // is only a fallback for game data that states nothing.
+      minionLevel: group.minionLevel,
+      playerLevel: build.level,
       count: group.minionCount,
       conditions,
       enemy,
     });
+    if (r.minionLevelSource === "assumed") warnings.push(`${skill.name}: no minion level in the game data for gem level ${group.active.level}; using ${r.minionLevel}.`);
     const ctx = context([], conditions);
     const minions = r.minions.map((m) => {
       const variety = gd.monsterVarieties.get(m.id)!;

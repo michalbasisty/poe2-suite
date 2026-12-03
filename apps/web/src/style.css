@@ -314,6 +314,29 @@ tr.outlier td { color: var(--dim); text-decoration: line-through; }
 tr.unpriced td { color: var(--dim); }
 .table-scroll { overflow-x: auto; }
 
+/* A result whose inputs no longer match, and bars that say so. */
+.result.stale { opacity: 0.72; }
+.warn-bar {
+  background: rgba(210, 101, 90, 0.08);
+  border: 1px solid rgba(210, 101, 90, 0.28);
+  border-left: 2px solid var(--bad);
+  color: #eab9b2;
+  border-radius: 4px;
+  padding: 6px 10px;
+  margin: 6px 0;
+  font-size: 13px;
+}
+.link-btn {
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  padding: 0;
+  cursor: pointer;
+}
+.why { color: var(--dim); font-size: 12px; }
+
 /* ---- stash ------------------------------------------------------------ */
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
 .chip {

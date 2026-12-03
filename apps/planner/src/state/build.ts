@@ -45,7 +45,22 @@ export function reduce(b: Build, a: BuildAction): Build {
     case "deallocate": {
       const drop = new Set(a.nodes);
       const choices = Object.fromEntries(Object.entries(b.tree.choices ?? {}).filter(([k]) => !drop.has(Number(k))));
-      return { ...b, tree: { ...b.tree, nodes: b.tree.nodes.filter((n) => !drop.has(n)), choices } };
+      // A removed node must not linger in a weapon set either, or the engine keeps activating it.
+      const strip = (ids?: number[]) => {
+        if (!ids) return ids;
+        const left = ids.filter((n) => !drop.has(n));
+        return left.length ? left : undefined;
+      };
+      const tree = {
+        ...b.tree,
+        nodes: b.tree.nodes.filter((n) => !drop.has(n)),
+        choices,
+        weaponSet1: strip(b.tree.weaponSet1),
+        weaponSet2: strip(b.tree.weaponSet2),
+      };
+      if (!tree.weaponSet1) delete tree.weaponSet1;
+      if (!tree.weaponSet2) delete tree.weaponSet2;
+      return { ...b, tree };
     }
     case "choice": {
       const choices = { ...(b.tree.choices ?? {}) };

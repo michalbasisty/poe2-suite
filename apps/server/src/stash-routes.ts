@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import {
   diffSnapshots,
   fetchStashWithSession,
-  itemKey,
+  overrideKey,
   ManualPrices,
   NinjaPrices,
   sellList,
@@ -62,9 +62,7 @@ export function stashRoutes(deps: {
     else if (b.json) next = stashFromJson(b.json as Parameters<typeof stashFromJson>[0], league, b.tabName || "Imported");
     else return c.json({ error: "Send `text` (pasted items) or `json` (stash tab JSON)." }, 400);
     if (!next.tabs.some((t) => t.items.length)) return c.json({ error: "No items found in what you sent." }, 400);
-    const prev = b.replace ? null : await store.get<Stash | null>("stash", null);
-    const stash = merge(prev, next);
-    await store.set("stash", stash);
+    const stash = await store.update<Stash | null>("stash", null, (prev) => merge(b.replace ? null : prev, next));
     return c.json(summary(stash));
   });
 
@@ -75,17 +73,13 @@ export function stashRoutes(deps: {
     if (!b.accountName) return c.json({ error: "accountName is required (Name#1234)." }, 400);
     const league = b.league || deps.league;
     const next = await fetchStashWithSession(client, { league, accountName: b.accountName, tabIndexes: b.tabIndexes });
-    const stash = merge(await store.get<Stash | null>("stash", null), next);
-    await store.set("stash", stash);
+    const stash = await store.update<Stash | null>("stash", null, (prev) => merge(prev, next));
     return c.json(summary(stash));
   });
 
   app.delete("/tabs/:id", async (c) => {
-    const s = await store.get<Stash | null>("stash", null);
-    if (!s) return c.json(summary(null));
-    s.tabs = s.tabs.filter((t) => t.id !== c.req.param("id"));
-    await store.set("stash", s);
-    return c.json(summary(s));
+    const stash = await store.update<Stash | null>("stash", null, (s) => (s ? { ...s, tabs: s.tabs.filter((t) => t.id !== c.req.param("id")) } : s));
+    return c.json(summary(stash));
   });
 
   app.delete("/", async (c) => {
@@ -94,13 +88,22 @@ export function stashRoutes(deps: {
   });
 
   app.get("/overrides", async (c) => c.json({ overrides: await store.get<Overrides>("overrides", {}) }));
+  /**
+   * Set or clear the price of one exact item. Stored as "<league>|<overrideKey>" so a price set in
+   * one league does not follow the same item into the next, and two rares on one base don't share it.
+   */
   app.put("/overrides", async (c) => {
-    const b = await c.req.json<{ key?: string; amount?: number; currency?: string }>();
+    const b = await c.req.json<{ key?: string; amount?: number; currency?: string; league?: string }>();
     if (!b.key) return c.json({ error: "key is required" }, 400);
-    const o = await store.get<Overrides>("overrides", {});
-    if (b.amount && b.amount > 0 && b.currency) o[b.key] = { amount: b.amount, currency: b.currency };
-    else delete o[b.key];
-    await store.set("overrides", o);
+    const stash = await store.get<Stash | null>("stash", null);
+    const league = b.league || stash?.league || deps.league;
+    const k = `${league}|${b.key}`;
+    const o = await store.update<Overrides>("overrides", {}, (cur) => {
+      const next = { ...cur };
+      if (b.amount && b.amount > 0 && b.currency) next[k] = { amount: b.amount, currency: b.currency };
+      else delete next[k];
+      return next;
+    });
     return c.json({ overrides: o });
   });
 
@@ -113,25 +116,41 @@ export function stashRoutes(deps: {
     const ninjaRates = await ninja.rates(stash.league).catch(() => ({}));
     // ninja rates are in its primary currency; re-express them in our base currency.
     const rates: Record<string, number> = { ...ninjaRates, ...(b.rates ?? {}) };
-    const sources: PriceSource[] = [new ManualPrices(await store.get<Overrides>("overrides", {})), ninja];
+    const sources: PriceSource[] = [new ManualPrices(await store.get<Overrides>("overrides", {}), stash.league), ninja];
     const lookups = deps.directLookup ? (b.tradeLookups ?? 10) : 0;
     const trade = new TradePrices(checker, { maxLookups: lookups });
     if (lookups > 0) sources.push(trade);
 
     const v = await valueStash(stash, sources, { baseCurrency: base, rates });
-    const snaps = await store.get<Snapshot[]>("snapshots", []);
     const snap = snapshotOf(v);
-    const prev = [...snaps].reverse().find((s) => s.league === snap.league && s.baseCurrency === snap.baseCurrency);
-    snaps.push(snap);
-    await store.set("snapshots", snaps.slice(-500));
+    const prev = await store.update<Snapshot[]>("snapshots", [], (snaps) => {
+      snaps.push(snap);
+      return snaps.slice(-500);
+    });
+    const before = [...prev].reverse().slice(1).find((s) => s.league === snap.league && s.baseCurrency === snap.baseCurrency);
+
+    // Why an item has no price: the sources know, and for the rest the reason is structural.
+    const reasonFor = (i: (typeof v.items)[number]): string | undefined => {
+      if (i.value !== undefined) return undefined;
+      const fromTrade = trade.reasons.get(i.id);
+      if (fromTrade) return fromTrade;
+      if (i.price) return `price is in a currency with no exchange rate`;
+      const lookupable = i.item.rarity === "Rare" || i.item.rarity === "Unique";
+      if (lookupable) {
+        if (!deps.directLookup) return "trade lookups are off (POE2_DIRECT_LOOKUP=0)";
+        if (lookups === 0) return "trade lookups set to 0 for this run";
+        return `over the ${lookups}-lookup limit for this run`;
+      }
+      return "no price table knows this item";
+    };
 
     return c.json({
       valuation: {
         ...v,
-        items: v.items.map((i) => ({ ...i, key: itemKey(i.item) })),
+        items: v.items.map((i) => ({ ...i, key: overrideKey(i.item), reason: reasonFor(i) })),
       },
       sell: sellList(v, { minValue: b.minSell ?? 5, rates }).map((s) => ({ id: s.item.id, note: s.note, value: s.value })),
-      change: prev ? diffSnapshots(prev, snap) : null,
+      change: before ? diffSnapshots(before, snap) : null,
       warnings: [
         ...[...ninja.errors.keys()].length ? [`poe.ninja: ${ninja.errors.size} price table(s) failed to load`] : [],
         ...(trade.stoppedEarly ? [`Trade lookups stopped early: ${trade.stoppedEarly}`] : []),

@@ -5,6 +5,7 @@ import {
   diffSnapshots,
   ManualPrices,
   NinjaPrices,
+  overrideKey,
   parsedItemFromApi,
   parseNinjaOverview,
   PriceChecker,
@@ -62,6 +63,40 @@ describe("poe.ninja parsing", () => {
   it("reads the item overview shape", () => {
     const r = parseNinjaOverview({ lines: [{ name: "Blackheart", chaosValue: 30, divineValue: 0.1 }] }, "unique");
     expect(r.entries[0]).toMatchObject({ key: "unique:blackheart", amount: 30, currency: "chaos" });
+  });
+});
+
+describe("manual overrides", () => {
+  const rare = (base: string, mod: string) => ({
+    itemClass: "Sword",
+    rarity: "Rare" as const,
+    name: "Doom Edge",
+    baseType: base,
+    corrupted: false,
+    unidentified: false,
+    mirrored: false,
+    properties: [],
+    requirements: {},
+    mods: [{ text: mod, source: "explicit" as const, values: [10] }],
+    unparsed: [],
+  });
+
+  it("keys an override by the item's own mods, not just its base", () => {
+    const a = overrideKey(rare("Expert Blade", "+10 to Strength"));
+    const b = overrideKey(rare("Expert Blade", "+20 to Dexterity"));
+    expect(a).not.toBe(b);
+    expect(a).toBe(overrideKey(rare("Expert Blade", "+10 to Strength")));
+    // A unique or currency is one thing wherever it drops.
+    expect(overrideKey({ ...rare("X", "+1"), rarity: "Unique", name: "Blackheart" })).toBe("unique:blackheart");
+  });
+
+  it("applies an override only in the league it was set in", async () => {
+    const item = rare("Expert Blade", "+10 to Strength");
+    const prices = { [`Standard|${overrideKey(item)}`]: { amount: 7, currency: "exalted" } };
+    const inStandard = await new ManualPrices(prices, "Standard").priceMany([{ id: "a", tabId: "t", item, quantity: 1 }], "Standard");
+    const inLeague = await new ManualPrices(prices, "Standard").priceMany([{ id: "a", tabId: "t", item, quantity: 1 }], "Dawn of the Hunt");
+    expect(inStandard.get("a")).toMatchObject({ amount: 7, source: "manual" });
+    expect(inLeague.size).toBe(0);
   });
 });
 

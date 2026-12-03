@@ -43,13 +43,22 @@ export function buildItemStats(gd: GameData, item: BuildItem): Record<string, nu
     });
   }
   for (const [id, v] of Object.entries(item.extraStats ?? {})) stats[id] = (stats[id] ?? 0) + v;
-  // Socketed runes / soul cores: what a rune grants depends on the item class. A stat the item
-  // already has from a mod is not added twice (copied text and PoB list the rune's mod as well).
+  // Socketed runes / soul cores: what a rune grants depends on the item class. Copied text and PoB
+  // also list each rune's line (as a "rune" mod, or as an unmapped raw stat), so only those lines are
+  // skipped: a stat that merely coincides with an affix still stacks, and two runes stack twice.
   if (base && item.socketed?.length) {
+    const fromText = new Set<string>(Object.keys(item.extraStats ?? {}));
+    for (const ref of item.mods) {
+      if (ref.kind !== "rune") continue;
+      for (const s of gd.mods.get(ref.id)?.stats ?? []) fromText.add(s.id);
+    }
     for (const runeId of item.socketed) {
       const effect = runeEffect(gd, runeId, base.itemClass);
       if (!effect) continue;
-      for (const [id, v] of Object.entries(effect.stats)) if (!(id in stats)) stats[id] = v;
+      for (const [id, v] of Object.entries(effect.stats)) {
+        if (fromText.has(id)) continue;
+        stats[id] = (stats[id] ?? 0) + v;
+      }
     }
   }
   return stats;

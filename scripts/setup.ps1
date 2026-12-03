@@ -87,6 +87,9 @@ pnpm build
 if ($LASTEXITCODE -ne 0) { Fail "Web build failed." }
 
 Step "Packaging the in-game overlay"
+# The craft page reads public/craft-data.json; without this step a fresh checkout has an empty page.
+pnpm --filter '@poe2/overlay' data
+if ($LASTEXITCODE -ne 0) { Fail "Craft data bundle failed (public/craft-data.json)." }
 pnpm --filter '@poe2/overlay' package
 if ($LASTEXITCODE -ne 0) { Write-Host "Overlay packaging failed; PoE2-Crafter.cmd can still run it from the repo." -ForegroundColor Yellow }
 
