@@ -88,8 +88,8 @@ pnpm planner                    # writes the planner data bundle, then API :8787
 Game data:
 
 ```bash
-pnpm --filter @poe2/gamedata update          # whole pipeline locally: latest patch -> dump -> build-data -> uniques -> diff
-pnpm --filter @poe2/gamedata update --patch 1.0.0.0
+pnpm --filter @poe2/gamedata run update-data          # whole pipeline locally: latest patch -> dump -> build-data -> uniques -> diff
+pnpm --filter @poe2/gamedata run update-data --patch 1.0.0.0
 pnpm --filter @poe2/gamedata latest          # print the newest patch version
 pnpm --filter @poe2/gamedata repoe          # RePoE export only (fallback / cross-check)
 pnpm --filter @poe2/gamedata compare         # our build vs RePoE
@@ -226,6 +226,15 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     Damage"), which is the fastest way to compare the planner with the game. Verified against the
     installed client as well as the CDN patch (`Bundles2` read directly): same 12 rows, same six
     `StartingPassiveSkills` rows, Witch and Sorceress both on `Witch2`.
+    Deeper check of the "Witch starts with Minion Damage" report (4 Dec): the installed
+    `Metadata/PassiveSkillGraph.psg` has the same six roots and links the Witch start to `4739 Spell
+    Damage` (10%) and `44871 Energy Shield` (10) plus the six ascendancy entries. The 8% `Spell and
+    Minion Damage` nodes that the report showed (graph ids 19602, 27052, …) exist as `PassiveSkills`
+    rows but are **not in the graph at all**; the tree's own `Spell and Minion Damage` nodes are 10%
+    (14033, 36286, 41130) and ~3,700 units from the start. So the planner matches the client; that
+    screenshot is not this game's Witch start (PoE 1, also installed here, has an 8% node of exactly
+    that name at the Witch's opening). The extraction itself was re-run from scratch to rule out stale
+    data: same 5,152 nodes, same values.
 11b. **Minion planner milestone** (engine-plan Dec 5–9): 10 minion setups checked against in-game numbers.
 12. README rewritten on 3 Dec around runnable examples (dropped this item).
 12b. **Deferred from the 4 Dec review (known, not fixed):** ailment damage is derived from the
@@ -391,6 +400,10 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
 
 ## Gotchas
 
+- **`pnpm --filter <pkg> update` is pnpm's updater, not our script.** pnpm runs its own command when the
+  name matches one (`update`, `install`, `add`, …), so the documented gamedata refresh silently did
+  nothing but re-resolve dependencies. The script is now also called `update-data`; always use
+  `pnpm --filter @poe2/gamedata run update-data` (4 Dec, found while checking a tree complaint).
 - **EPERM on this drive** (4 Dec): the machine refused writes in `apps/overlay/node_modules/.vite-temp`
   (Vite's config temp file) and `.data\pids.json` in the same run, and both paths were writable again
   seconds later — a scanner or filter driver holding new files, not a permissions problem. Vite's

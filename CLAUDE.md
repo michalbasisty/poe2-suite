@@ -13,7 +13,7 @@ pnpm test                 # vitest, offline; run before every commit
 pnpm typecheck            # tsc --noEmit over the whole repo
 pnpm dev                  # price checker + stash: web :5173, API :8787 (pnpm dev:mock = no GGG calls)
 pnpm planner              # planner :5174 + API :8787 (writes apps/planner/public/data/planner-data.json first)
-pnpm --filter @poe2/gamedata update      # extract newest patch into .cache/gamedata/<patch>
+pnpm --filter @poe2/gamedata run update-data      # extract newest patch into .cache/gamedata/<patch>
 pnpm --filter @poe2/engine coverage      # stat coverage report
 pnpm --filter @poe2/import selfcheck     # item text -> mod ids round-trip
 ```

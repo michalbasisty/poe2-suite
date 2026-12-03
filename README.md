@@ -257,7 +257,7 @@ A portable build lives in `overlay-app\PoE2Crafter\`; rebuild it after a data up
 ### Game data
 
 ```bash
-pnpm --filter @poe2/gamedata update          # newest patch: dump -> build -> uniques -> diff
+pnpm --filter @poe2/gamedata run update-data          # newest patch: dump -> build -> uniques -> diff
 pnpm --filter @poe2/gamedata verify-client   # compare the dump with the installed game client
 pnpm --filter @poe2/engine coverage          # how much of the game's stats the engine understands
 ```

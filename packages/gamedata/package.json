@@ -17,6 +17,7 @@
     "compare": "tsx scripts/compare.ts",
     "latest": "tsx scripts/latest.ts",
     "update": "tsx scripts/update.ts",
+    "update-data": "tsx scripts/update.ts",
     "uniques": "tsx scripts/uniques.ts",
     "verify-client": "tsx scripts/verify-client.ts"
   },
