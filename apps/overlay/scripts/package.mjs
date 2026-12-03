@@ -1,6 +1,6 @@
 // Build a portable Windows folder: Electron runtime + the built panel + the craft data.
 // Usage: pnpm --filter @poe2/overlay package   (builds the renderer first)
-import { cpSync, existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, renameSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join, resolve } from "node:path";
 
@@ -61,4 +61,9 @@ retry("Copying the panel", () => cpSync(join(appDir, "dist"), join(app, "dist"),
 writeFileSync(join(app, "package.json"), JSON.stringify({ name: "poe2-crafter", version: "0.1.0", main: "electron/main.cjs" }, null, 2));
 
 retry("Renaming the exe", () => renameSync(join(out, "electron.exe"), join(out, "PoE2Crafter.exe")));
-console.log(`Packaged: ${join(out, "PoE2Crafter.exe")}`);
+// cpSync keeps electron.exe's own timestamp, which is older than our sources: without this the
+// launcher would think the package is stale on every start and rebuild it again.
+const exe = join(out, "PoE2Crafter.exe");
+const now = new Date();
+utimesSync(exe, now, now);
+console.log(`Packaged: ${exe}`);

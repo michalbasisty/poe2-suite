@@ -380,8 +380,9 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
   clearing stale temp files, the pid write retries before falling back to the namespaced `%TEMP%` file,
   and `stop.ps1` now reads every pid file instead of the first. `package.mjs` retries the copy/rename
   operations and kills only this checkout's `PoE2Crafter.exe` (it used to kill every copy on the PC,
-  which is the wrong thing with two checkouts). A rebuild that still fails leaves the previous build in
-  place; the app keeps running.
+  which is the wrong thing with two checkouts). It also stamps the exe with the current time: `cpSync`
+  keeps electron.exe's old timestamp, so the launcher used to call the package stale on every start.
+  A rebuild that still fails leaves the previous build in place; the app keeps running.
 - The scheduled workflow only runs from `main`.
 - `pathofexile-dat` and PoB Lua were blocked in the cloud sessions; locally you can run `update` directly.
 - GGG's 429 response carries no `X-Rate-Limit-*` headers, only `Retry-After`; the limiter falls back to
