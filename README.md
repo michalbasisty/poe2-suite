@@ -19,7 +19,7 @@ milestones: [docs/engine-plan.md](docs/engine-plan.md). Item runes and soul core
 class (their stats differ per slot); the game's "Bonded:" bonus is reported, not applied yet.
 
 ```bash
-pnpm --filter @poe2/gamedata update    # game data for the current patch into .cache/gamedata/
+pnpm --filter @poe2/gamedata update         # game data for the current patch into .cache/gamedata/\npnpm --filter @poe2/gamedata verify-client # compare the dump with the installed game client
 pnpm --filter @poe2/engine coverage    # how much of the game's stats the engine understands
 ```
 

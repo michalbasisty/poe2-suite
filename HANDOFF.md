@@ -98,7 +98,7 @@ pnpm --filter @poe2/import selfcheck         # item text -> mod id round-trip
 pnpm --filter @poe2/planner data --dir .cache/gamedata/<patch>   # planner bundle from a specific build
 ```
 
-Or download what the workflow built instead of running the dump locally:
+`pnpm --filter @poe2/gamedata verify-client` compares the installed client (E:\steam\...\Bundles2) with the dump table by table.\n\nOr download what the workflow built instead of running the dump locally:
 `gh run download <run-id> -n gamedata-<patch> -D .cache/gamedata/<patch>`
 (the workflow uploads `gamedata-<patch>`, kept 90 days; list runs with `gh run list -w "Game data"`).
 

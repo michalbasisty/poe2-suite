@@ -200,6 +200,25 @@ kbd {
   background: var(--gold);
   border-color: var(--gold);
 }
+.item-mods {
+  margin-top: 6px;
+  max-height: 104px;
+  overflow-y: auto;
+  border-top: 1px solid var(--line-soft);
+  padding-top: 4px;
+}
+.item-mod {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  gap: 6px;
+  align-items: baseline;
+  padding: 1px 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+.item-mod.unmatched {
+  color: var(--warn);
+}
 .mods-read {
   margin-left: auto;
   color: var(--dim);

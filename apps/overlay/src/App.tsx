@@ -165,6 +165,18 @@ export function App() {
                 {affixes.matched} matched{affixes.unmatched ? ` · ${affixes.unmatched} unmatched` : ""}
               </span>
             </div>
+            {state.mods.length > 0 && (
+              <div className="item-mods" title="Modifiers copied from the item">
+                {state.mods.map((m, i) => (
+                  <div key={`${m.text}-${i}`} className={`item-mod ${m.matched ? "" : "unmatched"}`}>
+                    <span className={`side ${m.gen === "prefix" ? "p" : m.gen === "suffix" ? "s" : ""}`}>
+                      {m.gen === "prefix" ? "P" : m.gen === "suffix" ? "S" : "?"}
+                    </span>
+                    <span>{m.text}</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
 
           <nav className="currencies" aria-label="Currency">
