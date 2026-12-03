@@ -85,6 +85,14 @@ export interface EssenceEffect {
   text: string;
 }
 
+/** An Omen: a consumable that changes the next use of one currency. */
+export interface Omen {
+  id: string;
+  name: string;
+  /** The game's own text, which names the currency it affects. */
+  description: string;
+}
+
 export interface Essence {
   /** Metadata path of the essence currency item. */
   id: string;

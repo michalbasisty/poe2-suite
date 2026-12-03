@@ -784,8 +784,7 @@ export function buildEssences(t: Tables, mods: Record<string, unknown>): { essen
 /**
  * GameConstants: engine numbers the game ships as data (ailment magnitudes and durations, deflect
  * share, max evade, impale, cull thresholds, rage, ...). Value/Divisor gives the real number.
- */
-export function buildGameConstants(t: Tables): Record<string, number> {
+ */export function buildGameConstants(t: Tables): Record<string, number> {
   const out: Record<string, number> = {};
   for (const row of t.GameConstants ?? []) {
     const id = String(row.Id ?? "").trim();
@@ -793,6 +792,24 @@ export function buildGameConstants(t: Tables): Record<string, number> {
     const divisor = Number(row.Divisor ?? 1) || 1;
     const value = Number(row.Value ?? 0);
     if (Number.isFinite(value)) out[id] = value / divisor;
+  }
+  return out;
+}
+
+/**
+ * Omens: currency items whose own description says which currency they change ("your next Chaos Orb
+ * will remove the lowest level modifier"). We keep name + text; the crafter matches the currency.
+ */
+export function buildOmens(t: Tables): Record<string, { id: string; name: string; description: string }> {
+  const bases = t.BaseItemTypes ?? [];
+  const currency = t.CurrencyItems ?? [];
+  const out: Record<string, { id: string; name: string; description: string }> = {};
+  for (const row of currency) {
+    const base = bases[row.BaseItemType];
+    if (!base || !/omen/i.test(String(base.Name ?? ""))) continue;
+    if (!row.Description) continue;
+    const description = stripMarkup(String(row.Description)).replace(/\s+/g, " ").trim();
+    out[base.Id] = { id: base.Id, name: base.Name, description };
   }
   return out;
 }
@@ -870,6 +887,10 @@ export function buildFromDump(
   const gameConstants = buildGameConstants(dump.tables);
   files.set("game_constants.min.json", gameConstants);
   counts.gameConstants = Object.keys(gameConstants).length;
+
+  const omens = buildOmens(dump.tables);
+  files.set("omens.min.json", omens);
+  counts.omens = Object.keys(omens).length;
 
   for (const [id, tree] of buildPassiveTrees(dump)) files.set(`passive_skill_trees/${id}.min.json`, tree);
   const tree = files.get("passive_skill_trees/Default.min.json") as any;

@@ -338,6 +338,30 @@ h3 {
 .essence-text {
   color: var(--muted);
 }
+.omens {
+  border: 1px solid var(--line-soft);
+  border-radius: 4px;
+  padding: 5px 8px 7px;
+  margin-bottom: 6px;
+}
+.omen {
+  display: flex;
+  gap: 8px;
+  padding: 3px 0;
+  border-top: 1px solid var(--line-soft);
+  font-size: 11.5px;
+}
+.omen:first-of-type {
+  border-top: 0;
+}
+.omen-name {
+  flex: none;
+  width: 172px;
+  color: #b7a6d8;
+}
+.omen-text {
+  color: var(--muted);
+}
 .list-head {
   display: flex;
   align-items: center;

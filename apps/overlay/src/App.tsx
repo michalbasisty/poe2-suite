@@ -249,6 +249,18 @@ function OutcomePanel({ outcome, filter, setFilter }: { outcome: CraftOutcome; f
         </div>
       )}
 
+      {outcome.omens && (
+        <div className="omens">
+          <h3>Omens that change this</h3>
+          {outcome.omens.map((o) => (
+            <div key={o.name} className="omen">
+              <span className="omen-name">{o.name}</span>
+              <span className="omen-text">{o.description}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
       {outcome.adds && outcome.adds.length > 0 && (
         <>
           <div className="list-head">

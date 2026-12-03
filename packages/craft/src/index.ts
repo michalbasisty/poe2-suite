@@ -32,6 +32,13 @@ export interface CraftData {
   bases: CraftBase[];
   mods: CraftMod[];
   essences?: CraftEssence[];
+  omens?: CraftOmen[];
+}
+
+/** An Omen and the game text that names the currency it changes. */
+export interface CraftOmen {
+  name: string;
+  description: string;
 }
 
 /** An essence and the modifier it guarantees for each item class. */
@@ -78,6 +85,8 @@ export interface CraftOutcome {
   removes?: RemovalChance[];
   /** Essences that apply to this item, each guaranteeing one modifier. */
   essences?: { name: string; text: string; tier: number; perfect: boolean; description?: string }[];
+  /** Omens whose own text names this currency. */
+  omens?: CraftOmen[];
   /** True when the currency only rerolls numbers / rarity. */
   rerolls?: boolean;
 }
@@ -212,6 +221,21 @@ function addOutcome(data: CraftData, base: CraftBase, state: CraftState, id: str
   return { id, label, note: note ?? (factor === 0.5 ? "Adds one modifier; the side is picked first (50/50), then the affix." : "Adds one modifier from the open affix."), adds };
 }
 
+/** Currency name each omen mentions in its own text, to attach it to that currency's panel. */
+const OMEN_CURRENCY: Record<string, RegExp> = {
+  transmutation: /\bTransmutation\b/i,
+  alchemy: /\bAlchemy\b/i,
+  augmentation: /\bAugmentation\b/i,
+  alteration: /\bAlteration\b/i,
+  regal: /\bRegal\b/i,
+  exalted: /\bExalted\b/i,
+  chaos: /\bChaos Orb\b/i,
+  annulment: /\bAnnulment\b/i,
+  scouring: /\bScouring\b/i,
+  divine: /\bDivine\b/i,
+  vaal: /\bVaal\b/i,
+};
+
 /** Every currency that can change this item, with what it can produce. */
 export function craftOutcomes(data: CraftData, base: CraftBase, state: CraftState): CraftOutcome[] {
   const s = affixState(state);
@@ -296,10 +320,15 @@ export function craftOutcomes(data: CraftData, base: CraftBase, state: CraftStat
     const note = descriptions.size === 1 ? [...descriptions][0]! : "Guarantees one modifier; the game text differs per essence (hover a row).";
     out.push({ id: "essence", label: "Essence", note, essences });
   }
+  const withOmens = out.map((o) => {
+    const re = OMEN_CURRENCY[o.id];
+    const omens = re ? (data.omens ?? []).filter((m) => re.test(m.description)) : [];
+    return omens.length ? { ...o, omens } : o;
+  });
   if (s.unmatched) {
-    return out.map((o) => ({ ...o, note: [o.note, `${s.unmatched} copied line(s) did not match, so the slots may be off`].filter(Boolean).join(" · ") }));
+    return withOmens.map((o) => ({ ...o, note: [o.note, `${s.unmatched} copied line(s) did not match, so the slots may be off`].filter(Boolean).join(" · ") }));
   }
-  return out;
+  return withOmens;
 }
 
 export interface GroupedMod {

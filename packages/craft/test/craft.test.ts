@@ -24,6 +24,7 @@ const data: CraftData = {
       byClass: { "Body Armour": { modId: "p2", text: "+(20-30) to maximum Life" } },
     },
   ],
+  omens: [{ name: "Omen of Whittling", description: "your next Chaos Orb will remove the lowest level modifier" }],
   bases: [
     { id: "robe", name: "Test Robe", itemClass: "Body Armour", tags: ["armour", "body_armour", "default"] },
     { id: "ring", name: "Test Ring", itemClass: "Ring", tags: ["ring", "default"] },
@@ -150,6 +151,14 @@ describe("crafting outcomes", () => {
     expect(craftOutcomes(data, robe, magic).some((o) => o.id === "essence")).toBe(false);
     const ring = stateFromParsed(data, { baseType: "Test Ring", rarity: "Rare", itemLevel: 80, mods: [] })!;
     expect(craftOutcomes(data, data.bases[1]!, ring).some((o) => o.id === "essence")).toBe(false);
+  });
+
+  it("attaches omens that name the currency in their own text", () => {
+    const state = stateFromParsed(data, { baseType: "Test Robe", rarity: "Rare", itemLevel: 80, mods: [{ text: "27% increased Armour", source: "explicit" }] })!;
+    const chaos = craftOutcomes(data, robe, state).find((o) => o.id === "chaos")!;
+    expect(chaos.omens?.map((o) => o.name)).toEqual(["Omen of Whittling"]);
+    const exalted = craftOutcomes(data, robe, state).find((o) => o.id === "exalted")!;
+    expect(exalted.omens).toBeUndefined();
   });
 
   it("offers Vaal corrupted implicits regardless of the affix slots", () => {
