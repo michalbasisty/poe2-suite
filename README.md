@@ -29,6 +29,22 @@ apps/cli            `pnpm price`
 
 ## Quick start
 
+### Install on Windows (one double-click)
+
+1. Install **Node 22+** from nodejs.org (pnpm comes with it through corepack).
+2. Double-click **`Setup.cmd`**. It installs dependencies, writes `.env`, downloads the game data if
+   missing, builds the web app, the planner and the overlay, runs the tests, and puts a **PoE 2 tools**
+   shortcut on your desktop.
+3. Double-click **`Start.cmd`** (or that shortcut). It starts the API and web app at
+   <http://127.0.0.1:8787>, the planner at <http://localhost:5174>, and the in-game overlay, then opens
+   the browser. Close the window, or run **`Stop.cmd`**, to stop everything.
+
+`Start.cmd` only needs the builds that `Setup.cmd` produced; after a code change run `pnpm build`,
+`pnpm --filter @poe2/planner data` or `pnpm --filter @poe2/overlay package` as needed. How to test each
+part, with fixtures and what "pass" looks like: **[TESTING.md](TESTING.md)**.
+
+### Develop
+
 Needs Node 22+ and pnpm 10.
 
 ```bash
@@ -38,7 +54,8 @@ pnpm dev                               # UI http://localhost:5173, API :8787
 pnpm dev:mock                          # same, generated data, nothing sent to GGG
 pnpm planner                           # planner http://localhost:5174 (+ API :8787)
 pnpm overlay                           # crafting overlay (builds its data first)
-pnpm test                              # 182 unit tests, offline
+pnpm test                              # 194 unit tests, offline
+pnpm smoke                             # overlay screenshot, see TESTING.md
 pnpm typecheck
 ```
 

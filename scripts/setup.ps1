@@ -1,0 +1,90 @@
+# One-time setup for poe2-suite on Windows. Run Setup.cmd (double-click) or:
+#   powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup.ps1
+# It installs dependencies, writes .env, fetches game data, builds the three apps and checks them.
+$ErrorActionPreference = "Stop"
+$root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
+Set-Location $root
+
+function Step($text) { Write-Host ""; Write-Host "== $text" -ForegroundColor Cyan }
+function Fail($text) { Write-Host "!! $text" -ForegroundColor Red; exit 1 }
+
+Step "Checking Node and pnpm"
+$node = (node -v 2>$null)
+if (-not $node) { Fail "Node.js is not installed. Install Node 22 or newer from https://nodejs.org and run Setup.cmd again." }
+$major = [int](($node -replace "^v", "") -split "\.")[0]
+if ($major -lt 22) { Write-Host "Node $node found; 22 or newer is expected. Continuing." -ForegroundColor Yellow }
+$pnpm = (pnpm -v 2>$null)
+if (-not $pnpm) {
+  Write-Host "pnpm not found; enabling it through corepack..."
+  corepack enable
+  corepack prepare pnpm@10.28.0 --activate
+  $pnpm = (pnpm -v 2>$null)
+  if (-not $pnpm) { Fail "Could not enable pnpm. Install it from https://pnpm.io/installation and run Setup.cmd again." }
+}
+Write-Host "node $node, pnpm $pnpm"
+
+Step "Installing dependencies (pnpm install)"
+pnpm install
+if ($LASTEXITCODE -ne 0) { Fail "pnpm install failed." }
+
+Step "Environment file (.env)"
+if (Test-Path ".env") {
+  Write-Host ".env already exists; leaving it alone."
+} else {
+  $email = Read-Host "Contact email for the GGG User-Agent (blank for none)"
+  $agent = if ($email) { "poe2-suite/0.1 (contact: $email)" } else { "poe2-suite/0.1 (local)" }
+  $text = [IO.File]::ReadAllText((Join-Path $root ".env.example"))
+  $text = $text -replace 'POE2_USER_AGENT=".*"', ('POE2_USER_AGENT="' + $agent + '"')
+  [IO.File]::WriteAllText((Join-Path $root ".env"), $text, (New-Object System.Text.UTF8Encoding($false)))
+  Write-Host "Wrote .env with: $agent"
+}
+
+Step "Game data"
+$hasData = $false
+if (Test-Path ".cache/gamedata") {
+  $hasData = (Get-ChildItem ".cache/gamedata" -Directory | Where-Object { Test-Path (Join-Path $_.FullName "mods.min.json") }).Count -gt 0
+}
+if ($hasData) {
+  Write-Host "Game data present in .cache/gamedata."
+} else {
+  Write-Host "No game data yet. This downloads the newest patch from GGG's CDN; 2-15 minutes."
+  pnpm --filter '@poe2/gamedata' update
+  if ($LASTEXITCODE -ne 0) { Write-Host "Game data download failed. The price checker still works; the planner and item import need it." -ForegroundColor Yellow }
+}
+
+Step "Planner data bundle"
+pnpm --filter '@poe2/planner' data
+if ($LASTEXITCODE -ne 0) { Write-Host "Planner bundle failed; the planner will ask for it again on first start." -ForegroundColor Yellow }
+
+Step "Building the web app"
+pnpm build
+if ($LASTEXITCODE -ne 0) { Fail "Web build failed." }
+
+Step "Packaging the in-game overlay"
+pnpm --filter '@poe2/overlay' package
+if ($LASTEXITCODE -ne 0) { Write-Host "Overlay packaging failed; PoE2-Crafter.cmd can still run it from the repo." -ForegroundColor Yellow }
+
+Step "Checks"
+pnpm typecheck
+if ($LASTEXITCODE -ne 0) { Fail "Typecheck failed." }
+pnpm test
+if ($LASTEXITCODE -ne 0) { Fail "Tests failed." }
+
+Step "Desktop shortcut"
+try {
+  $ws = New-Object -ComObject WScript.Shell
+  $lnk = Join-Path ([Environment]::GetFolderPath("Desktop")) "PoE 2 tools.lnk"
+  $sc = $ws.CreateShortcut($lnk)
+  $sc.TargetPath = (Join-Path $root "Start.cmd")
+  $sc.WorkingDirectory = $root
+  $sc.IconLocation = "$env:SystemRoot\System32\shell32.dll,13"
+  $sc.Save()
+  Write-Host "Created $lnk"
+} catch {
+  Write-Host "Could not create the shortcut (not fatal): $_" -ForegroundColor Yellow
+}
+
+Write-Host ""
+Write-Host "Setup done." -ForegroundColor Green
+Write-Host "Start everything with Start.cmd or the 'PoE 2 tools' desktop shortcut."
+Write-Host "How to test each part: TESTING.md"

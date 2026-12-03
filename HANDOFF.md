@@ -257,6 +257,16 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     no network access. The `1-9` currency keys only act on the Craft tab. The packaged overlay was
     rebuilt and smoke-captured on all three tabs.
 
+19. **Install and test path (3 Dec):** `Setup.cmd` (double-click) checks Node/pnpm, runs `pnpm install`,
+    writes `.env` with the contact email it asks for, downloads game data when `.cache/gamedata` is
+    empty, builds the planner bundle, the web app and the packaged overlay, runs typecheck + tests and
+    puts a "PoE 2 tools" shortcut on the desktop. `Start.cmd` runs the API + built web on 8787, the
+    planner preview on 5174 (Vite `preview.proxy` forwards `/api` to 8787) and the overlay exe, opens
+    the browser, writes `.data/pids.json`; `Stop.cmd` kills the three process trees. `POE2_NO_BROWSER=1`
+    keeps the launcher quiet for scripts. `pnpm smoke [craft|price|stash]` drives the packaged overlay
+    through its smoke hooks and fails when the capture is missing or tiny. `TESTING.md` has the three
+    passes (automated, no-game on mock data with fixture paths, in-game) and the pass criteria table.
+
 ## Launch schedule (Warsaw time, CET)
 
 - **Wed 10 Dec 09:00**: launch dry run. Trigger the Game data workflow by hand (or `update` locally); target is extract + diff +

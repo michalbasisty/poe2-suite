@@ -6,4 +6,6 @@ import react from "@vitejs/plugin-react";
 export default defineConfig({
   plugins: [react()],
   server: { port: 5174, proxy: { "/api": "http://127.0.0.1:8787" } },
+  // preview is what Start.cmd runs: same port and proxy, served from dist.
+  preview: { port: 5174, strictPort: true, proxy: { "/api": "http://127.0.0.1:8787" } },
 });

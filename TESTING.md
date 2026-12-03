@@ -1,0 +1,100 @@
+# Testing poe2-suite
+
+Three passes: automated checks (a minute), a no-game pass on mock data (ten minutes), and an in-game
+pass that needs Path of Exile 2. Run the first two before trusting any number; the third is what
+checks the numbers against the real game.
+
+## 1. Automated checks
+
+```bash
+pnpm typecheck                              # whole repo, no output = clean
+pnpm test                                   # 194 tests, offline
+pnpm --filter @poe2/engine coverage         # 100.0% of stat uses understood, in all four reports
+pnpm --filter @poe2/gamedata verify-client  # 8 tables MATCH the installed client
+pnpm --filter @poe2/import selfcheck        # 7,720/7,788 item mod lines read back (99.1%)
+pnpm smoke craft                            # overlay screenshot to .data/smoke/overlay-craft.png
+```
+
+`pnpm smoke price` and `pnpm smoke stash` need the local API running (`pnpm dev:mock`) and capture
+those tabs. The script fails if the image is missing or suspiciously small, so it catches a panel that
+starts but renders nothing.
+
+What the tests cover, so you know what a failure means: the engine's hit/DoT/defence maths, stat
+interpretation and coverage, the trade client's rate limiter and price summary, the stash valuation,
+item text → mod ids, PoB import **and export** (round trip), build import, and the rotation maths.
+
+## 2. No-game pass (mock data)
+
+```bash
+pnpm dev:mock     # API + web on http://localhost:5173, nothing is sent to GGG
+```
+
+**Price check** — paste the fixture, press *Price check*:
+
+| Paste | Expect |
+|---|---|
+| `packages/core/test/fixtures/rare-chest.txt` | a price, "Mock data, not real prices", six mods matched, one unmatched line ("Some brand new mod nobody has seen") |
+| `packages/core/test/fixtures/currency.txt` | a currency price from the exchange table, not a listing search |
+
+**Stash** — paste `packages/core/test/fixtures/unique.txt` or the JSON in
+`packages/core/test/fixtures/stash-tab.json`, then *Price stash*: a total in exalted, per-tab bars,
+a "Worth listing" list with `~price` notes.
+
+**Planner** — `pnpm planner` (bundle + API + http://localhost:5174):
+
+- *Import / export* → drop a PoB code or a build JSON → item names and the tree appear.
+- *Rotation*: check the arithmetic holds — average DPS ≈ damage per cycle ÷ cycle time; set a skill to
+  2 uses and the cycle time grows by that skill's cast time; a DoT band appears only while its
+  duration runs.
+- *Items*: pick a slot with an item, *Compare with a copied item*, paste the rare chest → Now / After /
+  Change for life, ES, resists and DPS.
+- *Share*: *Make PoB code* → copy it into the import box → the same build loads back. *Copy share
+  link* → open it in a new tab → the build is there and the address is cleaned.
+- *Not calculated*: read the rows. Every one should be a real gap, not an internal flag.
+
+**Overlay** — with `pnpm dev:mock` running:
+
+```bash
+pnpm smoke price    # opens the packaged panel on the Price tab, captures it
+pnpm smoke stash    # same for Stash
+```
+
+Or run it for real: `PoE2-Crafter.cmd` (or `pnpm overlay`).
+
+## 3. In-game pass
+
+1. **Copy an item** (hover + Ctrl+C) with the overlay open. The Craft tab should show the item's base,
+   prefix/suffix pips, matched mods, and currency chips with odds. Ctrl+Alt+C also copies affix
+   headers, which the panel uses for exact slots.
+2. **Price tab**: the same item prices itself when you open the tab. Check the number against the
+   trade site; a rare with unusual mods may say "relaxed to 60% of the mods".
+3. **Check price** in Craft, and the cost target: *17.44% per use · about 6× Exalted Orb · ≈ 0.02
+   divine* — the divine figure comes from poe.ninja for the selected league.
+4. **Stash**: import tabs on the web page (paste item texts), *Price stash*, then open the overlay's
+   Stash tab — same total, per-tab split.
+5. **Planner**: *Import / export* → GGG account + character, name spelled exactly, profile public.
+   Import a character you know and compare life, resistances and a main-skill hit against the in-game
+   sheet. Disagreements go in `BuildResult.unverified` — that list is the to-do for constants.
+6. **Click-through**: Alt+Z lets clicks reach the game, Alt+X hides the panel, 1–9 switch currency on
+   the Craft tab only.
+
+## 4. Launch day (11 Dec 2026)
+
+- Trigger the **Game data** workflow by hand; read its report; expect new stats in *Not calculated*.
+- `pnpm --filter @poe2/planner data` with the new patch, then re-check a character in game.
+- Re-run section 1; `verify-client` must MATCH before the numbers mean anything.
+
+## Pass criteria, in one table
+
+| Check | Pass looks like |
+|---|---|
+| `pnpm test` | 194 passed, 0 failed |
+| `pnpm typecheck` | no output |
+| coverage | 100.0% by use in all four reports |
+| `verify-client` | 8 rows, all MATCH |
+| `selfcheck` | ≥ 99% of item mod lines |
+| `pnpm smoke` | "OK: <bytes>" and an image you can read |
+| price check (mock) | a number, a confidence, the matched mods, one unmatched line |
+| planner rotation | damage ÷ cycle time = average DPS |
+| PoB round trip | export → import gives the same class, tree, gems and item mods |
+| in game | planner life/resists within a point of the character sheet |
