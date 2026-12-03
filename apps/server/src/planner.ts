@@ -6,7 +6,7 @@ import { join, resolve } from "node:path";
 import type { Hono } from "hono";
 import { calcBuild, type Build } from "@poe2/engine";
 import { GameData } from "@poe2/gamedata";
-import { decodeShareCode, fetchGggCharacter, fetchPobCode, importGggCharacter, importPob, ItemResolver, readBuildFile } from "@poe2/import";
+import { decodeShareCode, fetchGggCharacter, fetchPobCode, importGggCharacter, importPob, itemFromText, ItemResolver, readBuildFile } from "@poe2/import";
 
 const CACHE = resolve(import.meta.dirname, "../../../.cache/gamedata");
 
@@ -40,6 +40,19 @@ export function plannerRoutes(app: Hono): void {
       return c.json({ error: (e as Error).message }, 503);
     }
     return c.json(calcBuild(gd, build, { quiet: true }));
+  });
+
+  app.post("/api/planner/item", async (c) => {
+    const b: { text?: string } = await c.req.json<{ text?: string }>().catch(() => ({}));
+    const text = (b.text ?? "").trim();
+    if (!text) return c.json({ error: "Paste an item text (Ctrl+C in game)" }, 400);
+    try {
+      const result = itemFromText(itemResolver(), text);
+      if (!result.item) return c.json({ error: "Could not read that item", warnings: result.warnings }, 400);
+      return c.json(result);
+    } catch (e) {
+      return c.json({ error: (e as Error).message }, 400);
+    }
   });
 
   app.post("/api/planner/import", async (c) => {

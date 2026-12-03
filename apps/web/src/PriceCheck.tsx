@@ -15,6 +15,8 @@ export function PriceCheckPage() {
   const [busy, setBusy] = useState(false);
   const [mock, setMock] = useState(false);
   const [direct, setDirect] = useState(false);
+  const [sameBase, setSameBase] = useState(false);
+  const [sameIlvl, setSameIlvl] = useState(false);
 
   useEffect(() => {
     api<{ defaultLeague: string; mock: boolean; directLookup: boolean }>("/api/health")
@@ -37,7 +39,7 @@ export function PriceCheckPage() {
       const r = await api<Result>(direct ? "/api/price-check" : "/api/search-link", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, league, modRange: modRange / 100, enabledStatIds }),
+        body: JSON.stringify({ text, league, modRange: modRange / 100, enabledStatIds, matchBaseType: sameBase, matchItemLevel: sameIlvl }),
       });
       setResult(r);
       if (!keepToggles) setEnabled(Object.fromEntries(r.matchedMods.map((m) => [m.statId, m.enabled])));
@@ -83,6 +85,12 @@ export function PriceCheckPage() {
           <label>
             Mod values ≥ {modRange}%
             <input type="range" min={50} max={100} step={5} value={modRange} onChange={(e) => setModRange(+e.target.value)} />
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={sameBase} onChange={(e) => setSameBase(e.target.checked)} /> same base
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={sameIlvl} onChange={(e) => setSameIlvl(e.target.checked)} /> same ilvl+
           </label>
           <button onClick={pasteAndCheck} type="button" className="secondary">
             Paste from clipboard

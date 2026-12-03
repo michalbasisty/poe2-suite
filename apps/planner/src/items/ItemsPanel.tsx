@@ -43,6 +43,21 @@ function ItemEditor({ slot }: { slot: ItemSlot }) {
   const base = item ? data.bases.find((b) => b.id === item.baseId) : undefined;
   const modIndex = useMemo(() => new Map(data.mods.map((m) => [m.id, m])), [data]);
   const [baseQuery, setBaseQuery] = useState("");
+  const [pasteError, setPasteError] = useState<string>();
+
+  /** Read a copied item from the clipboard, resolve its mods to ids on the server, set it here. */
+  const pasteItem = async () => {
+    setPasteError(undefined);
+    try {
+      const text = await navigator.clipboard.readText();
+      const r = await fetch("/api/planner/item", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) });
+      const j = (await r.json()) as { item?: BuildItem; error?: string; warnings?: string[] };
+      if (!r.ok || !j.item) throw new Error(j.error ?? `HTTP ${r.status}`);
+      set(j.item);
+    } catch (e) {
+      setPasteError((e as Error).message);
+    }
+  };
 
   if (!item) {
     const q = baseQuery.toLowerCase();
@@ -50,6 +65,12 @@ function ItemEditor({ slot }: { slot: ItemSlot }) {
     return (
       <div className="editor">
         <h3>{slot}: pick a base</h3>
+        <div className="row">
+          <button className="secondary small" onClick={() => void pasteItem()}>
+            Paste item (Ctrl+C)
+          </button>
+          {pasteError && <span className="bad">{pasteError}</span>}
+        </div>
         <input placeholder="Search bases" value={baseQuery} onChange={(e) => setBaseQuery(e.target.value)} autoFocus />
         <div className="base-list">
           {shown.map((b) => (
@@ -86,8 +107,10 @@ function ItemEditor({ slot }: { slot: ItemSlot }) {
         <h3 className="grow">
           {slot}: {base?.name ?? item.baseId}
         </h3>
+        <button className="secondary small" onClick={() => void pasteItem()}>Paste item (Ctrl+C)</button>
         <button className="secondary small" onClick={() => set(undefined)}>Remove item</button>
       </div>
+      {pasteError && <div className="bad">{pasteError}</div>}
       <div className="row wrap">
         <label>
           Rarity
