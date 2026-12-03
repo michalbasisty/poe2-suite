@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { PricedItem, Snapshot, StashValuation } from "@poe2/core";
 import { api, fmt, post } from "./api.ts";
+import { loadSettings, saveSettings } from "./settings.ts";
 
 type TabInfo = { id: string; name: string; index: number; type?: string; items: number };
 type StashSummary = { stash: null | { league: string; importedAt: string; source: string; tabs: TabInfo[] } };
@@ -31,19 +32,22 @@ function Sparkline({ points }: { points: number[] }) {
 }
 
 export function StashPage() {
+  const saved = loadSettings();
   const [summary, setSummary] = useState<StashSummary["stash"]>(null);
   const [input, setInput] = useState("");
   const [tabName, setTabName] = useState("");
   const [league, setLeague] = useState("");
-  const [base, setBase] = useState("exalted");
-  const [lookups, setLookups] = useState(10);
-  const [minSell, setMinSell] = useState(5);
+  const [base, setBase] = useState(saved.stashBase ?? "exalted");
+  const [lookups, setLookups] = useState(saved.stashLookups ?? 10);
+  const [minSell, setMinSell] = useState(saved.stashMinSell ?? 5);
   const [result, setResult] = useState<Valued | null>(null);
   const [history, setHistory] = useState<Snapshot[]>([]);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [tabFilter, setTabFilter] = useState("all");
   const [mock, setMock] = useState(false);
+
+  useEffect(() => saveSettings({ stashBase: base, stashLookups: lookups, stashMinSell: minSell }), [base, lookups, minSell]);
 
   const load = async () => {
     const [s, h, health] = await Promise.all([

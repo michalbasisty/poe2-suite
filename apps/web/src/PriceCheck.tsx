@@ -1,22 +1,27 @@
 import { useEffect, useState } from "react";
 import { api, fmt } from "./api.ts";
+import { loadSettings, saveSettings } from "./settings.ts";
 import type { PreparedSearch, PriceCheckResult } from "@poe2/core";
 
 type Result = (PreparedSearch & Partial<PriceCheckResult>) & { mock: boolean };
 
 export function PriceCheckPage() {
+  const saved = loadSettings();
   const [text, setText] = useState("");
-  const [league, setLeague] = useState("");
+  const [league, setLeague] = useState(saved.league ?? "");
   const [leagues, setLeagues] = useState<string[]>([]);
-  const [modRange, setModRange] = useState(85);
+  const [modRange, setModRange] = useState(saved.modRange ?? 85);
   const [enabled, setEnabled] = useState<Record<string, boolean>>({});
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [mock, setMock] = useState(false);
   const [direct, setDirect] = useState(false);
-  const [sameBase, setSameBase] = useState(false);
-  const [sameIlvl, setSameIlvl] = useState(false);
+  const [sameBase, setSameBase] = useState(saved.sameBase ?? false);
+  const [sameIlvl, setSameIlvl] = useState(saved.sameIlvl ?? false);
+
+  // Remember the controls, so the next visit opens on the league and thresholds you use.
+  useEffect(() => saveSettings({ league, modRange, sameBase, sameIlvl }), [league, modRange, sameBase, sameIlvl]);
 
   useEffect(() => {
     api<{ defaultLeague: string; mock: boolean; directLookup: boolean }>("/api/health")
@@ -99,6 +104,7 @@ export function PriceCheckPage() {
             {busy ? "Checking…" : direct ? "Price check" : "Build search"}
           </button>
         </div>
+        <p className="meta">League, thresholds and the two toggles are remembered on this device.</p>
       </section>
 
       {error && <p className="error">{error}</p>}

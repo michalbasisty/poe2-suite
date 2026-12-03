@@ -73,5 +73,5 @@ code { background: var(--bg); padding: 2px 6px; border-radius: 4px; }
 .r-unique { color: #d08a3a; } .r-rare { color: #e6d36a; } .r-magic { color: #8888ff; } .r-currency { color: #bfae8a; } .r-gem { color: #3fb3a3; }
 @media (max-width: 700px) { .cards { grid-template-columns: 1fr; } }
 
-label.check { display: flex; align-items: center; gap: 6px; color: var(--muted, #9a9084); font-size: 12px; }
+label.check { display: flex; flex-direction: row; align-items: center; gap: 6px; color: var(--muted, #9a9084); font-size: 12px; }
 label.check input { width: auto; }
