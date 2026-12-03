@@ -130,4 +130,14 @@ describe("crafting outcomes", () => {
     expect(grouped.chance).toBeGreaterThan(50);
     expect(grouped.tier.id).toBe("p1b"); // the highest tier is shown
   });
+
+  it("offers Vaal corrupted implicits regardless of the affix slots", () => {
+    const withCorruption: CraftData = {
+      ...data,
+      mods: [...data.mods, { id: "c1", text: "(15-25)% increased Armour", gen: "corrupted", group: "g1", level: 1, stats: [{ id: "armour_%", min: 15, max: 25 }], spawn: [{ tag: "armour", weight: 1 }] }],
+    };
+    const state = stateFromParsed(withCorruption, { baseType: "Test Robe", rarity: "Rare", itemLevel: 80, mods: [] })!;
+    const vaal = craftOutcomes(withCorruption, robe, state).find((o) => o.id === "vaal")!;
+    expect(vaal.adds?.map((a) => a.mod.id)).toEqual(["c1"]);
+  });
 });

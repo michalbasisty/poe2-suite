@@ -8,7 +8,8 @@
     "data": "tsx scripts/bundle-craft.ts",
     "build": "vite build",
     "start": "electron electron/main.cjs",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "package": "vite build && node scripts/package.mjs"
   },
   "dependencies": {
     "@poe2/core": "workspace:*",

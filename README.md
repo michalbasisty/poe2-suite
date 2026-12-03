@@ -53,8 +53,9 @@ currency's possible mods with estimated chances (weight shares, not exact odds).
 `Alt+Z` toggles click-through. The game must run in windowed or borderless mode for an overlay to
 show on top. Logic lives in `@poe2/craft`, the Electron shell in `apps/overlay`.
 
-On this machine you can also just double-click **`PoE2-Crafter.cmd`** in the repo root: it builds
-the data and panel on first run, then starts the overlay.
+On this machine you can also just double-click **`PoE2-Crafter.cmd`** in the repo root: it prefers the
+packaged build in `overlay-app\PoE2Crafter\` and falls back to Electron from the repo. Rebuild the
+portable folder with `pnpm --filter @poe2/overlay package` after a game-data update.
 
 ## How a price check works
 

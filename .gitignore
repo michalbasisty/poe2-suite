@@ -8,3 +8,5 @@ dist
 .openchamber
 apps/overlay/public/craft-data.json
 apps/overlay/dist
+overlay-app
+overlay-app

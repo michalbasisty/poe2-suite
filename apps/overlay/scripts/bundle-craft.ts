@@ -28,7 +28,8 @@ const bases: CraftBase[] = [...gd.baseItems.values()]
 
 const mods: CraftMod[] = [];
 for (const m of gd.mods.values()) {
-  if (m.generation !== "prefix" && m.generation !== "suffix") continue;
+  const craftable = m.generation === "prefix" || m.generation === "suffix" || m.generation === "corrupted";
+  if (!craftable) continue;
   if (m.domain !== "item" && m.domain !== "flask" && m.domain !== "misc") continue;
   if (!m.text || !m.spawnWeights.length) continue;
   mods.push({

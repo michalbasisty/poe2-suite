@@ -18,7 +18,7 @@ export interface CraftMod {
   id: string;
   /** Display text with roll ranges, e.g. "(20-30)% increased Movement Speed". */
   text: string;
-  /** "prefix" | "suffix" (only these are bundled). */
+  /** "prefix" | "suffix" | "corrupted" (Vaal implicits). */
   gen: string;
   group: string;
   level: number;
@@ -158,9 +158,15 @@ function spawnWeight(spawn: { tag: string; weight: number }[], tags: Set<string>
  * share of the eligible weight. Mods from a family already on the item are left out (the game does
  * not roll two mods of the same group).
  */
-export function availableMods(data: CraftData, base: CraftBase, state: CraftState, gen: "prefix" | "suffix"): ModChance[] {
+export function availableMods(
+  data: CraftData,
+  base: CraftBase,
+  state: CraftState,
+  gen: "prefix" | "suffix" | "corrupted",
+  opts: { ignoreTaken?: boolean } = {},
+): ModChance[] {
   const tags = new Set(base.tags);
-  const taken = new Set(state.mods.map((m) => m.group).filter(Boolean) as string[]);
+  const taken = opts.ignoreTaken ? new Set<string>() : new Set(state.mods.map((m) => m.group).filter(Boolean) as string[]);
   const pool: { mod: CraftMod; weight: number }[] = [];
   for (const mod of data.mods) {
     if (mod.gen !== gen || mod.level > state.ilvl || taken.has(mod.group)) continue;
@@ -251,6 +257,16 @@ export function craftOutcomes(data: CraftData, base: CraftBase, state: CraftStat
 
   if (state.rarity === "Magic" || state.rarity === "Rare") {
     out.push({ id: "scouring", label: "Orb of Scouring", note: "Returns the item to Normal.", rerolls: true });
+  }
+  // Vaal is not slot-based: it can add a corrupted implicit, reroll the item or change sockets.
+  const corrupted = availableMods(data, base, state, "corrupted", { ignoreTaken: true });
+  if (corrupted.length) {
+    out.push({
+      id: "vaal",
+      label: "Vaal Orb",
+      note: "Corruption may instead reroll the item or change its sockets. These corrupted implicits can appear.",
+      adds: corrupted,
+    });
   }
   out.push({ id: "divine", label: "Divine Orb", note: "Rerolls the numeric values of every modifier.", rerolls: true });
   if (s.unmatched) {
