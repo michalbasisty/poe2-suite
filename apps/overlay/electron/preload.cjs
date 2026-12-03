@@ -1,0 +1,10 @@
+const { contextBridge, ipcRenderer } = require("electron");
+
+contextBridge.exposeInMainWorld("overlay", {
+  onClipboard: (cb) => ipcRenderer.on("clipboard", (_e, text) => cb(text)),
+  onClickThrough: (cb) => ipcRenderer.on("click-through", (_e, on) => cb(on)),
+  readClipboard: () => ipcRenderer.invoke("read-clipboard"),
+  toggleClickThrough: () => ipcRenderer.send("toggle-click-through"),
+  close: () => ipcRenderer.send("close"),
+  hide: () => ipcRenderer.send("hide"),
+});

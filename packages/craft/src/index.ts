@@ -1,0 +1,306 @@
+/**
+ * Crafting outcomes from game data, browser-safe (no node imports): the overlay and the planner can
+ * both use it. Chances are weight shares among the mods that can roll, which is how the game picks
+ * them up to its own hidden weighting — treat the numbers as guidance, not exact odds.
+ */
+import { toTemplate } from "@poe2/core";
+
+export type CraftRarity = "Normal" | "Magic" | "Rare" | "Unique" | string;
+
+export interface CraftBase {
+  id: string;
+  name: string;
+  itemClass: string;
+  tags: string[];
+}
+
+export interface CraftMod {
+  id: string;
+  /** Display text with roll ranges, e.g. "(20-30)% increased Movement Speed". */
+  text: string;
+  /** "prefix" | "suffix" (only these are bundled). */
+  gen: string;
+  group: string;
+  level: number;
+  stats: { id: string; min: number; max: number }[];
+  /** Spawn tags in game order; "!tag" means weight 0. */
+  spawn: { tag: string; weight: number }[];
+}
+
+export interface CraftData {
+  version: string;
+  bases: CraftBase[];
+  mods: CraftMod[];
+}
+
+export interface CraftState {
+  baseId: string;
+  rarity: CraftRarity;
+  ilvl: number;
+  /** Mods currently on the item, with what we could resolve of their gen/group. */
+  mods: { gen?: string; group?: string; text: string; matched?: boolean }[];
+}
+
+export interface ModChance {
+  mod: CraftMod;
+  /** Share of the eligible weight (percent). */
+  chance: number;
+  min: number;
+  max: number;
+}
+
+export interface RemovalChance {
+  text: string;
+  chance: number;
+}
+
+export interface CraftOutcome {
+  id: string;
+  label: string;
+  note?: string;
+  /** Mods this currency can add, most likely first. */
+  adds?: ModChance[];
+  /** Affixes this currency can remove, with even odds unless the game says otherwise. */
+  removes?: RemovalChance[];
+  /** True when the currency only rerolls numbers / rarity. */
+  rerolls?: boolean;
+}
+
+const MAX_AFFIXES: Record<string, { prefix: number; suffix: number }> = {
+  Normal: { prefix: 0, suffix: 0 },
+  Magic: { prefix: 1, suffix: 1 },
+  Rare: { prefix: 3, suffix: 3 },
+  Unique: { prefix: 0, suffix: 0 },
+};
+
+export interface AffixState {
+  prefixes: number;
+  suffixes: number;
+  maxPrefixes: number;
+  maxSuffixes: number;
+  openPrefixes: number;
+  openSuffixes: number;
+  /** Explicit mods we could not match to a game mod, so the counts may be off. */
+  unmatched: number;
+}
+
+export function affixState(state: CraftState): AffixState {
+  const max = MAX_AFFIXES[state.rarity] ?? { prefix: 0, suffix: 0 };
+  let prefixes = 0;
+  let suffixes = 0;
+  let unmatched = 0;
+  for (const m of state.mods) {
+    if (m.gen === "prefix") prefixes++;
+    else if (m.gen === "suffix") suffixes++;
+    else if (!m.matched) unmatched++;
+  }
+  return {
+    prefixes,
+    suffixes,
+    maxPrefixes: max.prefix,
+    maxSuffixes: max.suffix,
+    openPrefixes: Math.max(0, max.prefix - prefixes),
+    openSuffixes: Math.max(0, max.suffix - suffixes),
+    unmatched,
+  };
+}
+
+/** Strip "(20-30)" ranges and a leading sign so a mod's text compares with a copied line. */
+export function modTemplate(text: string): string {
+  return toTemplate(text.replace(/\((-?[\d.]+)\s*-\s*(-?[\d.]+)\)/g, "#")).replace(/^[+-]/, "");
+}
+
+export interface ModIndex {
+  byTemplate: Map<string, CraftMod[]>;
+}
+
+/** Index the bundled mods by their normalised text, for matching copied item lines. */
+export function modIndex(data: CraftData): ModIndex {
+  const byTemplate = new Map<string, CraftMod[]>();
+  for (const mod of data.mods) {
+    const key = modTemplate(mod.text);
+    const list = byTemplate.get(key) ?? [];
+    list.push(mod);
+    byTemplate.set(key, list);
+  }
+  return { byTemplate };
+}
+
+/**
+ * Best game mod for a copied line: same normalised text, rollable at this item level. Prefers the
+ * highest required level (the closest tier) and a kind we do not have yet.
+ */
+export function matchMod(index: ModIndex, line: string, ilvl: number): CraftMod | undefined {
+  const key = modTemplate(line);
+  const list = index.byTemplate.get(key);
+  if (!list?.length) return undefined;
+  // Identification, not availability: prefer a tier the item can have, else the closest text match.
+  const fits = list.filter((m) => m.level <= ilvl);
+  return [...(fits.length ? fits : list)].sort((a, b) => b.level - a.level)[0] ?? list[0];
+}
+
+function spawnWeight(spawn: { tag: string; weight: number }[], tags: Set<string>): number {
+  for (const s of spawn) {
+    const negative = s.tag.startsWith("!");
+    const tag = negative ? s.tag.slice(1) : s.tag;
+    if (tags.has(tag)) return negative ? 0 : s.weight;
+  }
+  return 0;
+}
+
+/**
+ * Mods that can be added to this item right now for one generation ("prefix"/"suffix"), with their
+ * share of the eligible weight. Mods from a family already on the item are left out (the game does
+ * not roll two mods of the same group).
+ */
+export function availableMods(data: CraftData, base: CraftBase, state: CraftState, gen: "prefix" | "suffix"): ModChance[] {
+  const tags = new Set(base.tags);
+  const taken = new Set(state.mods.map((m) => m.group).filter(Boolean) as string[]);
+  const pool: { mod: CraftMod; weight: number }[] = [];
+  for (const mod of data.mods) {
+    if (mod.gen !== gen || mod.level > state.ilvl || taken.has(mod.group)) continue;
+    const weight = spawnWeight(mod.spawn, tags);
+    if (weight > 0) pool.push({ mod, weight });
+  }
+  const total = pool.reduce((a, p) => a + p.weight, 0);
+  if (!total) return [];
+  return pool
+    .map((p) => ({
+      mod: p.mod,
+      chance: (100 * p.weight) / total,
+      min: p.mod.stats.reduce((a, s) => a + s.min, 0),
+      max: p.mod.stats.reduce((a, s) => a + s.max, 0),
+    }))
+    .sort((a, b) => b.chance - a.chance);
+}
+
+function addOutcome(data: CraftData, base: CraftBase, state: CraftState, id: string, label: string, note?: string): CraftOutcome | undefined {
+  const s = affixState(state);
+  if (s.openPrefixes <= 0 && s.openSuffixes <= 0) return undefined;
+  const prefixPool = s.openPrefixes > 0 ? availableMods(data, base, state, "prefix") : [];
+  const suffixPool = s.openSuffixes > 0 ? availableMods(data, base, state, "suffix") : [];
+  // Both slots open: the game picks prefix or suffix first, so each pool gets half.
+  const factor = prefixPool.length && suffixPool.length ? 0.5 : 1;
+  const adds = [...prefixPool, ...suffixPool].map((m) => ({ ...m, chance: m.chance * factor })).sort((a, b) => b.chance - a.chance);
+  return { id, label, note: note ?? (factor === 0.5 ? "weight share × 50/50 prefix/suffix" : "weight share within the open affix"), adds };
+}
+
+/** Every currency that can change this item, with what it can produce. */
+export function craftOutcomes(data: CraftData, base: CraftBase, state: CraftState): CraftOutcome[] {
+  const s = affixState(state);
+  const out: CraftOutcome[] = [];
+  const seen = state.mods.filter((m) => m.matched);
+  const removalPool = seen.length
+    ? seen.map((m) => ({ text: m.text, chance: 100 / seen.length }))
+    : undefined;
+
+  if (state.rarity === "Normal") {
+    const t = addOutcome(data, base, state, "transmutation", "Orb of Transmutation", "makes it Magic with one mod");
+    if (t) out.push(t);
+    out.push({
+      id: "alchemy",
+      label: "Orb of Alchemy",
+      note: "makes it Rare with 4 mods; the pool below is what can appear",
+      adds: [
+        ...availableMods(data, base, state, "prefix").slice(0, 40),
+        ...availableMods(data, base, state, "suffix").slice(0, 40),
+      ],
+    });
+  }
+
+  if (state.rarity === "Magic") {
+    if (s.openPrefixes || s.openSuffixes) {
+      const aug = addOutcome(data, base, state, "augmentation", "Orb of Augmentation", "adds one mod (max 1 prefix + 1 suffix)");
+      if (aug) out.push(aug);
+    }
+    out.push({
+      id: "alteration",
+      label: "Orb of Alteration",
+      note: "rerolls the magic mods; pool below is everything that can roll",
+      adds: [
+        ...availableMods(data, base, state, "prefix").slice(0, 30),
+        ...availableMods(data, base, state, "suffix").slice(0, 30),
+      ],
+    });
+    const regal = addOutcome(data, base, state, "regal", "Regal Orb", "makes it Rare and adds one mod");
+    if (regal) out.push(regal);
+  }
+
+  if (state.rarity === "Rare") {
+    const exalt = addOutcome(data, base, state, "exalted", "Exalted Orb");
+    if (exalt) out.push(exalt);
+    if (removalPool) {
+      out.push({
+        id: "chaos",
+        label: "Chaos Orb",
+        note: "removes one random mod and adds one (chance of each removal shown); the added mod is drawn from the pool",
+        removes: removalPool,
+        adds: [
+          ...availableMods(data, base, state, "prefix").slice(0, 25),
+          ...availableMods(data, base, state, "suffix").slice(0, 25),
+        ],
+      });
+      out.push({ id: "annulment", label: "Orb of Annulment", note: "removes one random mod", removes: removalPool });
+    }
+  }
+
+  if (state.rarity === "Magic" || state.rarity === "Rare") {
+    out.push({ id: "scouring", label: "Orb of Scouring", note: "back to Normal", rerolls: true });
+  }
+  out.push({ id: "divine", label: "Divine Orb", note: "rerolls the numeric values of every mod", rerolls: true });
+  if (s.unmatched) {
+    return out.map((o) => ({ ...o, note: [o.note, `${s.unmatched} mod line(s) could not be matched, so slots may be off`].filter(Boolean).join(" · ") }));
+  }
+  return out;
+}
+
+export interface GroupedMod {
+  group: string;
+  /** Sum of the tiers' chances: the chance to roll any tier of this affix family. */
+  chance: number;
+  tiers: number;
+  /** Highest tier that can roll (its text shows the roll range). */
+  tier: CraftMod;
+}
+
+/** Collapse tier rows into one row per affix family, adding their chances. */
+export function groupMods(adds: ModChance[]): GroupedMod[] {
+  const groups = new Map<string, GroupedMod>();
+  for (const a of adds) {
+    const g = groups.get(a.mod.group);
+    if (g) {
+      g.chance += a.chance;
+      g.tiers++;
+      if (a.mod.level > g.tier.level) g.tier = a.mod;
+    } else {
+      groups.set(a.mod.group, { group: a.mod.group, chance: a.chance, tiers: 1, tier: a.mod });
+    }
+  }
+  return [...groups.values()].sort((a, b) => b.chance - a.chance);
+}
+
+/** Resolve a copied base name (optionally "Superior ...") to a bundled base. */
+export function findBase(data: CraftData, name: string): CraftBase | undefined {
+  const clean = name.replace(/^Superior\s+/i, "").trim().toLowerCase();
+  const exact = data.bases.find((b) => b.name.toLowerCase() === clean);
+  if (exact) return exact;
+  return data.bases.find((b) => b.name.toLowerCase().includes(clean));
+}
+
+/** Build the crafting state from a parsed item (shape matches @poe2/core's ParsedItem). */
+export function stateFromParsed(
+  data: CraftData,
+  parsed: { baseType?: string; itemLevel?: number; rarity?: string; mods?: { text: string; source?: string }[] },
+): CraftState | undefined {
+  const base = parsed.baseType ? findBase(data, parsed.baseType) : undefined;
+  if (!base) return undefined;
+  const index = modIndex(data);
+  const explicit = new Set(["explicit", "fractured", "crafted", "desecrated", "unknown"]);
+  const mods = (parsed.mods ?? [])
+    .filter((m) => explicit.has(m.source ?? "explicit"))
+    .map((m) => {
+      const found = matchMod(index, m.text, parsed.itemLevel ?? 1);
+      return { text: m.text, gen: found?.gen, group: found?.group, matched: !!found };
+    });
+  return { baseId: base.id, rarity: parsed.rarity ?? "Normal", ilvl: parsed.itemLevel ?? 1, mods };
+}

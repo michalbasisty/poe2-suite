@@ -11,6 +11,7 @@
     "build": "pnpm --filter @poe2/web build",
     "start": "pnpm --filter @poe2/server start",
     "price": "pnpm --filter @poe2/cli price",
+    "overlay": "pnpm --filter @poe2/overlay data && pnpm --filter @poe2/overlay build && pnpm --filter @poe2/overlay start",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },

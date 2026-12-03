@@ -6,3 +6,5 @@ dist
 .data
 .data-mock
 .openchamber
+apps/overlay/public/craft-data.json
+apps/overlay/dist

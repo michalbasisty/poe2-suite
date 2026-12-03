@@ -44,6 +44,15 @@ running, the planner falls back to a mock calculator and shows a red **MOCK numb
 
 In game, hover an item and press **Ctrl+C** (or Ctrl+Alt+C for roll ranges), then paste it into the UI.
 
+## Crafting overlay
+
+`pnpm overlay` writes the craft data bundle, builds the panel and starts it: a frameless,
+always-on-top window that watches the clipboard. Hover an item in game, press **Ctrl+C**
+(Ctrl+Alt+C also copies affix headers), and the panel shows the item's open affixes plus every
+currency's possible mods with estimated chances (weight shares, not exact odds). `Alt+X` hides it,
+`Alt+Z` toggles click-through. The game must run in windowed or borderless mode for an overlay to
+show on top. Logic lives in `@poe2/craft`, the Electron shell in `apps/overlay`.
+
 ## How a price check works
 
 1. `parseItemText` turns the clipboard text into a `ParsedItem` (class, rarity, base, ilvl, quality,
