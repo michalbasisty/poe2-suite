@@ -42,10 +42,23 @@ export function App() {
   return <Planner data={data} />;
 }
 
+/**
+ * Saved and imported builds may carry an ascendancy name ("Infernalist") where the tree uses the
+ * game id ("Witch3"). Map the name to the id so the selector and the ascendancy overlay work.
+ */
+function withAscendancy(b: Build, data: PlannerData): Build {
+  if (!b.ascendancy) return b;
+  const cls = data.classes.find((c) => c.name === b.className);
+  if (!cls) return b;
+  if (cls.ascendancies.some((a) => a.id === b.ascendancy)) return b;
+  const byName = cls.ascendancies.find((a) => a.name.toLowerCase() === String(b.ascendancy).toLowerCase());
+  return byName ? { ...b, ascendancy: byName.id } : b;
+}
+
 function initial(data: PlannerData): History {
   const cls = data.classes[0]!;
   const saved = loadSaved();
-  const present = saved && data.classes.some((c) => c.name === saved.className) ? saved : newBuild(data.version, cls.name, cls.start);
+  const present = withAscendancy(saved && data.classes.some((c) => c.name === saved.className) ? saved : newBuild(data.version, cls.name, cls.start), data);
   return { past: [], present, future: [] };
 }
 
@@ -137,8 +150,8 @@ function Planner({ data }: { data: PlannerData }) {
           <span className="badge good">Engine</span>
         )}
       </header>
-      {libraryOpen && <BuildLibrary build={build} onLoad={(b) => dispatch({ type: "replace", build: b })} onClose={() => setLibraryOpen(false)} />}
-      {shareOpen && <SharePanel build={build} onLoad={(b) => { dispatch({ type: "replace", build: b }); setShareOpen(false); }} onNew={() => { dispatch({ type: "replace", build: newBuild(data.version, cls.name, cls.start) }); setShareOpen(false); }} />}
+      {libraryOpen && <BuildLibrary build={build} onLoad={(b) => dispatch({ type: "replace", build: withAscendancy(b, data) })} onClose={() => setLibraryOpen(false)} />}
+      {shareOpen && <SharePanel build={build} onLoad={(b) => { dispatch({ type: "replace", build: withAscendancy(b, data) }); setShareOpen(false); }} onNew={() => { dispatch({ type: "replace", build: newBuild(data.version, cls.name, cls.start) }); setShareOpen(false); }} />}
       <nav className="tabs">
         {TABS.map((t) => (
           <button key={t} className={`tab ${t === tab ? "active" : ""}`} onClick={() => setTab(t)}>

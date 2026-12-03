@@ -93,7 +93,7 @@ export function TreePanel() {
       )}
       <div className="tree-area">
         <TreeView areaKey="main" search={search} height="100%" attributePick={pick} assignSet={assignSet} />
-        {build.ascendancy && showAsc && (
+        {build.ascendancy && showAsc && build.tree.nodes.some((id) => idx.get(id)?.ascendancy === build.ascendancy) && (
           <div className="asc-overlay">
             <div className="asc-title">{cls.ascendancies.find((a) => a.id === build.ascendancy)?.name}</div>
             <TreeView areaKey={build.ascendancy} search={search} height={300} />

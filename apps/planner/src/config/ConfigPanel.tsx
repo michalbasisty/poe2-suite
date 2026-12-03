@@ -4,6 +4,10 @@ import { usePlanner } from "../context.tsx";
 
 const RESISTS = ["Physical", "Fire", "Cold", "Lightning", "Chaos"] as const;
 const COMMON_COUNTERS = ["Power Charges", "Frenzy Charges", "Endurance Charges", "Rage", "Withered stacks", "Corpses nearby"];
+const prettyCondition = (k: string) => {
+  const s = k.replace(/_/g, " ").trim();
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
 
 export function ConfigPanel() {
   const { build, dispatch, result } = usePlanner();
@@ -55,7 +59,7 @@ export function ConfigPanel() {
         <div className="cond-list">
           {conditions.map((k) => (
             <label key={k} className="check">
-              <input type="checkbox" checked={c.conditions.includes(k)} onChange={(e) => set({ conditions: e.target.checked ? [...c.conditions, k] : c.conditions.filter((x) => x !== k) })} /> {k}
+              <input type="checkbox" checked={c.conditions.includes(k)} onChange={(e) => set({ conditions: e.target.checked ? [...c.conditions, k] : c.conditions.filter((x) => x !== k) })} /> {prettyCondition(k)}
             </label>
           ))}
         </div>
