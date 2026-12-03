@@ -111,10 +111,15 @@ The planner falls back to an in-browser mock calculator (red **MOCK numbers** ba
 `gamedata-launch`. Steps: find patch (patch server `patch.pathofexile2.com:13060` + CDN) → skip if already
 built → dump from `patch-poe2.poecdn.com/<ver>/Bundles2` → RePoE export → build our data → poe2db uniques →
 reports (changes vs previous build, vs RePoE, coverage) in the run summary → cache build as the baseline.
-Last run on main: 2 Dec 16:48 UTC, green, game version 0.5.5.10.
+Last run on main: 3 Dec 10:47 UTC, green, game version 0.5.5.10; the artifact carries `runes.min.json`
+(305 runes), `essences.min.json` (86 essences with their game text) and 35 linked minion skills.
 
 Local rehearsal on Windows (2 Dec): `dump` 46 s (871 files, passive graphs included after the
 `pathToFileURL` fix), `build` 5 s (602 files, 5152 passives) — the launch-day pipeline fits the 30-minute target.
+
+The RePoE step had been failing since 2 Dec: `pnpm --filter @poe2/gamedata fetch` hits pnpm's own
+`fetch` command, which rejects `--out`. It now calls the `repoe` script; verified locally and in the
+workflow (0.5.5.10 cross-check runs again).
 
 ## Status by part (2 Dec)
 
