@@ -180,10 +180,15 @@ Coverage on 0.5.5.10: stat uses understood 81.3% on the tree, 60.8% on item mods
    bonus is reported in warnings, not applied: only 10 of 240 runes are socket-bound, so the trigger
    is not known. Left: jewel radius display.
 10. **Coverage**: on 3 Dec, normal item mods are **100%** of stat uses (0 unknown stats), the tree
-    90.5%, unique-only mods 83.2% (1,022 bespoke unique stats still reported), overall 88.5% of item
+    91.7%, unique-only mods 84.3% (966 bespoke unique stats still reported), overall 89.2% of item
     mod uses. The interpreter now also reads a trailing condition ("..._if_crit_recently"), added
-    damage with scopes, percentages-per-X, rune/league item families, and ignores test/art/league
-    plumbing rather than calling it unknown.
+    damage with scopes, percentages-per-X, rune/league item families, ascendancy/companion families,
+    and ignores test/art/league plumbing rather than calling it unknown. The rest are single-item
+    unique mechanics and ascendancy quirks; they stay in the coverage report and the "not calculated"
+    panel instead of being guessed.
+
+    The installed client (`E:\steam\...\Path of Exile 2`) matches our dump exactly on Mods (16,911),
+    BaseItemTypes (5,496), Stats (27,299), PassiveSkills (9,731) and SkillGems (1,191) rows.
 11. **Minion planner milestone** (engine-plan Dec 5–9): 10 minion setups checked against in-game numbers.
 12. README's first paragraph still describes only the price checker and stash pricer; the planner sections below it are current.
 
