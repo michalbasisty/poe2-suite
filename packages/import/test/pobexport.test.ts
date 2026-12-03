@@ -3,7 +3,11 @@ import { emptyBuild, type Build } from "@poe2/engine";
 import { buildPobXml, decodePobCode, exportPob, importPob, pobItemText, pobModText } from "../src/index.ts";
 import { gd, resolver } from "./helpers.ts";
 
-const data = { base: (id: string) => gd.baseItems.get(id), mod: (id: string) => gd.mods.get(id) };
+const data = {
+  base: (id: string) => gd.baseItems.get(id),
+  mod: (id: string) => gd.mods.get(id),
+  rune: (id: string) => gd.baseItems.get(id),
+};
 
 /** A build that uses only things the mini game data has, so the round trip can be exact. */
 function sampleBuild(): Build {
@@ -17,7 +21,14 @@ function sampleBuild(): Build {
     ascendancy: "Witch3",
     tree: { nodes: [54447, 1826], weaponSet1: [1826], choices: { 54447: 2 } },
     items: {
-      "Body Armour": { baseId: base.id, rarity: "Rare", name: "Round Trip", itemLevel: 80, mods: [{ id: mod.id, values: [mod.stats[0]!.max] }] },
+      "Body Armour": {
+        baseId: base.id,
+        rarity: "Rare",
+        name: "Round Trip",
+        itemLevel: 80,
+        mods: [{ id: mod.id, values: [mod.stats[0]!.max] }],
+        socketed: ["Metadata/Items/SoulCores/RuneFire"],
+      },
     },
     skills: [
       {
@@ -72,6 +83,7 @@ describe("Path of Building export", () => {
     const item = back.items["Body Armour"];
     expect(item?.baseId).toBe(original.baseId);
     expect(item?.mods.map((m) => m.id)).toContain(original.mods[0]!.id);
+    expect(item?.socketed).toEqual(["Metadata/Items/SoulCores/RuneFire"]);
   });
 
   it("keeps the ascendancy as a name when game data can resolve it", async () => {

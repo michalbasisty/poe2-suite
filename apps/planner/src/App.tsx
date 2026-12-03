@@ -291,6 +291,7 @@ function SharePanel({ build, onLoad, onNew }: { build: Build; onLoad: (b: Build)
       const c = await exportPob(build, {
         base: (id) => data.bases.find((b) => b.id === id),
         mod: (id) => data.mods.find((m) => m.id === id),
+        rune: (id) => data.runes.find((r) => r.id === id),
         ascendancyName: (id) => data.classes.flatMap((cl) => cl.ascendancies).find((a) => a.id === id)?.name,
       });
       setPob(c);

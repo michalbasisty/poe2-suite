@@ -13,6 +13,7 @@ import { deflate, toBase64Url, utf8 } from "./codec.ts";
 export interface PobExportData {
   base(id: string): { name: string; itemClass: string } | undefined;
   mod(id: string): { text: string; stats: { min: number; max: number }[] } | undefined;
+  rune?(id: string): { name: string } | undefined;
   ascendancyName?(id: string): string | undefined;
 }
 
@@ -60,6 +61,11 @@ export function pobItemText(item: BuildItem, data: PobExportData): string {
   if (name !== baseName) lines.push(baseName);
   if (item.itemLevel !== undefined) lines.push(`Item Level: ${item.itemLevel}`);
   if (item.quality) lines.push(`Quality: ${item.quality}`);
+  // Socketed runes / soul cores travel by name, which is how the importer finds their base.
+  for (const id of item.socketed ?? []) {
+    const rune = data.rune?.(id);
+    if (rune) lines.push(`Rune: ${rune.name}`);
+  }
   const mods = item.mods.flatMap((m) => {
     const mod = data.mod(m.id);
     return mod ? [{ kind: m.kind, text: pobModText(mod, m.values) }] : [];

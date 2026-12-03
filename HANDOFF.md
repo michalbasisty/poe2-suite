@@ -237,6 +237,8 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     (`packages/import/test/pobexport.test.ts`: class, level, ascendancy, tree, weapon sets, attribute
     choices, gems/supports, enemy config, item base and mod ids) and checked on the real planner bundle
     through `POST /api/planner/import` (Witch/Necromancer, Fireball, item mod `IncreasedLife1`).
+    Socketed runes and soul cores travel by name (`Rune: Desert Rune`) and come back as the same base
+    ids; the packaged overlay (`pnpm --filter @poe2/overlay package`) was rebuilt with the new design.
 17. **Design system (3 Dec):** `DESIGN.md` at the repo root is the contract for all three surfaces:
     tokens (warm near-black, one brass accent, damage colours only in the planner), type (Palatino
     stack for names, Segoe UI Variable for controls, Cascadia/Consolas for numbers, tabular figures),
