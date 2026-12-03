@@ -222,6 +222,10 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     these rows, so nothing in the planner is wrong; this is completeness, not a fix.
     The planner now labels every start with its class pair, says why switching between paired classes
     does not move the tree, and shows the pair in the class menu (`apps/planner/test/starts.test.ts`).
+    A start node's tooltip lists the passives next to it ("Opening passives: Energy Shield, Spell
+    Damage"), which is the fastest way to compare the planner with the game. Verified against the
+    installed client as well as the CDN patch (`Bundles2` read directly): same 12 rows, same six
+    `StartingPassiveSkills` rows, Witch and Sorceress both on `Witch2`.
 11b. **Minion planner milestone** (engine-plan Dec 5–9): 10 minion setups checked against in-game numbers.
 12. README rewritten on 3 Dec around runnable examples (dropped this item).
 12b. **Deferred from the 4 Dec review (known, not fixed):** ailment damage is derived from the

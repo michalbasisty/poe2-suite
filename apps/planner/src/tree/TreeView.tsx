@@ -360,6 +360,16 @@ export function TreeView({ areaKey, search, height, attributePick, assignSet = 0
               {choice !== undefined && idx.get(choice)?.lines.map((l, i) => <div key={i} className="meta">{l}</div>)}
             </div>
           )}
+          {tip.kind === "classStart" && (
+            <div className="tip-line meta">
+              Opening passives:{" "}
+              {tip.links
+                .map((id) => idx.get(id))
+                .filter((n) => n && !n.ascendancy && n.kind !== "classStart" && n.kind !== "ascendancyStart")
+                .map((n) => n!.name)
+                .join(", ") || "none"}
+            </div>
+          )}
           {tip.grantedSkill && <div className="tip-line meta">Grants skill: {data.skills[tip.grantedSkill]?.name ?? tip.grantedSkill}</div>}
           {delta && delta.id === tip.id && delta.rows.length > 0 && (
             <div className="tip-delta">
