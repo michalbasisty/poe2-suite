@@ -76,6 +76,16 @@ function Need($path, $hint) {
 Need "apps/web/dist/index.html" "Run Setup.cmd first (it builds the web app)."
 Need "apps/planner/dist/index.html" "Run Setup.cmd first (it builds the planner)."
 
+# A previous run still serving means somebody double-clicked again: reuse it instead of fighting over
+# the port and failing with EADDRINUSE somewhere in a log file.
+$busy = Get-NetTCPConnection -State Listen -LocalPort 8787 -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($busy) {
+  Write-Host "Already running on http://127.0.0.1:8787 (pid $($busy.OwningProcess))." -ForegroundColor Yellow
+  Write-Host "Use that window to stop it, or run Stop.cmd, if you wanted a fresh start."
+  if ($env:POE2_NO_BROWSER -ne "1") { Start-Process "http://127.0.0.1:8787/" }
+  exit 0
+}
+
 Write-Host "Starting the local API and web UI on http://127.0.0.1:8787 ..."
 $server = Start-Process -FilePath $pnpm -ArgumentList @("--filter", "@poe2/server", "start") -WorkingDirectory $root -WindowStyle Hidden -PassThru `
   -RedirectStandardOutput (Join-Path $logDir "server.log") -RedirectStandardError (Join-Path $logDir "server.err.log")
@@ -109,7 +119,28 @@ if (Test-Path $exe) {
   Write-Host "Overlay not packaged yet; run Setup.cmd or PoE2-Crafter.cmd." -ForegroundColor Yellow
 }
 
-$pids | ConvertTo-Json | Set-Content -Path (Join-Path $dataDir "pids.json") -Encoding ASCII
+# Recording the ids is best effort: an unwritable .data (ACLs, Controlled Folder Access, another
+# account) must not kill a running set of apps. If .data is not writable the temp file is used instead.
+$pidsFile = $null
+$pidsError = $null
+try {
+  $pidsFile = Join-Path $dataDir "pids.json"
+  if (Test-Path -LiteralPath $pidsFile -PathType Leaf) { Set-ItemProperty -Path $pidsFile -Name IsReadOnly -Value $false -ErrorAction SilentlyContinue }
+  [IO.File]::WriteAllText($pidsFile, ($pids | ConvertTo-Json), [Text.Encoding]::ASCII)
+} catch {
+  $pidsError = $_.Exception.Message
+  $pidsFile = $null
+}
+if (-not $pidsFile) {
+  try {
+    $pidsFile = Join-Path $env:TEMP "poe2-suite-pids.json"
+    [IO.File]::WriteAllText($pidsFile, ($pids | ConvertTo-Json), [Text.Encoding]::ASCII)
+    Write-Host "Could not write .data\pids.json ($pidsError); recorded the ids in $pidsFile instead." -ForegroundColor Yellow
+    Write-Host "Stop.cmd checks that file too, so stopping still works." -ForegroundColor Yellow
+  } catch {
+    Write-Host "Could not record the process ids. Close this window to stop everything." -ForegroundColor Yellow
+  }
+}
 
 if ($up -and $env:POE2_NO_BROWSER -ne "1") { Start-Process "http://127.0.0.1:8787/" }
 Start-Sleep -Seconds 3
@@ -127,5 +158,6 @@ try {
 } finally {
   foreach ($id in $pids.Values) { cmd /c "taskkill /PID $id /T /F >nul 2>&1" }
   Remove-Item (Join-Path $dataDir "pids.json") -ErrorAction SilentlyContinue
+  Remove-Item (Join-Path $env:TEMP "poe2-suite-pids.json") -ErrorAction SilentlyContinue
   Write-Host "Stopped."
 }

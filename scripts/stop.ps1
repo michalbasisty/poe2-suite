@@ -1,21 +1,61 @@
-# Stops what start.ps1 started (if its window was closed without stopping the processes).
+# Stops what start.ps1 started. It must work even when the id file is missing, unreadable or a stale
+# directory left by an interrupted run: recorded ids first, then a sweep of this checkout's processes.
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
-$file = Join-Path $root ".data\pids.json"
-if (-not (Test-Path $file)) { Write-Host "Nothing recorded as running (no .data\pids.json)."; exit 0 }
-$pids = Get-Content $file -Raw | ConvertFrom-Json
-$stopped = 0
-foreach ($name in "overlay", "planner", "server") {
-  $id = $pids.$name
-  if ($id) {
-    cmd /c "taskkill /PID $id /T /F >nul 2>&1"
-    if ($LASTEXITCODE -eq 0) {
-      Write-Host "Stopped $name (pid $id)."
-      $stopped++
-    } else {
-      Write-Host "$name was not running (pid $id)."
+$candidates = @((Join-Path $root ".data\pids.json"), (Join-Path $env:TEMP "poe2-suite-pids.json"))
+
+$pids = $null
+$used = @()
+foreach ($path in $candidates) {
+  if (Test-Path -LiteralPath $path -PathType Leaf) {
+    try {
+      $pids = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+      $used += $path
+      break
+    } catch {
+      Write-Host "Could not read $path ($($_.Exception.Message)); falling back to the port sweep." -ForegroundColor Yellow
     }
+  } elseif (Test-Path -LiteralPath $path -PathType Container) {
+    Write-Host "$path is a directory, not a file; ignoring it (remove it if you want ids recorded there again)." -ForegroundColor Yellow
   }
 }
-Remove-Item $file -ErrorAction SilentlyContinue
-if ($stopped -eq 0) { Write-Host "Nothing was running." }
+
+if ($pids) {
+  foreach ($name in "overlay", "planner", "server") {
+    $id = $pids.$name
+    if ($id) {
+      cmd /c "taskkill /PID $id /T /F >nul 2>&1"
+      if ($LASTEXITCODE -eq 0) { Write-Host "Stopped $name (pid $id)." } else { Write-Host "$name was not running (pid $id)." }
+    }
+  }
+  foreach ($path in $used) { Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue }
+}
+
+# Whatever is still holding the two ports and belongs to this checkout gets stopped too, so a crashed
+# launcher never leaves an invisible server behind.
+$ports = 8787, 5174
+$listening = @()
+try {
+  $listening = @(Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object { $ports -contains $_.LocalPort })
+} catch {}
+$swept = 0
+foreach ($id in ($listening | Select-Object -ExpandProperty OwningProcess -Unique)) {
+  $proc = Get-CimInstance Win32_Process -Filter "ProcessId=$id" -ErrorAction SilentlyContinue
+  if ($proc -and $proc.CommandLine -and $proc.CommandLine.Contains($root)) {
+    $port = ($listening | Where-Object { $_.OwningProcess -eq $id } | Select-Object -First 1).LocalPort
+    cmd /c "taskkill /PID $id /T /F >nul 2>&1"
+    $swept++
+    Write-Host "Stopped leftover $($proc.Name) (pid $id) on port $port."
+  }
+}
+Get-Process PoE2Crafter -ErrorAction SilentlyContinue | ForEach-Object {
+  if ($_.Path -and $_.Path.StartsWith($root)) {
+    cmd /c "taskkill /PID $($_.Id) /T /F >nul 2>&1"
+    $swept++
+    Write-Host "Stopped the overlay (pid $($_.Id))."
+  }
+}
+
+if (-not $pids -and $swept -eq 0) {
+  Write-Host "Nothing recorded as running, and nothing from this folder is holding 8787 or 5174."
+}

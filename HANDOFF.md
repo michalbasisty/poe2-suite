@@ -267,7 +267,11 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     (`-Contact`, `-Quiet` for scripts); `Stop.cmd` kills the three process trees; `POE2_NO_BROWSER=1`
     keeps the launcher quiet. `pnpm smoke [craft|price|stash]` drives the packaged overlay through its
     smoke hooks and fails on a missing or tiny capture. `TESTING.md` has the three passes (automated,
-    no-game on mock data with fixture paths, in-game) and the pass criteria table.
+    no-game on mock data with fixture paths, in-game) and the pass criteria table. Stopping is
+    resilient: the id file is cleared of the read-only flag, falls back to `%TEMP%` when `.data` cannot
+    be written (ACLs, a stale directory in its place), and `Stop.cmd` sweeps anything from this checkout
+    still holding 8787/5174 plus the overlay. Starting while an instance is already up says so and
+    exits instead of failing on the port.
 
 ## Launch schedule (Warsaw time, CET)
 
