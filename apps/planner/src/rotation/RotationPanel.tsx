@@ -40,8 +40,9 @@ export function RotationPanel() {
         {rotation.passiveDps > 0 && <Stat label="Minions" value={`+${fmt(rotation.passiveDps)}`} hint="always attacking, not scheduled" />}
       </div>
       <p className="meta">
-        Assumes no cooldowns and no mana or spirit limits, a DoT that stays active from its first cast to the end of the
-        cycle, and an enemy that stays inside the damage. Times come from each skill's own cast or attack rate.
+        Assumes no cooldowns and no mana or spirit limits, a DoT that runs for its own duration after each cast (or to the
+        end of the cycle when the game data has no duration), and an enemy that stays inside the damage. Times come from
+        each skill's own cast or attack rate.
         {rotation.passiveDps > 0 && " Minion damage is added on top: minions keep attacking while you cast."}
       </p>
       {rotation.instant && <p className="bad">These skills have no cast or attack time in the game data, so nothing can be scheduled.</p>}
@@ -131,9 +132,9 @@ function Timeline({ rotation }: { rotation: Rotation }) {
             <text x={0} y={y + 15} className="tl-name">
               {slot.name.length > 18 ? `${slot.name.slice(0, 17)}…` : slot.name}
             </text>
-            {slot.dotDamage > 0 && rotation.cycleTime > 0 && (
-              <rect x={LABEL + slot.starts[0]! * scale} y={y + 15} width={(rotation.cycleTime - slot.starts[0]!) * scale} height={5} rx={2} className="tl-dot" />
-            )}
+            {slot.dotWindows.map(([from, to], n) => (
+              <rect key={`d${n}`} x={LABEL + from * scale} y={y + 15} width={Math.max(1, (to - from) * scale)} height={5} rx={2} className="tl-dot" />
+            ))}
             {slot.starts.map((start, n) => (
               <rect key={n} x={LABEL + start * scale} y={y + 3} width={Math.max(2, slot.useTime * scale - 1)} height={11} rx={2} className="tl-hit" />
             ))}

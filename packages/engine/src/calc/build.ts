@@ -284,12 +284,14 @@ function calcSkillGroup(
   else if (skill.types.includes("Spell")) hitSkill = spellHit(gd, skill.id, group.active.level);
   if (!hitSkill) return undefined;
   const hit: HitResult = calcHit(local, hitSkill, { conditions, enemy });
-  const dotDps = calcAilments(local, hit, hitSkill.keywords, { conditions, rules: ailmentRulesFrom(gd.constants) }).reduce((sum, a) => sum + a.dps, 0);
+  const ailments = calcAilments(local, hit, hitSkill.keywords, { conditions, rules: ailmentRulesFrom(gd.constants) }).filter((a) => a.dps > 0);
+  const dotDps = ailments.reduce((sum, a) => sum + a.dps, 0);
   return {
     group: index,
     name: skill.name,
     hitDps: hit.dps,
     dotDps,
+    ...(ailments.length ? { dotDuration: Math.max(...ailments.map((a) => a.duration)) } : {}),
     totalDps: hit.dps + dotDps,
     averageHit: hit.averageHit,
     critChance: hit.crit.chance,

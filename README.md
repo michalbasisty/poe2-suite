@@ -135,8 +135,9 @@ pnpm planner        # writes apps/planner/public/data/planner-data.json, then :5
   time, so the tab shows the cycle length, damage per cycle, the average DPS and each skill's share,
   next to the sidebar's "everything at 100% uptime" number — the gap between them is the time your
   curses and totems take. Draws a timeline (a block per use, a band where a DoT runs) and states its
-  assumptions: no cooldowns, no mana or spirit limits, DoT active from its first cast, enemy stays in
-  the damage. Minions are reported apart (they keep attacking) and never billed per summon.
+  assumptions: no cooldowns, no mana or spirit limits, enemy stays in the damage. A DoT runs for its own
+  duration from the game's constants, so a slow rotation shows the gaps. Minions are reported apart
+  (they keep attacking) and never billed per summon.
 - **Config**: enemy, conditions, charges and stacks.
 - **Builds**: save/load named builds; **Import / export** takes share codes, build JSON, PoB codes,
   pobb.in links and GGG characters.

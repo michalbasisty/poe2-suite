@@ -222,11 +222,12 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     own rate), sums hit and DoT damage per cycle, and reports the cycle's average DPS next to the
     sidebar's "everything at 100% uptime" number. `BuildSkillGroup.usesPerCycle` (additive, optional)
     sets how often a skill is used; order is the Skills list order. Minion skills are reported apart
-    ("always attacking, not scheduled") because their damage does not come per summon. The tab draws a
-    timeline (a block per use, a band where a DoT is running) and states its assumptions: no cooldowns,
-    no mana/spirit limits, DoT active from its first cast, enemy stays inside the damage. Verified on a
-    four-skill test build: 3 s cycle, 645 damage, 215 DPS vs 628 sidebar, minions +2,956; two Fireball
-    uses gave a 4.2 s cycle and 944 damage.
+    ("always attacking, not scheduled") because their damage does not come per summon. DoTs run for their
+    own duration from the game's constants (`SkillResult.dotDuration`, the longest ailment), so a cycle
+    longer than the DoT shows the gaps instead of free damage. The tab draws a timeline (a block per use,
+    a band per DoT window) and states its assumptions: no cooldowns, no mana/spirit limits, enemy stays
+    inside the damage. Verified on a four-skill test build: 3 s cycle, 645 damage, 215 DPS vs 628 sidebar,
+    minions +2,956; two Fireball uses gave a 4.2 s cycle and 944 damage.
 
 ## Launch schedule (Warsaw time, CET)
 

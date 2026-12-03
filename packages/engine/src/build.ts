@@ -182,6 +182,8 @@ export interface SkillResult {
   /** Hit DPS of one use / one minion (see minions for minion skills). */
   hitDps: number;
   dotDps: number;
+  /** How long the skill's damage over time lasts after a hit, in seconds (its longest ailment). */
+  dotDuration?: number;
   totalDps: number;
   averageHit: number;
   critChance: number;

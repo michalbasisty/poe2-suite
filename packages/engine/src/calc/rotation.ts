@@ -7,7 +7,8 @@ import type { BuildResult, SkillResult } from "../build.ts";
  *
  * Assumptions, deliberately few and stated in the UI:
  *   - no cooldowns and no resource (mana/spirit) limits,
- *   - a skill's DoT stays active from its first cast until the cycle ends,
+ *   - a DoT runs for its own duration after each cast (game constants via the calc), or to the end of
+ *     the cycle when the build's result carries no duration,
  *   - the enemy stands still inside the damage.
  */
 export interface RotationSlot {
@@ -21,6 +22,8 @@ export interface RotationSlot {
   starts: number[];
   hitDamage: number;
   dotDamage: number;
+  /** Where the DoT is running, in seconds: [from, to] per application, merged. */
+  dotWindows: [number, number][];
   totalDamage: number;
   /** Share of the cycle's damage, 0..1. */
   share: number;
@@ -65,15 +68,17 @@ export function rotationOf(result: Pick<BuildResult, "skills">, uses: (group: nu
       starts.push(cursor);
       cursor += useTime;
     }
-    slots.push({ group: skill.group, name: skill.name, uses: count, useTime, starts, hitDamage: 0, dotDamage: 0, totalDamage: 0, share: 0 });
+    slots.push({ group: skill.group, name: skill.name, uses: count, useTime, starts, hitDamage: 0, dotDamage: 0, dotWindows: [], totalDamage: 0, share: 0 });
   }
   const cycleTime = cursor;
   const byGroup = new Map(timed.map((s) => [s.group, s]));
   for (const slot of slots) {
     const skill = byGroup.get(slot.group)!;
     slot.hitDamage = slot.uses * perUse(skill, slot.useTime);
-    // The DoT is refreshed by every use, so it runs from the first cast to the end of the cycle.
-    slot.dotDamage = slot.starts.length ? skill.dotDps * (cycleTime - slot.starts[0]!) : 0;
+    // A DoT is refreshed by every use and runs for its own duration (the game's constant, modified by
+    // the build); without that number it is assumed to last from the first cast to the end.
+    slot.dotWindows = dotWindows(slot.starts, skill.dotDuration ?? Infinity, cycleTime);
+    slot.dotDamage = skill.dotDps * slot.dotWindows.reduce((sum, [from, to]) => sum + (to - from), 0);
     slot.totalDamage = slot.hitDamage + slot.dotDamage;
   }
   const cycleDamage = slots.reduce((sum, s) => sum + s.totalDamage, 0);
@@ -95,4 +100,19 @@ export function rotationOf(result: Pick<BuildResult, "skills">, uses: (group: nu
 function rate(damage: number, time: number): number {
   // Without a time cost there is no meaningful rate: report the damage as the cycle's whole output.
   return time > 0 ? damage / time : damage;
+}
+
+/** Where the DoT runs: each application lasts `duration`, applications merge, nothing passes `limit`. */
+function dotWindows(starts: number[], duration: number, limit: number): [number, number][] {
+  if (!starts.length) return [];
+  const spans: [number, number][] = starts
+    .map((s) => [s, Math.min(limit, s + duration)] as [number, number])
+    .filter(([from, to]) => to > from);
+  const merged: [number, number][] = [];
+  for (const [from, to] of spans) {
+    const last = merged[merged.length - 1];
+    if (last && from <= last[1]) last[1] = Math.max(last[1], to);
+    else merged.push([from, to]);
+  }
+  return merged;
 }

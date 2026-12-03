@@ -50,10 +50,12 @@ Integration: Dec 9-10 (A + B + C + D on one branch), launch run Dec 11.
   (paths of numbers resting on formulas not checked in game). The planner reads
   `DefenceResult.breakdown` for defences and calls `POST /api/planner/calc` on the local server.
 - **Dec 3 (rotation):** additive only. `BuildSkillGroup` gained optional `usesPerCycle` (how often the
-  skill is used in one rotation cycle; default 1, 0 leaves it out of the cycle). Importers and share
-  codes need not set it; the planner's Rotation tab edits it. `packages/engine` exports
-  `rotationOf(result, uses)` (cycle time, damage per cycle, average DPS, per-skill share, minion skills
-  kept apart) — it reads a `BuildResult`, so it changes nothing for the existing streams.
+  skill is used in one rotation cycle; default 1, 0 leaves it out of the cycle). `AilmentResult` gained
+  `duration` (seconds after modifiers), and `SkillResult` gained optional `dotDuration` (the longest
+  ailment a hit applies), which is what the rotation uses to end a DoT between casts. Importers need not
+  set `usesPerCycle`; the planner's Rotation tab edits it. `packages/engine` exports
+  `rotationOf(result, uses)` (cycle time, damage per cycle, average DPS, per-skill share and DoT windows,
+  minion skills kept apart) — it reads a `BuildResult`, so it changes nothing for the existing streams.
 - **Config counters used by `calcBuild`:** `weaponSet` (1/2), `questSpirit` (default 100),
   `resistPenalty` (negative, default 0), plus any charge counts (`EnduranceCharge`, ...).
 - **Tree choices:** `tree.choices[node]` is the option node hash for ascendancy choice nodes, and

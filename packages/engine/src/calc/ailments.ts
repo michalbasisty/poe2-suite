@@ -41,6 +41,8 @@ export interface AilmentResult {
   /** Average stacks (poison) or 1 / chance-weighted uptime (ignite, bleed). */
   instances: number;
   dps: number;
+  /** How long one application stays, in seconds (after duration modifiers). */
+  duration: number;
 }
 
 const CHANCE_STAT: Record<Ailment, string> = { ignite: "IgniteChance", bleed: "BleedChance", poison: "PoisonChance" };
@@ -67,7 +69,7 @@ export function calcAilments(
     const perSecond = ((source * rule.percentPerSecond) / 100) * Math.max(0, scale);
     const duration = rule.duration * (1 + store.sum("INC", ["AilmentDuration", `${DAMAGE_STAT[ailment]}Duration`], ctx) / 100);
     const instances = rule.stacks ? hit.speed.rate * (chance / 100) * duration : Math.min(1, hit.speed.rate * (chance / 100) * duration);
-    out.push({ ailment, chance, perSecond, instances, dps: perSecond * instances });
+    out.push({ ailment, chance, perSecond, instances, dps: perSecond * instances, duration });
   }
   return out;
 }

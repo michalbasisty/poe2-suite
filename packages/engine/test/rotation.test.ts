@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 import type { SkillResult } from "../src/build.ts";
 import { rotationOf } from "../src/calc/rotation.ts";
 
-const skill = (group: number, name: string, hitDps: number, speed: number, dotDps = 0): SkillResult => ({
+const skill = (group: number, name: string, hitDps: number, speed: number, dotDps = 0, dotDuration?: number): SkillResult => ({
   group,
   name,
   hitDps,
   dotDps,
+  ...(dotDuration !== undefined ? { dotDuration } : {}),
   totalDps: hitDps + dotDps,
   averageHit: speed > 0 ? hitDps / speed : hitDps,
   critChance: 0,
@@ -37,6 +38,18 @@ describe("rotation as a time budget", () => {
     const later = rotationOf({ skills: [skill(0, "Open", 10, 1), skill(1, "Ignite", 100, 2, 40)] }, () => 1);
     // Ignite starts at 1 s of a 1.5 s cycle, so it only has half a second to burn.
     expect(later.slots[1]!.dotDamage).toBeCloseTo(20);
+  });
+
+  it("stops a DoT after its own duration instead of running it to the cycle's end", () => {
+    // Two casts half a second apart, an ignite that lasts 0.2 s: 0.4 s of burning, not a full second.
+    const r = rotationOf({ skills: [skill(0, "Ignite", 100, 2, 40, 0.2)] }, () => 2);
+    expect(r.cycleTime).toBe(1);
+    expect(r.slots[0]!.dotWindows).toEqual([[0, 0.2], [0.5, 0.7]]);
+    expect(r.slots[0]!.dotDamage).toBeCloseTo(16);
+    // With a duration longer than the gap the windows merge into one continuous burn.
+    const continuous = rotationOf({ skills: [skill(0, "Ignite", 100, 2, 40, 0.5)] }, () => 2);
+    expect(continuous.slots[0]!.dotWindows).toEqual([[0, 1]]);
+    expect(continuous.slots[0]!.dotDamage).toBeCloseTo(40);
   });
 
   it("leaves a skill set to no uses out of the time and the damage", () => {
