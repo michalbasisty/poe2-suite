@@ -538,6 +538,132 @@ h3 {
   font-size: 11px;
 }
 
+/* Views: craft / price / stash */
+.views {
+  display: flex;
+  gap: 2px;
+  padding: 0 8px;
+  background: var(--bg-2);
+  border-bottom: 1px solid var(--line);
+}
+.view-tab {
+  height: 30px;
+  padding: 0 10px;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.view-tab:hover {
+  color: var(--text);
+  background: none;
+}
+.view-tab.active {
+  color: var(--gold);
+  border-bottom-color: var(--gold);
+}
+
+.panel-view {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px;
+}
+.view-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.view-head h1 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.view-head .base {
+  color: var(--muted);
+  font-weight: 400;
+  margin-left: 6px;
+}
+.quote {
+  margin: 12px 0 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg-2);
+}
+.quote-amount {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--gold);
+}
+.quote-amount small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+  margin-left: 4px;
+}
+.quote-meta {
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 2px;
+}
+.quote-none {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.listing-mini {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.listing-mini li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 11.5px;
+}
+.listing-mini .amount {
+  font-family: var(--font-mono);
+  color: var(--gold);
+}
+.listing-mini .seller {
+  color: var(--muted);
+}
+.listing-mini li.outlier {
+  opacity: 0.5;
+}
+.trade-link {
+  display: inline-block;
+  margin-top: 10px;
+  color: var(--gold);
+  font-size: 11.5px;
+}
+.stash-tabs {
+  margin-top: 10px;
+}
+.stash-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 12px;
+}
+.stash-value {
+  font-family: var(--font-mono);
+  color: var(--muted);
+}
+
 .foot {
   display: flex;
   justify-content: space-between;

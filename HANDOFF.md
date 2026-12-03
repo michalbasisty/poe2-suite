@@ -250,6 +250,13 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     rotation cards, tree help folded into a `details`), overlay (same palette and fonts). Accepted debt
     and the skipped React dev-tooling gate are recorded in DESIGN.md §9.
 
+18. **Overlay has all three tools (3 Dec):** the in-game panel now has **Craft / Price / Stash** tabs.
+    Price runs the same `/api/price-check` through the main process and shows the suggested price,
+    confidence, listings and the trade link; Stash reads `/api/stash` + snapshots and can re-price
+    through `/api/stash/value`. Both go through new IPC (`stash`, `value-stash`) so the renderer keeps
+    no network access. The `1-9` currency keys only act on the Craft tab. The packaged overlay was
+    rebuilt and smoke-captured on all three tabs.
+
 ## Launch schedule (Warsaw time, CET)
 
 - **Wed 10 Dec 09:00**: launch dry run. Trigger the Game data workflow by hand (or `update` locally); target is extract + diff +

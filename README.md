@@ -194,11 +194,18 @@ formulas not yet checked in game are listed in `unverified`.
 
 Double-click **`PoE2-Crafter.cmd`**, or `pnpm overlay`. Hover an item in game, press **Ctrl+C**.
 
-- Chips per currency: **Exalt 12**, **Chaos 8**, **Vaal 19**, **Essence 8**, plus `reroll` for
-  Scour/Divine. Each lists the mod families it can add, with the chance, the roll range, P/S side,
-  required item level and how many tiers were merged.
-- Click a modifier (or an essence) to target it: *17.44% per use · about 6× Exalted Orb · ≈ 0.02
-  divine*, using poe.ninja prices for the selected league.
+The panel has three tabs, all on the copied item:
+
+- **Craft** — chips per currency: **Exalt 12**, **Chaos 8**, **Vaal 19**, **Essence 8**, plus `reroll`
+  for Scour/Divine. Each lists the mod families it can add, with the chance, the roll range, P/S
+  side, required item level and how many tiers were merged.
+- **Price** — the full trade answer for the copied item: suggested price, confidence, listings and a
+  link to the search, not just the one-line peek.
+- **Stash** — net worth and per-tab totals from the same local store the browser page writes, with a
+  **Price stash** button that re-runs the valuation.
+
+Under Craft: click a modifier (or an essence) to target it: *17.44% per use · about 6× Exalted Orb ·
+≈ 0.02 divine*, using poe.ninja prices for the selected league.
 - Essences are filtered by the item's class **and rarity** (Magic upgrades vs Rare augments).
   Omens appear under the currency they name; **Check price** asks the local API for a trade price.
 - `1–9` switch currency, `Alt+X` hides, `Alt+Z` toggles click-through; the window position is

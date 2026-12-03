@@ -91,6 +91,21 @@ async function smoke() {
     "+35% to Lightning Resistance",
   ].join("\n");
   if (!process.env.CRAFT_SMOKE_EMPTY) send(item);
+  if (process.env.CRAFT_SMOKE_VIEW) {
+    await new Promise((r) => setTimeout(r, 700));
+    await win.webContents.executeJavaScript(`document.querySelector('[data-view="${process.env.CRAFT_SMOKE_VIEW}"]')?.click(); true`);
+    if (process.env.CRAFT_SMOKE_VIEW === "price") {
+      await new Promise((r) => setTimeout(r, 500));
+      await win.webContents.executeJavaScript("document.querySelector('.price-run')?.click(); true");
+      await new Promise((r) => setTimeout(r, 16000));
+    } else if (process.env.CRAFT_SMOKE_VIEW === "stash") {
+      await new Promise((r) => setTimeout(r, 1200));
+      await win.webContents.executeJavaScript("document.querySelector('.stash-run')?.click(); true");
+      await new Promise((r) => setTimeout(r, 8000));
+    } else {
+      await new Promise((r) => setTimeout(r, 600));
+    }
+  }
   if (process.env.CRAFT_SMOKE_PRICE) {
     await new Promise((r) => setTimeout(r, 700));
     await win.webContents.executeJavaScript("document.querySelector('.price-btn')?.click(); true");
@@ -144,6 +159,24 @@ ipcMain.handle("price", async (_event, { text = "", league = "Standard" } = {}) 
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ text, league, fetchCount: 10 }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
+});
+
+// Stash: the same local API the browser page uses. Nothing is written here; the API owns the store.
+const api = (path, init) => fetch(`http://127.0.0.1:8787${path}`, init);
+ipcMain.handle("stash", async () => {
+  const [summary, history] = await Promise.all([api("/api/stash"), api("/api/stash/snapshots")]);
+  if (!summary.ok) throw new Error(`HTTP ${summary.status}`);
+  return { ...(await summary.json()), snapshots: history.ok ? ((await history.json()).snapshots ?? []) : [] };
+});
+ipcMain.handle("value-stash", async (_event, opts = {}) => {
+  const res = await api("/api/stash/value", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ baseCurrency: "exalted", tradeLookups: 10, minSell: 5, ...opts }),
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
