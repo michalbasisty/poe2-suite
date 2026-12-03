@@ -33,9 +33,9 @@ apps/cli            `pnpm price`
 
 1. Install **Node 22+** once from nodejs.org (the only prerequisite; pnpm comes with it).
 2. Double-click **`Start.cmd`**. On a fresh checkout it installs dependencies, writes `.env`, downloads
-   the game data, builds the web app, the planner and the overlay, runs the checks, then starts
-   everything in one **app window**: price check and stash, the planner behind the **Tools → Planner**
-   menu (`Ctrl+2`, `Ctrl+1` returns), and the in-game overlay panel. No browser tabs.
+   the game data, builds the web app, the planner and the craft page, runs the checks, then opens one
+   **tools window** with four tabs: **Price check · Stash · Planner · Craft**. Nothing else starts by
+   itself; the always-on-top in-game panel is opt-in from **Overlay → Open or hide** (`Alt+X`).
    A **PoE 2 tools** shortcut lands on your desktop for next time.
 
 Every later start is that same file or the desktop shortcut: when the builds are already there it just

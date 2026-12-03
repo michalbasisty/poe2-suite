@@ -311,6 +311,15 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     the hover itself could not be scripted — the browser tool can only hover an element's centre and
     the tree's centre holds no node — so it is verified by those tests plus a manual hover.
 
+24. **Unified window, opt-in overlay (3 Dec):** the tools window is now the whole suite — one window with
+    four tabs (`Price check · Stash · Planner · Craft`), the craft panel served at `/craft/` from the
+    overlay build and rendered with the same suite header. `--hub` creates only that window; the
+    always-on-top in-game panel is created on demand (`Overlay → Open or hide`, `Alt+X`, or the
+    `show-overlay` IPC), so nothing opens at launch except the window the user asked for.
+    `PoE2-Crafter.exe` without `--hub` still runs the standalone panel from `PoE2-Crafter.cmd`.
+    Verified: `/`, `/planner/`, `/craft/` and the 1.45 MB craft data all return 200; hub captures show
+    the four tabs on the price page and the craft page with the suite header and its onboarding.
+
 ## Launch schedule (Warsaw time, CET)
 
 - **Wed 10 Dec 09:00**: launch dry run. Trigger the Game data workflow by hand (or `update` locally); target is extract + diff +

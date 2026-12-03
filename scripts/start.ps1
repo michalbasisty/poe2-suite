@@ -119,6 +119,7 @@ if (Stale @("apps/overlay/src", "apps/overlay/electron", "apps/overlay/index.htm
 
 Need "apps/web/dist/index.html" "Run Setup.cmd first (it builds the web app)."
 Need "apps/planner/dist/index.html" "Run Setup.cmd first (it builds the planner)."
+Need "apps/overlay/dist/index.html" "Run Setup.cmd first (it builds the craft page)."
 
 # A previous run still serving means somebody double-clicked again: reuse it instead of fighting over
 # the port and failing with EADDRINUSE somewhere in a log file.
@@ -153,7 +154,7 @@ if (-not $up) {
 $exe = Join-Path $root "overlay-app\PoE2Crafter\PoE2Crafter.exe"
 $hubStarted = $false
 if ((Test-Path $exe) -and $env:POE2_NO_BROWSER -ne "1") {
-  Write-Host "Starting the tools window and the in-game overlay."
+  Write-Host "Starting the tools window (Price check, Stash, Planner, Craft). The in-game overlay opens on demand from its menu, Alt+X."
   $overlay = Start-Process -FilePath $exe -ArgumentList "--hub" -WorkingDirectory (Split-Path -Parent $exe) -PassThru
   $pids.overlay = $overlay.Id
   $hubStarted = $true

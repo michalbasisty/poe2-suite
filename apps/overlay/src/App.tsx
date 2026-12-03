@@ -3,6 +3,8 @@ import { parseItemText } from "@poe2/core";
 import { affixState, craftOutcomes, groupMods, stateFromParsed, type CraftData, type CraftOutcome } from "@poe2/craft";
 
 interface OverlayApi {
+  mode?: "overlay" | "hub";
+  showOverlay?: () => void;
   onClipboard: (cb: (text: string) => void) => void;
   onClickThrough: (cb: (on: boolean) => void) => void;
   onSelectCurrency?: (cb: (id: string) => void) => void;
@@ -75,6 +77,7 @@ const fmtPct = (n: number) => (n >= 1 ? n.toFixed(1) : n.toFixed(2)) + "%";
 export function App() {
   const [data, setData] = useState<CraftData>();
   const [error, setError] = useState("");
+  const inHub = window.overlay?.mode === "hub";
   const [view, setView] = useState<"craft" | "price" | "stash">("craft");
   const [text, setText] = useState("");
   const [selected, setSelected] = useState<string>();
@@ -186,9 +189,20 @@ export function App() {
 
   return (
     <div className="app">
+      {inHub && (
+        <nav className="suite-nav">
+          <a className="suite-brand" href="/">
+            PoE 2 tools
+          </a>
+          <a href="/">Price check</a>
+          <a href="/#stash">Stash</a>
+          <a href="/planner/">Planner</a>
+          <span className="active">Craft</span>
+        </nav>
+      )}
       <header className="top">
-        <span className="mark" aria-hidden="true" />
-        <span className="title">PoE 2 tools</span>
+        {!inHub && <span className="mark" aria-hidden="true" />}
+        {!inHub && <span className="title">PoE 2 tools</span>}
         <span className="grow" />
         {data && <span className="data-version" title="Game data version">data {data.version}</span>}
         <input
@@ -205,35 +219,46 @@ export function App() {
             <option key={l} value={l} />
           ))}
         </datalist>
-        <button
-          className={`ghost ${clickThrough ? "on" : ""}`}
-          onClick={() => window.overlay?.toggleClickThrough()}
-          title="Stop the overlay from catching mouse clicks (Alt+Z)"
-        >
-          {clickThrough ? "click-through" : "catch clicks"}
-        </button>
-        <button className="ghost square" onClick={() => window.overlay?.hide()} title="Hide (Alt+X)">
-          –
-        </button>
-        <button className="ghost square" onClick={() => window.overlay?.close()} title="Quit">
-          ×
-        </button>
+        {!inHub && (
+          <>
+            <button
+              className={`ghost ${clickThrough ? "on" : ""}`}
+              onClick={() => window.overlay?.toggleClickThrough()}
+              title="Stop the overlay from catching mouse clicks (Alt+Z)"
+            >
+              {clickThrough ? "click-through" : "catch clicks"}
+            </button>
+            <button className="ghost square" onClick={() => window.overlay?.hide()} title="Hide (Alt+X)">
+              –
+            </button>
+            <button className="ghost square" onClick={() => window.overlay?.close()} title="Quit">
+              ×
+            </button>
+          </>
+        )}
+        {inHub && (
+          <button className="ghost" onClick={() => window.overlay?.showOverlay?.()} title="Open the always-on-top panel (Alt+X)">
+            Open overlay
+          </button>
+        )}
       </header>
 
-      <nav className="views" role="tablist">
-        {(["craft", "price", "stash"] as const).map((v) => (
-          <button
-            key={v}
-            className={`view-tab ${view === v ? "active" : ""}`}
-            data-view={v}
-            role="tab"
-            aria-selected={view === v}
-            onClick={() => setView(v)}
-          >
-            {v === "craft" ? "Craft" : v === "price" ? "Price" : "Stash"}
-          </button>
-        ))}
-      </nav>
+      {!inHub && (
+        <nav className="views" role="tablist">
+          {(["craft", "price", "stash"] as const).map((v) => (
+            <button
+              key={v}
+              className={`view-tab ${view === v ? "active" : ""}`}
+              data-view={v}
+              role="tab"
+              aria-selected={view === v}
+              onClick={() => setView(v)}
+            >
+              {v === "craft" ? "Craft" : v === "price" ? "Price" : "Stash"}
+            </button>
+          ))}
+        </nav>
+      )}
 
       {error && <p className="error">{error}</p>}
 
@@ -253,8 +278,14 @@ export function App() {
             Read clipboard now
           </button>
           <p className="hint">
-            The game must be in windowed or borderless mode. <kbd>Alt</kbd> <kbd>X</kbd> hides the panel,{" "}
-            <kbd>Alt</kbd> <kbd>Z</kbd> lets clicks pass through to the game.
+            {inHub
+              ? "Copy an item in game with Ctrl+C; this page updates itself. The always-on-top panel is under Overlay → Open or hide (Alt+X)."
+              : (
+                <>
+                  The game must be in windowed or borderless mode. <kbd>Alt</kbd> <kbd>X</kbd> hides the panel,{" "}
+                  <kbd>Alt</kbd> <kbd>Z</kbd> lets clicks pass through to the game.
+                </>
+              )}
           </p>
         </section>
       )}
@@ -355,9 +386,15 @@ export function App() {
       <footer className="foot">
         <span>{view === "craft" ? "chances are weight shares" : view === "price" ? "trade prices, rate limited" : "same store as the browser page"}</span>
         <span>
-          <kbd>Alt</kbd>
-          <kbd>X</kbd> hide · <kbd>Alt</kbd>
-          <kbd>Z</kbd> clicks
+          {inHub ? (
+            "Open the panel from Overlay → Open or hide"
+          ) : (
+            <>
+              <kbd>Alt</kbd>
+              <kbd>X</kbd> hide · <kbd>Alt</kbd>
+              <kbd>Z</kbd> clicks
+            </>
+          )}
         </span>
       </footer>
     </div>

@@ -136,6 +136,7 @@ function Planner({ data }: { data: PlannerData }) {
         <a href="/">Price check</a>
         <a href="/#stash">Stash</a>
         <span className="active">Planner</span>
+        <a href="/craft/">Craft</a>
       </nav>
       <header className="topbar">
         <input className="build-name" value={build.name} onChange={(e) => dispatch({ type: "meta", name: e.target.value })} />

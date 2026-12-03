@@ -18,6 +18,7 @@ const app = createApp(makeClient(), {
 
 const webDist = fileURLToPath(new URL("../../web/dist/", import.meta.url));
 const plannerDist = fileURLToPath(new URL("../../planner/dist/", import.meta.url));
+const craftDist = fileURLToPath(new URL("../../overlay/dist/", import.meta.url));
 const types: Record<string, string> = {
   ".html": "text/html",
   ".js": "text/javascript",
@@ -44,11 +45,13 @@ function staticFile(c: Context, dist: string, rel: string) {
 // origin, one window, no proxy and no second server to keep alive. The redirect keeps its relative
 // paths ("data/planner-data.json") resolving inside /planner/.
 app.get("/planner", (c) => c.redirect("/planner/"));
+app.get("/craft", (c) => c.redirect("/craft/"));
 
-// The price checker and stash at the root, the planner under /planner/.
+// The price checker and stash at the root, the planner under /planner/, the crafting panel under /craft/.
 app.get("*", (c) => {
   const p = c.req.path;
   if (p === "/planner/" || p.startsWith("/planner/")) return staticFile(c, plannerDist, p.replace(/^\/planner\/?/, ""));
+  if (p === "/craft/" || p.startsWith("/craft/")) return staticFile(c, craftDist, p.replace(/^\/craft\/?/, ""));
   return staticFile(c, webDist, p);
 });
 

@@ -44,7 +44,7 @@ function createWindow() {
     skipTaskbar: true,
     resizable: true,
     hasShadow: false,
-    webPreferences: { preload: path.join(__dirname, "preload.cjs"), contextIsolation: true, nodeIntegration: false },
+    webPreferences: { preload: path.join(__dirname, "preload.cjs"), contextIsolation: true, nodeIntegration: false, additionalArguments: ["--poe2-mode=overlay"] },
   });
   win.setAlwaysOnTop(true, "screen-saver");
   win.setMenuBarVisibility(false);
@@ -85,7 +85,7 @@ function createHub() {
     title: "PoE 2 tools",
     backgroundColor: "#0e0c0f",
     autoHideMenuBar: false,
-    webPreferences: { contextIsolation: true, nodeIntegration: false },
+    webPreferences: { preload: path.join(__dirname, "preload.cjs"), contextIsolation: true, nodeIntegration: false, additionalArguments: ["--poe2-mode=hub"] },
   });
   const go = (url) => hub.loadURL(url);
   hub.webContents.on("did-fail-load", (_e, code, description, url, isMainFrame) => {
@@ -105,6 +105,7 @@ function createHub() {
         submenu: [
           { label: "Price check / Stash", accelerator: "CmdOrCtrl+1", click: () => go("http://127.0.0.1:8787/") },
           { label: "Planner", accelerator: "CmdOrCtrl+2", click: () => go("http://127.0.0.1:8787/planner/") },
+          { label: "Craft", accelerator: "CmdOrCtrl+3", click: () => go("http://127.0.0.1:8787/craft/") },
           { type: "separator" },
           { role: "reload" },
           { role: "toggleDevTools" },
@@ -112,10 +113,10 @@ function createHub() {
           { role: "quit" },
         ],
       },
-      { label: "Overlay", submenu: [{ label: "Show or hide (Alt+X)", click: () => (win?.isVisible() ? win.hide() : win?.show()) }] },
+      { label: "Overlay", submenu: [{ label: "Open or hide in-game overlay (Alt+X)", click: () => showOverlay() }] },
     ]),
   );
-  hub.loadURL("http://127.0.0.1:8787/");
+  hub.loadURL(process.env.HUB_URL || "http://127.0.0.1:8787/");
   if (process.env.HUB_SMOKE) {
     hub.webContents.once("did-finish-load", async () => {
       // A cold Electron can take a moment to paint; capture until the frame is real instead of
@@ -189,14 +190,26 @@ async function smoke() {
 }
 
 app.whenReady().then(() => {
-  createWindow();
   if (hubMode) createHub();
+  else createWindow();
   setInterval(() => {
     const t = clipboard.readText();
     if (t && t !== lastText && isItem(t) && win) send(t);
   }, 700);
-  globalShortcut.register("Alt+X", () => (win?.isVisible() ? win.hide() : win?.show()));
+  globalShortcut.register("Alt+X", () => showOverlay());
   globalShortcut.register("Alt+Z", () => toggleClickThrough());
+});
+
+/** The overlay window is created when asked for, not at launch: the tools window opens alone. */
+function showOverlay() {
+  if (!win) createWindow();
+  if (win?.isVisible()) win.hide();
+  else win?.show();
+}
+
+ipcMain.on("show-overlay", () => {
+  if (!win) createWindow();
+  win?.show();
 });
 
 function toggleClickThrough() {

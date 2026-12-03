@@ -538,6 +538,41 @@ h3 {
   font-size: 11px;
 }
 
+/* The suite header, shown when this panel runs as a page of the tools window. */
+.suite-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 10px;
+  background: var(--bg-2);
+  border-bottom: 1px solid var(--line);
+}
+.suite-nav a,
+.suite-nav .active {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 10px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+.suite-nav a:hover { color: var(--text); }
+.suite-nav .active { color: var(--gold); border-bottom-color: var(--gold); }
+.suite-nav .suite-brand {
+  margin-right: 12px;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text);
+}
+
 /* Views: craft / price / stash */
 .views {
   display: flex;
