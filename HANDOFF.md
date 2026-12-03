@@ -301,6 +301,16 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     rebuilds web, planner and overlay when their sources are newer than the build (and builds the
     planner data bundle when it is missing), so a pulled repo does not run a stale UI.
 
+23. **One suite, and node deltas (3 Dec):** the same three-tab header (`PoE 2 tools · Price check · Stash ·
+    Planner`) is rendered by the web app and by the planner, so the planner is a page of the suite
+    rather than a separate app; `#stash` deep-links the stash page. Hovering a node in the tree now
+    shows **vs now**: `calculate()` runs the build with that node and its shortest path taken (or
+    without it when it is allocated and would be removed) and the tooltip prints DPS with its percent,
+    life, ES, armour, evasion, spirit and resists, coloured by direction; nodes that change none of
+    those say so. The comparison rules are unit-tested in `apps/planner/test/delta.test.ts` (4 cases);
+    the hover itself could not be scripted — the browser tool can only hover an element's centre and
+    the tree's centre holds no node — so it is verified by those tests plus a manual hover.
+
 ## Launch schedule (Warsaw time, CET)
 
 - **Wed 10 Dec 09:00**: launch dry run. Trigger the Game data workflow by hand (or `update` locally); target is extract + diff +

@@ -152,6 +152,38 @@ pre { background: var(--bg-soft); border: 1px solid var(--border); padding: 10px
 .empty { padding: 40px; text-align: center; color: var(--muted); }
 
 /* ---- shell ------------------------------------------------------------ */
+/* The same three-tab header as the web app, so the suite reads as one tool. */
+.suite-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+.suite-nav a,
+.suite-nav .active {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 14px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: color var(--ease);
+}
+.suite-nav a:hover { color: var(--text); }
+.suite-nav .active { color: var(--accent); border-bottom-color: var(--accent); }
+.suite-nav .suite-brand {
+  margin-right: 20px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text);
+}
 .topbar {
   display: flex;
   gap: 8px;
@@ -283,6 +315,10 @@ pre { background: var(--bg-soft); border: 1px solid var(--border); padding: 10px
 .tip-name.notable { color: #e2c070; } .tip-name.keystone { color: #d8a0f0; } .tip-name.jewel { color: #7fd0d0; }
 .tip-line { color: #9fb8e8; }
 .tip-hint { margin-top: 6px; color: var(--muted); font-size: 12px; }
+.tip-delta { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--border); }
+.tip-delta-head { font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+.delta-row { display: flex; justify-content: space-between; gap: 14px; font-size: 12px; }
+.delta-row span:last-child { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .asc-overlay {
   position: absolute;
   right: 12px;

@@ -129,6 +129,14 @@ function Planner({ data }: { data: PlannerData }) {
 
   return (
     <PlannerContext.Provider value={planner}>
+      <nav className="suite-nav">
+        <a className="suite-brand" href="/">
+          PoE 2 tools
+        </a>
+        <a href="/">Price check</a>
+        <a href="/#stash">Stash</a>
+        <span className="active">Planner</span>
+      </nav>
       <header className="topbar">
         <input className="build-name" value={build.name} onChange={(e) => dispatch({ type: "meta", name: e.target.value })} />
         <select

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { calculate } from "../calc/index.ts";
 import { usePlanner } from "../context.tsx";
 import { ATTRIBUTE_CHOICE, type TreeNode } from "../data/types.ts";
+import { deltaRows, formatDelta, type DeltaRow } from "./delta.ts";
 import { area, jewelRadius, pathTo, removalSet } from "./logic.ts";
 
 /**
@@ -19,7 +21,7 @@ interface View {
 }
 
 export function TreeView({ areaKey, search, height, attributePick, assignSet = 0 }: { areaKey: string; search: string; height: number | string; attributePick?: number; assignSet?: 0 | 1 | 2 }) {
-  const { data, idx, build, cls, dispatch } = usePlanner();
+  const { data, idx, build, cls, dispatch, result } = usePlanner();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 800, h: 600 });
@@ -48,6 +50,37 @@ export function TreeView({ areaKey, search, height, attributePick, assignSet = 0
     if (allocated.has(hover.node.id)) return { add: new Set<number>(), remove: new Set(removalSet(idx, cls, allocated, hover.node.id)) };
     return { add: new Set(pathTo(idx, cls, allocated, hover.node.id)), remove: new Set<number>() };
   }, [hover, allocated, idx, cls]);
+
+  // What taking (or removing) the hovered node would change, calculated on the same engine as the
+  // sidebar. Debounced, and keyed by node so a stale answer never lands on the wrong tooltip.
+  const candidate = useMemo(() => {
+    if (!hover || !result) return undefined;
+    if (allocated.has(hover.node.id)) {
+      const nodes = [...allocated].filter((n) => !preview.remove.has(n));
+      return { id: hover.node.id, nodes };
+    }
+    const add = [...preview.add].filter((n) => !allocated.has(n));
+    if (!add.length) return undefined;
+    return { id: hover.node.id, nodes: [...allocated, ...add] };
+  }, [hover, result, allocated, preview]);
+
+  const [delta, setDelta] = useState<{ id: number; rows: DeltaRow[] } | null>(null);
+  useEffect(() => {
+    setDelta(null);
+    if (!candidate || !result) return;
+    let live = true;
+    const t = setTimeout(() => {
+      calculate(data, { ...build, tree: { ...build.tree, nodes: candidate.nodes } })
+        .then((r) => {
+          if (live) setDelta({ id: candidate.id, rows: deltaRows(result, r.result) });
+        })
+        .catch(() => {});
+    }, 120);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [candidate, data, build, result]);
 
   // Size to the container.
   useEffect(() => {
@@ -310,7 +343,7 @@ export function TreeView({ areaKey, search, height, attributePick, assignSet = 0
         {matches.size > 0 && <span className="meta">{matches.size} found</span>}
       </div>
       {tip && (
-        <div className="tooltip" style={{ left: Math.min(hover!.sx + 16, size.w - 300), top: Math.min(hover!.sy + 16, size.h - 160) }}>
+        <div className="tooltip" style={{ left: Math.min(hover!.sx + 16, size.w - 300), top: Math.min(hover!.sy + 16, Math.max(8, size.h - 280)) }}>
           <div className={`tip-name ${tip.kind}`}>{tip.name || "Path"}</div>
           {tip.attribute && <div className="tip-line">+5 to {choice ? ATTR_NAMES[choice] : "any Attribute"}</div>}
           {tip.lines.map((l, i) => (
@@ -323,6 +356,22 @@ export function TreeView({ areaKey, search, height, attributePick, assignSet = 0
             </div>
           )}
           {tip.grantedSkill && <div className="tip-line meta">Grants skill: {data.skills[tip.grantedSkill]?.name ?? tip.grantedSkill}</div>}
+          {delta && delta.id === tip.id && delta.rows.length > 0 && (
+            <div className="tip-delta">
+              <div className="tip-delta-head">vs now</div>
+              {delta.rows.map((r) => (
+                <div key={r.label} className="delta-row">
+                  <span>{r.label}</span>
+                  <span className={r.after > r.before ? "good" : "bad"}>
+                    {formatDelta(r.after - r.before, r.digits)}
+                    {r.suffix ?? ""}
+                    {r.percent !== undefined ? ` (${r.percent > 0 ? "+" : ""}${r.percent.toFixed(1)}%)` : ""}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+          {delta && delta.id === tip.id && delta.rows.length === 0 && <div className="tip-delta meta">No change to DPS, life, defences or resists</div>}
           <div className="tip-hint">
             {allocated.has(tip.id)
               ? `Click to remove ${preview.remove.size} node${preview.remove.size === 1 ? "" : "s"}${tip.attribute || tip.multipleChoice ? " · right-click to change choice" : ""}`

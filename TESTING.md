@@ -48,6 +48,7 @@ a "Worth listing" list with `~price` notes.
 window (`http://127.0.0.1:8787/planner/`, the same build served by the local server):
 
 - *Import / export* → drop a PoB code or a build JSON → item names and the tree appear.
+- *Tree*: hover a node before taking it: the tooltip's **vs now** block lists what that node and its path change (DPS with percent, life, ES, armour, evasion, spirit, resists). Allocated nodes show what removing them would cost.
 - *Rotation*: check the arithmetic holds — average DPS ≈ damage per cycle ÷ cycle time; set a skill to
   2 uses and the cycle time grows by that skill's cast time; a DoT band appears only while its
   duration runs.

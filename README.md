@@ -149,7 +149,9 @@ pnpm planner        # writes apps/planner/public/data/planner-data.json, then :5
 
 - **Tree**: click to allocate (shortest path), right-click attribute/choice nodes; **Clicks** assigns
   new nodes to the tree or a weapon set; **Active set** picks which set the numbers use; jewel
-  sockets show the jewel's radius.
+  sockets show the jewel's radius. Hovering a node before you take it shows **vs now** — the engine
+  recalculates with the node (and its path, or without it for an allocated node) and prints the change
+  in DPS (with percent), life, energy shield, armour, evasion, spirit and resists.
 - **Items**: pick a base and roll mods, or **Paste item (Ctrl+C)** into the slot. **Compare with a
   copied item** calculates a swap before you make it: Now / After / Change for DPS, life, ES, mana,
   armour, evasion, spirit and resists, with "Use it" to equip the candidate.

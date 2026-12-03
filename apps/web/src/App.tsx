@@ -4,7 +4,9 @@ import { StashPage } from "./Stash.tsx";
 
 type Page = "price" | "stash";
 
+/** #stash opens the stash page, so the planner can link straight to it. */
 function initialPage(): Page {
+  if (location.hash === "#stash") return "stash";
   try {
     return (localStorage.getItem("poe2.page") as Page) || "price";
   } catch {
@@ -21,17 +23,23 @@ export function App() {
     } catch {
       /* ignore */
     }
+    history.replaceState(null, "", p === "stash" ? "#stash" : location.pathname);
   };
   return (
     <>
       <nav className="top">
-        <span className="brand">PoE 2 tools</span>
+        <a className="brand" href="/">
+          PoE 2 tools
+        </a>
         <button type="button" className={page === "price" ? "tab active" : "tab"} onClick={() => go("price")}>
           Price check
         </button>
         <button type="button" className={page === "stash" ? "tab active" : "tab"} onClick={() => go("stash")}>
           Stash
         </button>
+        <a className="tab" href="/planner/">
+          Planner
+        </a>
       </nav>
       {page === "price" ? <PriceCheckPage /> : <StashPage />}
     </>
