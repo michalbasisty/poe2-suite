@@ -93,6 +93,8 @@ export interface Essence {
   perfect: boolean;
   /** The game's own use text for this essence. */
   description?: string;
+  /** Rarities it applies to, read from that text (["Magic"] upgrades, ["Rare"] augments). */
+  rarities: string[];
   /** Item class name -> the modifier it guarantees. */
   byClass: Record<string, EssenceEffect>;
 }

@@ -42,6 +42,8 @@ export interface CraftEssence {
   perfect: boolean;
   /** The game's own use text for this essence. */
   description?: string;
+  /** Rarities it applies to (Magic upgrades, Rare augments), from that text. */
+  rarities?: string[];
   byClass: Record<string, { modId: string; text: string }>;
 }
 
@@ -286,7 +288,7 @@ export function craftOutcomes(data: CraftData, base: CraftBase, state: CraftStat
   // Essences: reroll the item and guarantee one modifier for this class.
   const essences = (data.essences ?? [])
     .map((e) => ({ e, effect: e.byClass[base.itemClass] }))
-    .filter((x): x is { e: CraftEssence; effect: { modId: string; text: string } } => !!x.effect)
+    .filter((x): x is { e: CraftEssence; effect: { modId: string; text: string } } => !!x.effect && !!x.e.rarities?.includes(state.rarity))
     .map((x) => ({ name: x.e.name, text: x.effect.text, tier: x.e.tier, perfect: x.e.perfect, description: x.e.description }))
     .sort((a, b) => a.tier - b.tier || a.name.localeCompare(b.name));
   if (essences.length) {

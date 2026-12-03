@@ -20,6 +20,7 @@ const data: CraftData = {
       name: "Essence of the Test",
       tier: 1,
       perfect: false,
+      rarities: ["Rare"],
       byClass: { "Body Armour": { modId: "p2", text: "+(20-30) to maximum Life" } },
     },
   ],
@@ -143,7 +144,10 @@ describe("crafting outcomes", () => {
   it("lists essences that guarantee a modifier for the item class", () => {
     const state = stateFromParsed(data, { baseType: "Test Robe", rarity: "Rare", itemLevel: 80, mods: [] })!;
     const essence = craftOutcomes(data, robe, state).find((o) => o.id === "essence")!;
-    expect(essence.essences).toEqual([{ name: "Essence of the Test", text: "+(20-30) to maximum Life", tier: 1, perfect: false }]);
+    expect(essence.essences).toEqual([{ name: "Essence of the Test", text: "+(20-30) to maximum Life", tier: 1, perfect: false, description: undefined }]);
+    // The same essence says it augments a Rare item, so a Magic item must not offer it.
+    const magic = stateFromParsed(data, { baseType: "Test Robe", rarity: "Magic", itemLevel: 80, mods: [] })!;
+    expect(craftOutcomes(data, robe, magic).some((o) => o.id === "essence")).toBe(false);
     const ring = stateFromParsed(data, { baseType: "Test Ring", rarity: "Rare", itemLevel: 80, mods: [] })!;
     expect(craftOutcomes(data, data.bases[1]!, ring).some((o) => o.id === "essence")).toBe(false);
   });

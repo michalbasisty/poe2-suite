@@ -745,6 +745,9 @@ export function buildEssences(t: Tables, mods: Record<string, unknown>): { essen
     const row = currency.find((c) => c.BaseItemType === baseIndex);
     return row?.Description ? stripMarkup(String(row.Description)) : undefined;
   };
+  // "Upgrades a Magic item to a Rare item" -> Magic; "augments a Rare item" -> Rare.
+  const raritiesOf = (description: string | undefined) =>
+    !description ? [] : /\bMagic\b/.test(description) ? ["Magic"] : /\bRare\b/.test(description) ? ["Rare"] : [];
   const out: Record<string, Essence> = {};
   let skipped = 0;
   for (const row of rows) {
@@ -768,6 +771,7 @@ export function buildEssences(t: Tables, mods: Record<string, unknown>): { essen
         tier: Number(essence.Tier ?? 0),
         perfect: !!essence.Perfect,
         description: descriptionOf(essence.BaseItemType as number),
+        rarities: raritiesOf(descriptionOf(essence.BaseItemType as number)),
         byClass: {},
       };
     for (const cls of classNames(category.ItemClasses as number[])) entry.byClass[cls] ??= { modId, text: stripMarkup(text) };
