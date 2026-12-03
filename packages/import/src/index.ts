@@ -10,5 +10,6 @@ export * from "./items.ts";
 export * from "./itemtext.ts";
 export * from "./xml.ts";
 export * from "./pob.ts";
+export * from "./pobexport.ts";
 export * from "./ggg.ts";
 export * from "./result.ts";

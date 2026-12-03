@@ -228,7 +228,16 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     a band per DoT window) and states its assumptions: no cooldowns, no mana/spirit limits, enemy stays
     inside the damage. Verified on a four-skill test build: 3 s cycle, 645 damage, 215 DPS vs 628 sidebar,
     minions +2,956; two Fireball uses gave a 4.2 s cycle and 944 damage.
-15. **Design system (3 Dec):** `DESIGN.md` at the repo root is the contract for all three surfaces:
+16. **Sharing builds (3 Dec):** poe.ninja cannot be pushed to — its build pages come from public ladder
+    characters, and its builds/profiles API is closed (the project does not touch it). The planner's
+    **Import / export** now offers **Copy share link** (the `p2s1_` code in the URL hash; the planner
+    loads it on open and clears the hash) and **Make PoB code** (`packages/import/src/pobexport.ts`,
+    XML → zlib → base64 over our game ids and item text), next to the existing JSON download.
+    `pobexport` is round-trip tested against our own PoB importer with the mini game data
+    (`packages/import/test/pobexport.test.ts`: class, level, ascendancy, tree, weapon sets, attribute
+    choices, gems/supports, enemy config, item base and mod ids) and checked on the real planner bundle
+    through `POST /api/planner/import` (Witch/Necromancer, Fireball, item mod `IncreasedLife1`).
+17. **Design system (3 Dec):** `DESIGN.md` at the repo root is the contract for all three surfaces:
     tokens (warm near-black, one brass accent, damage colours only in the planner), type (Palatino
     stack for names, Segoe UI Variable for controls, Cascadia/Consolas for numbers, tabular figures),
     spacing 4/8/12/16/24/32/48, radius 4/8/12, the metal-edge shadow, interaction states, motion

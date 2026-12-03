@@ -142,6 +142,23 @@ pnpm planner        # writes apps/planner/public/data/planner-data.json, then :5
 - **Builds**: save/load named builds; **Import / export** takes share codes, build JSON, PoB codes,
   pobb.in links and GGG characters.
 
+### Sharing a build
+
+poe.ninja does not accept builds from other tools: its build pages are generated from public ladder
+characters (their builds/profiles API is closed to third parties and this project does not touch it).
+So a build leaves the planner in one of three ways, all under **Import / export**:
+
+| | What it is | Where it works |
+|---|---|---|
+| **Copy share link** | the whole build in the URL (`#b=p2s1_…`), nothing uploaded | send it in Discord, a wiki, a message; it opens this planner on that build |
+| **Make PoB code** | a Path of Building code (XML → zlib → base64) built from our game ids and item text | paste into PoB's Import, or share it like any community build code |
+| **Download JSON** | the build file itself | re-import here, keep in a repo, diff it |
+
+A build built with visible gear on the official public ladder is what poe.ninja indexes; keeping the
+profile public is the only step on that side. The PoB export is verified by round-tripping through our
+own importer (`packages/import/test/pobexport.test.ts`): class, level, ascendancy, tree, weapon sets,
+attribute choices, gems, supports, enemy config and item bases/mods come back identical.
+
 The same import is available over HTTP:
 
 ```bash

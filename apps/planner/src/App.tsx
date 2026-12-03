@@ -3,7 +3,7 @@ import type { Build, BuildResult } from "@poe2/engine/build";
 import { calculate, retryEngine, type CalcMode } from "./calc/index.ts";
 import { treeIndex } from "./calc/mock.ts";
 import { ConfigPanel } from "./config/ConfigPanel.tsx";
-import { PlannerContext, type Planner } from "./context.tsx";
+import { PlannerContext, usePlanner, type Planner } from "./context.tsx";
 import type { PlannerData } from "./data/types.ts";
 import { ItemsPanel } from "./items/ItemsPanel.tsx";
 import { MinionsPanel } from "./minions/MinionsPanel.tsx";
@@ -11,6 +11,7 @@ import { RotationPanel } from "./rotation/RotationPanel.tsx";
 import { SkillsPanel } from "./skills/SkillsPanel.tsx";
 import { fromShareCode, historyReducer, loadLibrary, loadSaved, newBuild, save, saveLibrary, toShareCode, type History, type SavedBuild } from "./state/build.ts";
 import { readBuildFile } from "@poe2/import/buildfile";
+import { exportPob } from "@poe2/import/pobexport";
 import { NotCalculatedPanel } from "./stats/NotCalculatedPanel.tsx";
 import { BreakdownDrawer, StatsSidebar } from "./stats/StatsSidebar.tsx";
 import { TreePanel } from "./tree/TreePanel.tsx";
@@ -89,6 +90,18 @@ function Planner({ data }: { data: PlannerData }) {
     }, 60);
     return () => clearTimeout(t);
   }, [data, build]);
+
+  // A share link carries the build in its hash: open it, then drop the hash so a reload keeps edits.
+  useEffect(() => {
+    const m = /^#b=(.+)$/.exec(location.hash);
+    if (!m) return;
+    window.history.replaceState(null, "", location.pathname + location.search);
+    fromShareCode(decodeURIComponent(m[1]!))
+      .then((b) => dispatch({ type: "replace", build: withAscendancy(b, data) }))
+      .catch(() => {
+        /* a broken link leaves the working build alone */
+      });
+  }, [data]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -230,7 +243,9 @@ function BuildLibrary({ build, onLoad, onClose }: { build: Build; onLoad: (b: Bu
 }
 
 function SharePanel({ build, onLoad, onNew }: { build: Build; onLoad: (b: Build) => void; onNew: () => void }) {
+  const { data } = usePlanner();
   const [code, setCode] = useState("");
+  const [pob, setPob] = useState("");
   const [input, setInput] = useState("");
   const [account, setAccount] = useState("");
   const [character, setCharacter] = useState("");
@@ -269,6 +284,35 @@ function SharePanel({ build, onLoad, onNew }: { build: Build; onLoad: (b: Build)
     setNote(n ? `Imported with ${n} warning${n === 1 ? "" : "s"}: ${res.warnings!.slice(0, 3).join("; ")}${n > 3 ? "…" : ""}` : "Imported.");
   }
 
+  /** PoB code: the format the community shares builds in, built from our own data, no service. */
+  async function makePob() {
+    setErr(undefined);
+    try {
+      const c = await exportPob(build, {
+        base: (id) => data.bases.find((b) => b.id === id),
+        mod: (id) => data.mods.find((m) => m.id === id),
+        ascendancyName: (id) => data.classes.flatMap((cl) => cl.ascendancies).find((a) => a.id === id)?.name,
+      });
+      setPob(c);
+      setNote("PoB code ready: paste it into Path of Building's Import, or send it like any other build code.");
+      await navigator.clipboard?.writeText(c).catch(() => {});
+    } catch (e) {
+      setErr(`Couldn't build a PoB code: ${(e as Error).message}`);
+    }
+  }
+
+  /** A link that opens the planner with this build in the address; nothing is uploaded anywhere. */
+  async function copyLink() {
+    const url = `${location.origin}${location.pathname}#b=${code}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setNote("Link copied. The whole build travels in the address; anyone who opens it gets this build.");
+    } catch {
+      setInput(url);
+      setNote("Clipboard blocked: the link is in the import box below.");
+    }
+  }
+
   async function importCharacter() {
     setErr(undefined);
     setNote(undefined);
@@ -299,6 +343,16 @@ function SharePanel({ build, onLoad, onNew }: { build: Build; onLoad: (b: Build)
         <button className="secondary small" onClick={download}>Download JSON</button>
         <button className="secondary small" onClick={onNew}>New build</button>
       </div>
+      <div className="row wrap">
+        <button className="secondary small" onClick={() => void copyLink()}>Copy share link</button>
+        <button className="secondary small" onClick={() => void makePob()}>Make PoB code</button>
+      </div>
+      {pob && (
+        <div className="row">
+          <input readOnly className="grow" value={pob} onFocus={(e) => e.target.select()} aria-label="Path of Building code" />
+          <button className="secondary small" onClick={() => void navigator.clipboard?.writeText(pob)}>Copy</button>
+        </div>
+      )}
       <div className="row">
         <textarea className="grow" rows={2} placeholder="Share code, build JSON, PoB code / XML, or a pobb.in link" value={input} onChange={(e) => setInput(e.target.value)} />
         <button onClick={() => void load(input)} disabled={!input.trim() || busy}>Load</button>
