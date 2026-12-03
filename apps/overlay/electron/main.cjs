@@ -91,8 +91,12 @@ async function smoke() {
     "+35% to Lightning Resistance",
   ].join("\n");
   if (!process.env.CRAFT_SMOKE_EMPTY) send(item);
+  if (process.env.CRAFT_SMOKE_TARGET) {
+    await new Promise((r) => setTimeout(r, 700));
+    await win.webContents.executeJavaScript("document.querySelector('.mod.pickable')?.click(); true");
+  }
   if (process.env.CRAFT_SMOKE_CURRENCY) win.webContents.send("select-currency", process.env.CRAFT_SMOKE_CURRENCY);
-  await new Promise((r) => setTimeout(r, 1500));
+  await new Promise((r) => setTimeout(r, process.env.CRAFT_SMOKE_TARGET ? 2600 : 1500));
   const image = await win.webContents.capturePage();
   require("node:fs").writeFileSync(process.env.CRAFT_SMOKE, image.toPNG());
   app.quit();
@@ -115,6 +119,21 @@ function toggleClickThrough() {
 }
 
 ipcMain.handle("read-clipboard", () => clipboard.readText());
+
+// poe.ninja economy prices (supported public surface), cached 10 minutes, fetched from the main
+// process so there is no CORS problem and the User-Agent is ours.
+const economyCache = new Map();
+ipcMain.handle("economy", async (_event, { league = "Standard", type = "Currency" } = {}) => {
+  const key = `${league}|${type}`;
+  const hit = economyCache.get(key);
+  if (hit && Date.now() - hit.at < 10 * 60 * 1000) return hit.data;
+  const url = `https://poe.ninja/poe2/api/economy/exchange/current/overview?league=${encodeURIComponent(league)}&type=${encodeURIComponent(type)}`;
+  const res = await fetch(url, { headers: { "User-Agent": process.env.POE2_USER_AGENT || "poe2-suite/0.1 (local)", Accept: "application/json" } });
+  if (!res.ok) throw new Error(`poe.ninja HTTP ${res.status}`);
+  const data = await res.json();
+  economyCache.set(key, { at: Date.now(), data });
+  return data;
+});
 ipcMain.on("toggle-click-through", () => toggleClickThrough());
 ipcMain.on("close", () => win?.close());
 ipcMain.on("hide", () => win?.hide());

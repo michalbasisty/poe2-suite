@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld("overlay", {
   onClickThrough: (cb) => ipcRenderer.on("click-through", (_e, on) => cb(on)),
   onSelectCurrency: (cb) => ipcRenderer.on("select-currency", (_e, id) => cb(id)),
   readClipboard: () => ipcRenderer.invoke("read-clipboard"),
+  economy: (league, type) => ipcRenderer.invoke("economy", { league, type }),
   toggleClickThrough: () => ipcRenderer.send("toggle-click-through"),
   close: () => ipcRenderer.send("close"),
   hide: () => ipcRenderer.send("hide"),

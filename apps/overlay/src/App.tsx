@@ -7,9 +7,15 @@ interface OverlayApi {
   onClickThrough: (cb: (on: boolean) => void) => void;
   onSelectCurrency?: (cb: (id: string) => void) => void;
   readClipboard: () => Promise<string>;
+  economy?: (league: string, type: string) => Promise<Economy>;
   toggleClickThrough: () => void;
   close: () => void;
   hide: () => void;
+}
+interface Economy {
+  core?: { primary?: string };
+  items?: { id: string; name: string }[];
+  lines?: { id: string; primaryValue: number }[];
 }
 declare global {
   interface Window {
@@ -39,6 +45,10 @@ export function App() {
   const [selected, setSelected] = useState<string>();
   const [filter, setFilter] = useState("");
   const [clickThrough, setClickThrough] = useState(false);
+  const [league, setLeague] = useState("Standard");
+  const [prices, setPrices] = useState<Map<string, number>>(new Map());
+  const [priceError, setPriceError] = useState("");
+  const [target, setTarget] = useState<{ currency: string; text: string; chance: number }>();
 
   useEffect(() => {
     fetch("./craft-data.json")
@@ -49,6 +59,33 @@ export function App() {
     window.overlay?.onClickThrough(setClickThrough);
     window.overlay?.onSelectCurrency?.((id) => setSelected(id));
   }, []);
+
+  // Currency and essence prices in divine, from poe.ninja (fetched in the main process).
+  useEffect(() => {
+    let live = true;
+    const load = async () => {
+      setPriceError("");
+      try {
+        const [currency, essences] = await Promise.all([window.overlay?.economy?.(league, "Currency"), window.overlay?.economy?.(league, "Essences")]);
+        const map = new Map<string, number>();
+        for (const data of [currency, essences]) {
+          if (!data) continue;
+          const names = new Map((data.items ?? []).map((i) => [i.id, i.name]));
+          for (const line of data.lines ?? []) {
+            const name = names.get(line.id);
+            if (name && line.primaryValue > 0) map.set(name, line.primaryValue);
+          }
+        }
+        if (live) setPrices(map);
+      } catch (e) {
+        if (live) setPriceError(`Prices unavailable (${(e as Error).message})`);
+      }
+    };
+    void load();
+    return () => {
+      live = false;
+    };
+  }, [league]);
 
   const parsed = useMemo(() => {
     if (!text.trim()) return undefined;
@@ -92,6 +129,11 @@ export function App() {
         <span className="title">PoE 2 Crafter</span>
         <span className="grow" />
         {data && <span className="data-version" title="Game data version">data {data.version}</span>}
+        <select className="league" value={league} onChange={(e) => setLeague(e.target.value)} title="Prices league">
+          <option>Standard</option>
+          <option>Runes of Aldur</option>
+          <option>Forbidden Rites</option>
+        </select>
         <button
           className={`ghost ${clickThrough ? "on" : ""}`}
           onClick={() => window.overlay?.toggleClickThrough()}
@@ -188,6 +230,7 @@ export function App() {
                 onClick={() => {
                   setSelected(o.id);
                   setFilter("");
+                  setTarget(undefined);
                 }}
               >
                 <span className="currency-name">{SHORT[o.id] ?? o.label.replace(/ Orb$/, "")}</span>
@@ -198,7 +241,18 @@ export function App() {
             ))}
           </nav>
 
-          {outcome && <OutcomePanel outcome={outcome} filter={filter} setFilter={setFilter} />}
+          {outcome && (
+            <OutcomePanel
+              outcome={outcome}
+              filter={filter}
+              setFilter={setFilter}
+              prices={prices}
+              priceError={priceError}
+              target={target}
+              onTarget={setTarget}
+              onClearTarget={() => setTarget(undefined)}
+            />
+          )}
         </>
       )}
 
@@ -227,7 +281,25 @@ function SlotGroup({ label, used, max }: { label: string; used: number; max: num
   );
 }
 
-function OutcomePanel({ outcome, filter, setFilter }: { outcome: CraftOutcome; filter: string; setFilter: (v: string) => void }) {
+function OutcomePanel({
+  outcome,
+  filter,
+  setFilter,
+  prices,
+  priceError,
+  target,
+  onTarget,
+  onClearTarget,
+}: {
+  outcome: CraftOutcome;
+  filter: string;
+  setFilter: (v: string) => void;
+  prices: Map<string, number>;
+  priceError: string;
+  target?: { currency: string; text: string; chance: number };
+  onTarget: (t: { currency: string; text: string; chance: number }) => void;
+  onClearTarget: () => void;
+}) {
   const grouped = useMemo(() => groupMods(outcome.adds ?? []), [outcome.adds]);
   const shown = useMemo(() => {
     const q = filter.trim().toLowerCase();
@@ -235,6 +307,8 @@ function OutcomePanel({ outcome, filter, setFilter }: { outcome: CraftOutcome; f
   }, [grouped, filter]);
   const top = Math.max(1, ...shown.slice(0, 40).map((g) => g.chance));
   const rule = outcome.note ?? "";
+  const uses = target ? Math.ceil(100 / Math.max(0.01, target.chance)) : 0;
+  const unit = target ? prices.get(target.currency) : undefined;
 
   return (
     <section className="detail">
@@ -247,6 +321,21 @@ function OutcomePanel({ outcome, filter, setFilter }: { outcome: CraftOutcome; f
         )}
       </header>
       {rule && <p className="rule">{rule}</p>}
+      {target && (
+        <div className="cost">
+          <div className="cost-row">
+            <span className="cost-label">Target</span>
+            <span className="cost-text">{target.text}</span>
+            <button className="ghost square" onClick={onClearTarget} title="Clear target">
+              ×
+            </button>
+          </div>
+          <div className="cost-row meta">
+            {target.chance.toFixed(2)}% per use · about {uses}× {target.currency}
+            {unit !== undefined ? ` · ≈ ${(uses * unit).toFixed(2)} divine` : priceError ? ` · ${priceError}` : " · loading price…"}
+          </div>
+        </div>
+      )}
 
       {outcome.removes && (
         <div className="removals">
@@ -264,7 +353,7 @@ function OutcomePanel({ outcome, filter, setFilter }: { outcome: CraftOutcome; f
         <div className="essences">
           <h3>Guarantees one modifier</h3>
           {outcome.essences.map((e) => (
-            <div key={e.name} className="essence" title={e.description ?? ""}>
+            <div key={e.name} className="essence pickable" title={e.description ?? ""} onClick={() => onTarget({ currency: e.name, text: e.text, chance: 100 })}>
               <span className="essence-name">
                 {e.name}
                 {e.perfect ? " (Perfect)" : ""}
@@ -311,7 +400,12 @@ function OutcomePanel({ outcome, filter, setFilter }: { outcome: CraftOutcome; f
           </div>
           <ol className="mods">
             {shown.slice(0, 40).map((g) => (
-              <li key={g.group} className="mod">
+              <li
+                key={g.group}
+                className="mod pickable"
+                title="Click to use this as the crafting target"
+                onClick={() => onTarget({ currency: outcome.label, text: g.tier.text, chance: g.chance })}
+              >
                 <span className="chance">{fmtPct(g.chance)}</span>
                 <span className="bar" aria-hidden="true">
                   <i style={{ width: `${Math.max(2, (g.chance / top) * 100)}%` }} />
