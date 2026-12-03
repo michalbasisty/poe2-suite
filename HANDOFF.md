@@ -189,7 +189,8 @@ Coverage on 0.5.5.10: stat uses understood 81.3% on the tree, 60.8% on item mods
    runes in `buildItemStats` once (a stat already present from a mod is not added twice), and the
    planner's item editor has a rune picker with the lines for that item class. The game's "Bonded:"
    bonus is reported in warnings, not applied: only 10 of 240 runes are socket-bound, so the trigger
-   is not known. Left: jewel radius display.
+   is not known. Jewel radius is drawn on the tree from the jewel's own radius stat (base implicit or
+   unique mod), via `jewelRadius()` in the planner.
 10. **Coverage**: on 3 Dec, **100.0%** of stat uses are understood in all four reports: passive tree
     (5,637 uses), item mods (10,298), skill stats (356,450) and every stat description in the client
     (13,617 distinct ids). That number is honest but has two parts: stats a calculation actually uses,
