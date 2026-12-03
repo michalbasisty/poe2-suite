@@ -356,6 +356,34 @@ export function groupMods(adds: ModChance[]): GroupedMod[] {
   return [...groups.values()].sort((a, b) => b.chance - a.chance);
 }
 
+/**
+ * Advanced copies (Ctrl+Alt+C) put "{ Prefix Modifier ... }" before each mod. Read those headers so
+ * the affix side is exact instead of matched by text. Only Prefix/Suffix matter here; other headers
+ * (implicit, rune, crafted...) reset the pending kind.
+ */
+export function advancedAffixes(text: string): Map<string, "prefix" | "suffix"> {
+  const out = new Map<string, "prefix" | "suffix">();
+  let pending: "prefix" | "suffix" | undefined;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) continue;
+    const header = /^\{\s*(Prefix|Suffix)\s+Modifier/i.exec(line);
+    if (header) {
+      pending = header[1]!.toLowerCase() as "prefix" | "suffix";
+      continue;
+    }
+    if (/^\{.*\}$/.test(line)) {
+      pending = undefined;
+      continue;
+    }
+    if (!pending || /^-{3,}$/.test(line)) continue;
+    const key = modTemplate(line.replace(/\s*\((?:implicit|rune|crafted|fractured|desecrated|enchant)\)\s*$/i, ""));
+    if (!out.has(key)) out.set(key, pending);
+    pending = undefined;
+  }
+  return out;
+}
+
 /** Resolve a copied base name (optionally "Superior ...") to a bundled base. */
 export function findBase(data: CraftData, name: string): CraftBase | undefined {
   const clean = name.replace(/^Superior\s+/i, "").trim().toLowerCase();
@@ -368,16 +396,19 @@ export function findBase(data: CraftData, name: string): CraftBase | undefined {
 export function stateFromParsed(
   data: CraftData,
   parsed: { baseType?: string; itemLevel?: number; rarity?: string; mods?: { text: string; source?: string }[] },
+  rawText?: string,
 ): CraftState | undefined {
   const base = parsed.baseType ? findBase(data, parsed.baseType) : undefined;
   if (!base) return undefined;
   const index = modIndex(data);
+  const exact = rawText ? advancedAffixes(rawText) : undefined;
   const explicit = new Set(["explicit", "fractured", "crafted", "desecrated", "unknown"]);
   const mods = (parsed.mods ?? [])
     .filter((m) => explicit.has(m.source ?? "explicit"))
     .map((m) => {
       const found = matchMod(index, m.text, parsed.itemLevel ?? 1);
-      return { text: m.text, gen: found?.gen, group: found?.group, matched: !!found };
+      const side = exact?.get(modTemplate(m.text)) ?? found?.gen;
+      return { text: m.text, gen: side, group: found?.group, matched: !!found };
     });
   return { baseId: base.id, rarity: parsed.rarity ?? "Normal", ilvl: parsed.itemLevel ?? 1, mods };
 }

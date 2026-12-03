@@ -49,7 +49,7 @@ In game, hover an item and press **Ctrl+C** (or Ctrl+Alt+C for roll ranges), the
 `pnpm overlay` writes the craft data bundle, builds the panel and starts it: a frameless,
 always-on-top window that watches the clipboard. Hover an item in game, press **Ctrl+C**
 (Ctrl+Alt+C also copies affix headers), and the panel shows the item's open affixes plus every
-currency's possible mods with estimated chances (weight shares, not exact odds), the corrupted\nimplicits a Vaal Orb can add, and the essences that apply to that item class and rarity, each with the modifier it guarantees. `Alt+X` hides it,
+currency's possible mods with estimated chances (weight shares, not exact odds), the corrupted\nimplicits a Vaal Orb can add, the essences that apply to that item class and rarity with the modifier each guarantees, and the omens\nthat change the selected currency. Number keys 1-9 switch currency. `Alt+X` hides it,
 `Alt+Z` toggles click-through. The game must run in windowed or borderless mode for an overlay to
 show on top. Logic lives in `@poe2/craft`, the Electron shell in `apps/overlay`.
 

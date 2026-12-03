@@ -59,7 +59,7 @@ export function App() {
     }
   }, [text]);
 
-  const state = useMemo(() => (parsed && data ? stateFromParsed(data, parsed) : undefined), [data, parsed]);
+  const state = useMemo(() => (parsed && data ? stateFromParsed(data, parsed, text) : undefined), [data, parsed, text]);
   const base = useMemo(() => (state && data ? data.bases.find((b) => b.id === state.baseId) : undefined), [data, state]);
   const affixes = useMemo(() => (state ? affixState(state) : undefined), [state]);
   const outcomes = useMemo<CraftOutcome[]>(() => (data && base && state ? craftOutcomes(data, base, state) : []), [data, base, state]);
@@ -70,6 +70,20 @@ export function App() {
   }, [outcomes, selected]);
 
   const outcome = outcomes.find((o) => o.id === selected) ?? outcomes[0];
+
+  // 1-9 switch currency, so the panel can be used without the mouse.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      if (el?.tagName === "INPUT" || el?.tagName === "TEXTAREA" || el?.tagName === "SELECT") return;
+      const n = Number(e.key);
+      if (!Number.isInteger(n) || n < 1 || n > outcomes.length) return;
+      setSelected(outcomes[n - 1]!.id);
+      setFilter("");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [outcomes]);
 
   return (
     <div className="app">

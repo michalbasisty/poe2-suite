@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  advancedAffixes,
   affixState,
   availableMods,
   craftOutcomes,
@@ -116,6 +117,27 @@ describe("crafting outcomes", () => {
       ],
     })!;
     expect(craftOutcomes(data, robe, magicFull).some((o) => o.id === "augmentation")).toBe(false);
+  });
+
+  it("reads affix sides from advanced-copy headers", () => {
+    const raw = [
+      "Item Class: Body Armours",
+      "Rarity: Rare",
+      "Doom Shell",
+      "Test Robe",
+      "--------",
+      "Item Level: 80",
+      "--------",
+      '{ Prefix Modifier "Healthy" (Tier: 3) - Life }',
+      "+87 to maximum Life",
+      '{ Suffix Modifier "of the Cheetah" (Tier: 2) - Speed }',
+      "25% increased Movement Speed",
+    ].join("\n");
+    const sides = advancedAffixes(raw);
+    expect(sides.get(modTemplate("+87 to maximum Life"))).toBe("prefix");
+    expect(sides.get(modTemplate("25% increased Movement Speed"))).toBe("suffix");
+    const state = stateFromParsed(data, { baseType: "Test Robe", rarity: "Rare", itemLevel: 80, mods: [{ text: "+87 to maximum Life", source: "explicit" }] }, raw)!;
+    expect(state.mods[0]!.gen).toBe("prefix");
   });
 
   it("finds bases by name, including Superior", () => {
