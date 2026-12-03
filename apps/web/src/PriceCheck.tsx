@@ -117,6 +117,11 @@ export function PriceCheckPage() {
                     ~{fmt(s.suggested.amount)} <small>{s.suggested.currency}</small>
                   </div>
                   <div className={`badge ${s.suggested.confidence}`}>{s.suggested.confidence} confidence</div>
+                  {result.relaxed && (
+                    <p className="meta">
+                      Nothing matches every modifier; these prices are for items sharing at least 60% of them.
+                    </p>
+                  )}
                 </>
               ) : (
                 <div className="price none">No priced listings</div>

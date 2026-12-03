@@ -3,7 +3,7 @@ import type { ParsedItem } from "../item/types.ts";
 import type { TradeClient } from "../trade/client.ts";
 import { buildQuery, tradeSearchLink, type BuiltQuery, type QueryOptions } from "../trade/query.ts";
 import { StatIndex } from "../trade/stats.ts";
-import type { StatsResponse } from "../trade/types.ts";
+import type { StatsResponse, TradeQuery } from "../trade/types.ts";
 import { summarizeListings, type PriceSummary, type SummaryOptions } from "./summary.ts";
 
 export interface PriceCheckRequest {
@@ -30,6 +30,8 @@ export interface PriceCheckResult extends PreparedSearch {
   searchUrl: string;
   total: number;
   summary: PriceSummary;
+  /** True when nothing matched every modifier and prices come from a relaxed (count) search. */
+  relaxed?: boolean;
 }
 
 export interface StatsCache {
@@ -112,7 +114,19 @@ export class PriceChecker {
   }
 
   private async run({ built, ...prep }: PreparedSearch & { built: BuiltQuery }, req: Omit<PriceCheckRequest, "text">): Promise<PriceCheckResult> {
-    const search = await this.client.search(req.league, built.query);
+    let search = await this.client.search(req.league, built.query);
+    let relaxed = false;
+    // Nothing has every modifier: compare against items sharing most of them (60% or more).
+    if (search.total === 0) {
+      const looser = relaxedQuery(built.query);
+      if (looser) {
+        const alt = await this.client.search(req.league, looser);
+        if (alt.total > 0) {
+          search = alt;
+          relaxed = true;
+        }
+      }
+    }
     const n = Math.min(req.fetchCount ?? 20, 50, search.result.length);
     const listings = n ? await this.client.fetchListings(search.result.slice(0, n), search.id) : [];
     return {
@@ -121,6 +135,19 @@ export class PriceChecker {
       searchUrl: this.client.searchUrl(req.league, search.id),
       total: search.total,
       summary: summarizeListings(listings, req.summary),
+      ...(relaxed ? { relaxed } : {}),
     };
   }
+}
+
+/**
+ * The same search as a "count" group: at least `fraction` of the modifiers instead of all of them.
+ * Undefined when there are too few filters to relax (two filters already describe the item).
+ */
+export function relaxedQuery(query: TradeQuery, fraction = 0.6): TradeQuery | undefined {
+  const group = query.query.stats?.[0];
+  const filters = group?.filters.filter((f) => !f.disabled) ?? [];
+  if (!group || group.type !== "and" || filters.length <= 2) return undefined;
+  const min = Math.max(2, Math.ceil(filters.length * fraction));
+  return { ...query, query: { ...query.query, stats: [{ type: "count", value: { min }, filters: group.filters }] } };
 }

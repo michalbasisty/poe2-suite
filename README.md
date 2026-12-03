@@ -65,7 +65,7 @@ portable folder with `pnpm --filter @poe2/overlay package` after a game-data upd
    items by mods. Mod lines are matched to trade stat ids with `StatIndex`, built from
    `/api/trade2/data/stats` (cached on disk for 24 h). Each mod is searched at >= 85% of its value
    (slider in the UI). Mods that don't match any stat are shown and skipped.
-3. `TradeClient.search` + `fetchListings` (10 ids per fetch) get the cheapest online listings.
+3. `TradeClient.search` + `fetchListings` (10 ids per fetch) get the cheapest online listings.\n   When nothing matches every modifier, a second "at least 60% of them" search is used and the\n   result says so.
 4. `summarizeListings` groups by currency, drops bait/price-fix listings far below the rest, and
    suggests the average of the 5 cheapest. Pass `rates` to convert everything into one currency.
 

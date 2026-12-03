@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { PriceChecker, TradeClient, createMockFetch, summarizeListings, type Listing } from "../src/index.ts";
+import { relaxedQuery } from "../src/price/checker.ts";
 
 const fx = (n: string) => readFileSync(new URL(`./fixtures/${n}`, import.meta.url), "utf8");
 
@@ -20,6 +21,24 @@ describe("PriceChecker (mock trade site)", () => {
   it("rejects text that is not an item", async () => {
     const pc = new PriceChecker(new TradeClient({ userAgent: "t", fetch: createMockFetch() }));
     await expect(pc.check({ text: "", league: "Standard" })).rejects.toThrow(/Ctrl\+C/);
+  });
+});
+
+describe("relaxedQuery", () => {
+  const query = (n: number) =>
+    ({ query: { status: { option: "online" }, stats: [{ type: "and", filters: Array.from({ length: n }, (_, i) => ({ id: `s${i}` })) }] }, sort: { price: "asc" } }) as never;
+
+  it("asks for at least 60% of the modifiers instead of all", () => {
+    const r = relaxedQuery(query(5))!;
+    expect(r.query.stats![0]).toMatchObject({ type: "count", value: { min: 3 } });
+    expect(r.query.stats![0]!.filters).toHaveLength(5);
+  });
+
+  it("leaves two-filter and non-AND searches alone", () => {
+    expect(relaxedQuery(query(2))).toBeUndefined();
+    const counted = query(5) as { query: { stats: { type: string }[] } };
+    counted.query.stats[0]!.type = "count";
+    expect(relaxedQuery(counted as never)).toBeUndefined();
   });
 });
 
