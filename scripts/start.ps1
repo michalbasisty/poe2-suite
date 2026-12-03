@@ -86,6 +86,37 @@ function Need($path, $hint) {
     exit 1
   }
 }
+
+# A built app older than its sources is rebuilt here, so pulling the repo never leaves an old UI or an
+# old bundle behind. Cheap: the timestamps decide.
+function Stale($sources, $artifact) {
+  if (-not (Test-Path $artifact)) { return $true }
+  $built = (Get-Item $artifact).LastWriteTimeUtc
+  foreach ($s in $sources) {
+    if (-not (Test-Path $s)) { continue }
+    $newest = Get-ChildItem $s -Recurse -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
+    if ($newest -and $newest.LastWriteTimeUtc -gt $built) { return $true }
+  }
+  return $false
+}
+if (Stale @("apps/web/src", "apps/web/index.html", "apps/web/vite.config.ts") "apps/web/dist/index.html") {
+  Write-Host "Rebuilding the web app (its sources are newer than the build)..."
+  pnpm build
+}
+$plannerData = "apps/planner/dist/data/planner-data.json"
+if (-not (Test-Path $plannerData)) {
+  Write-Host "Building the planner data bundle (first run for this checkout)..."
+  pnpm --filter '@poe2/planner' data
+  pnpm --filter '@poe2/planner' build
+} elseif (Stale @("apps/planner/src", "apps/planner/index.html", "apps/planner/vite.config.ts") "apps/planner/dist/index.html") {
+  Write-Host "Rebuilding the planner (its sources are newer than the build)..."
+  pnpm --filter '@poe2/planner' build
+}
+if (Stale @("apps/overlay/src", "apps/overlay/electron", "apps/overlay/index.html") "overlay-app/PoE2Crafter/PoE2Crafter.exe") {
+  Write-Host "Repackaging the overlay (its sources are newer than the build)..."
+  pnpm --filter '@poe2/overlay' package
+}
+
 Need "apps/web/dist/index.html" "Run Setup.cmd first (it builds the web app)."
 Need "apps/planner/dist/index.html" "Run Setup.cmd first (it builds the planner)."
 

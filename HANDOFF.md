@@ -297,7 +297,9 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     relative `data/planner-data.json` resolves). The app is built with `base: "/planner/"`, its data
     fetch is relative, and its `/api/*` calls are same-origin — so there is no second preview server,
     no Vite proxy and no `ERR_CONNECTION_REFUSED` for the hub's Planner menu, which now points here.
-    `Start.cmd` no longer starts a planner process; dev keeps `pnpm planner` on 5174.
+    `Start.cmd` no longer starts a planner process; dev keeps `pnpm planner` on 5174. The launcher also
+    rebuilds web, planner and overlay when their sources are newer than the build (and builds the
+    planner data bundle when it is missing), so a pulled repo does not run a stale UI.
 
 ## Launch schedule (Warsaw time, CET)
 
