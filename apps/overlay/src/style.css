@@ -1,23 +1,27 @@
 :root {
   color-scheme: dark;
-  --bg: #14121a;
-  --bg-2: #1b1821;
-  --line: #322c3a;
-  --line-soft: #26212d;
-  --text: #e7e1d5;
-  --muted: #9a9084;
-  --dim: #736a60;
-  --gold: #d8b46a;
+  --bg: #0e0c0f;
+  --bg-2: #1a171c;
+  --line: #2e2833;
+  --line-soft: #211d23;
+  --text: #e9e3d7;
+  --muted: #9b9288;
+  --dim: #6f6861;
+  --gold: #c9a45c;
   --gold-dim: #8a7340;
-  --warn: #d9a05b;
+  --warn: #d9a44c;
   --normal: #cfc8bb;
   --magic: #8f8fe8;
   --rare: #e3d27a;
   --unique: #c77b3a;
-  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Palatino Linotype", Palatino, "Iowan Old Style", Georgia, serif;
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, ui-monospace, "SF Mono", monospace;
+  font-family: var(--font-ui);
   font-size: 12.5px;
   line-height: 1.4;
   color: var(--text);
+  font-variant-numeric: tabular-nums;
 }
 html,
 body,
@@ -79,6 +83,7 @@ kbd {
   transform: rotate(45deg);
 }
 .title {
+  font-family: var(--font-display);
   font-weight: 600;
   letter-spacing: 0.01em;
 }

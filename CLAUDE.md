@@ -41,6 +41,8 @@ Run a single test file: `pnpm vitest run packages/engine/test/defence.test.ts`.
 
 ## Working style
 
+- UI changes follow `DESIGN.md`: colours, type sizes, spacing and component states come from its
+  tokens. Add a token there before using it; no raw hex values or ad-hoc spacing in components.
 - Michał writes short messages, sometimes in Polish ("scal" = merge). Answer in plain English.
 - Commit to `main` for small changes; use a branch + PR for larger work. CI (`.github/workflows/ci.yml`)
   runs typecheck + tests.

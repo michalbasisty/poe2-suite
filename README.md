@@ -241,6 +241,12 @@ const { item, warnings } = itemFromText(resolver, copiedText); // same text -> B
 
 Every result also carries `tradeLink`, the same search on the official trade site.
 
+## Design
+
+The three surfaces share one design system: [DESIGN.md](DESIGN.md). Dark, one brass accent, serif for
+names, mono tabular numbers for every figure. Tokens live at the top of each app's `style.css`; new
+colours, sizes or spacing values go there first, not into a component.
+
 ## Layout of local data
 
 ```

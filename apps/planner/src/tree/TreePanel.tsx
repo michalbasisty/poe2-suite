@@ -100,7 +100,15 @@ export function TreePanel() {
           </div>
         )}
       </div>
-      <div className="meta tree-help">Click a node to take it with the shortest path, click a taken node to remove it and what hangs off it. Right-click a taken attribute node to pick Str/Dex/Int, or a pick-one notable to change its option. Scroll to zoom, drag to move. With Clicks set to Set 1 or Set 2, clicking a taken node toggles it into that weapon set (blue / red ring); the Active set decides which one the calculations use.</div>
+      <details className="tree-help">
+        <summary>How the tree works</summary>
+        <p className="meta">
+          Click a node to take it with the shortest path, click a taken node to remove it and what hangs off it. Right-click a
+          taken attribute node to pick Str/Dex/Int, or a pick-one notable to change its option. Scroll to zoom, drag to move.
+          With Clicks set to Set 1 or Set 2, clicking a taken node toggles it into that weapon set (blue / red ring); the
+          Active set decides which one the calculations use.
+        </p>
+      </details>
       {big.length > 0 && (
         <div className="chips">
           {big.map((n) => (

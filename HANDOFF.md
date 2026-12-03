@@ -228,6 +228,16 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     a band per DoT window) and states its assumptions: no cooldowns, no mana/spirit limits, enemy stays
     inside the damage. Verified on a four-skill test build: 3 s cycle, 645 damage, 215 DPS vs 628 sidebar,
     minions +2,956; two Fireball uses gave a 4.2 s cycle and 944 damage.
+15. **Design system (3 Dec):** `DESIGN.md` at the repo root is the contract for all three surfaces:
+    tokens (warm near-black, one brass accent, damage colours only in the planner), type (Palatino
+    stack for names, Segoe UI Variable for controls, Cascadia/Consolas for numbers, tabular figures),
+    spacing 4/8/12/16/24/32/48, radius 4/8/12, the metal-edge shadow, interaction states, motion
+    (140ms, reduced motion honoured) and accessibility constraints. Every `style.css` starts with the
+    same token block; `CLAUDE.md` says to add a token before using it. Screens reworked against it:
+    price check (item head spans the width, verdict beside searched mods, listings full width, price as
+    a mono hero), stash (plates, chips, tab bars, sell list), planner (topbar, tabs, slots, editor,
+    rotation cards, tree help folded into a `details`), overlay (same palette and fonts). Accepted debt
+    and the skipped React dev-tooling gate are recorded in DESIGN.md §9.
 
 ## Launch schedule (Warsaw time, CET)
 
