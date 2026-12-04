@@ -311,6 +311,21 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     that into damage per second, scaled by damage-over-time and the skill's own tags (spell damage
     applies when `spell_damage_modifiers_apply_to_skill_dot` is set) and reduced by enemy resistance.
     Contagion at gem level 20 reads ~94 DPS instead of 0. Refresh uptime is assumed at 100%.
+11j. **Bonded rune lines are modelled (4 Dec).** "Bonded" is not a two-rune rule: it is the Shaman
+    notable **Wisdom of the Maji** (`ascendancy_shaman_gain_additional_socketable_mods`) that switches
+    the Bonded lines of socketed runes and idols on. The engine warned that bonded was "not modelled"
+    and dropped it; it now applies the rune's `bonded` stats for the item's class when that notable is
+    allocated. Checked on 0.5.5.10 with a Desert Rune in a body armour: fire resistance is the same,
+    life 42 -> 62 and mana 64 -> 84 with the notable.
+11k. **PoB's upper-case rarity is accepted by the item-text parser (4 Dec).** The game writes
+    `Rarity: Unique`, PoB writes `Rarity: UNIQUE`; only the first parsed, so pasted PoB items came back
+    as "Not an equippable item (rarity Unknown)". Both cases (and Normal, Magic, Rare, Currency, Gem)
+    are accepted now, and a unique's text resolves to its base with its mods.
+    Audited with the imported build's items: bases (Sapphire/Time-Lost Sapphire ring, Transcendent
+    Life/Mana Flask, Thawing Charm, Luxurious Slippers, Azure Amulet, Ornate Belt) resolve; uniques
+    Andvarius and Ventor's Gamble come from `extracted/uniques.json` with their mods (Ventor's
+    negative "(-25-25)% reduced Rarity" line is the one line the unique data itself leaves unmatched);
+    flasks and charms are still left out with the explicit "only apply while used" warning.
 13. **Planner item comparison** (3 Dec): in the Items tab, "Compare with a copied item" reads a candidate
     from the clipboard (or a text box when the browser blocks clipboard reads), calculates the build with
     the candidate in that slot through the same calc path as the sidebar, and shows Now / After / Change

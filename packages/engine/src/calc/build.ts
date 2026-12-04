@@ -97,6 +97,8 @@ export function calcBuild(gd: GameData, build: Build, opts: CalcBuildOptions = {
   // slot name carries the socket hash, so an editor-made "Jewel <node>" with no mapping still works.
   const allocatedJewelNodes = new Set(treeNodes.filter((id) => gd.tree.nodes.get(id)?.kind === "jewel"));
   const jewelAllowed = (slot: string) => allocatedJewelNodes.has(Number(slot.slice(6)));
+  // Bonded rune lines only apply with the Shaman's "Wisdom of the Maji" (0.5.5), not with two runes.
+  const bondedRunes = treeNodes.some((id) => gd.tree.nodes.get(id)?.stats.ascendancy_shaman_gain_additional_socketable_mods);
   const itemDefences: ItemDefence[] = [];
   let skippedSlots = 0;
   for (const [slot, item] of Object.entries(build.items) as [ItemSlot, BuildItem][]) {
@@ -119,15 +121,10 @@ export function calcBuild(gd: GameData, build: Build, opts: CalcBuildOptions = {
           continue;
         }
         const effect = base ? (rune.byClass[base.itemClass] ?? rune.any) : undefined;
-        if (!effect) {
-          warnings.push(`${slot}: ${rune.name} has no effect in ${base?.itemClass ?? "this slot"}.`);
-          continue;
-        }
-        const bonded = Object.keys(effect.bonded);
-        if (bonded.length) warnings.push(`${slot}: ${rune.name} bonded bonus is not modelled (${bonded.join(", ")}).`);
+        if (!effect) warnings.push(`${slot}: ${rune.name} has no effect in ${base?.itemClass ?? "this slot"}.`);
       }
     }
-    itemDefences.push(addBuildItem(gd, collector, store, slot, item));
+    itemDefences.push(addBuildItem(gd, collector, store, slot, item, { bonded: bondedRunes }));
   }
   if (skippedSlots) warnings.push("Flasks and charms only apply while used: not included.");
 

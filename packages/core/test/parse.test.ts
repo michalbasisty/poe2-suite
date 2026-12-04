@@ -30,6 +30,15 @@ describe("parseItemText", () => {
     expect(item.mods[0]).toMatchObject({ source: "implicit", values: [1, 4] });
   });
 
+  it("accepts PoB's upper-case rarity as well as the game's", () => {
+    const text = ["Rarity: UNIQUE", "Andvarius", "Gold Ring", "--------", "Item Level: 80", "--------", "60% increased Rarity of Items found"].join("\n");
+    const item = parseItemText(text);
+    expect(item.rarity).toBe("Unique");
+    expect(item.name).toBe("Andvarius");
+    expect(item.baseType).toBe("Gold Ring");
+    expect(parseItemText(text.replace("UNIQUE", "RARE")).rarity).toBe("Rare");
+  });
+
   it("reads stackable currency", () => {
     const item = parseItemText(fx("currency.txt"));
     expect(item.rarity).toBe("Currency");

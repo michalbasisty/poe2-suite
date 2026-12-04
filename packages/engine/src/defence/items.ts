@@ -30,7 +30,7 @@ const prop = (base: BaseItem | undefined, key: string): number => {
 };
 
 /** Stats of one build item: base implicits, mods with their rolls, and raw extra stats. */
-export function buildItemStats(gd: GameData, item: BuildItem): Record<string, number> {
+export function buildItemStats(gd: GameData, item: BuildItem, opts: { bonded?: boolean } = {}): Record<string, number> {
   const stats: Record<string, number> = {};
   const base = gd.baseItems.get(item.baseId);
   const hasImplicitMods = item.mods.some((m) => m.kind === "implicit");
@@ -59,6 +59,9 @@ export function buildItemStats(gd: GameData, item: BuildItem): Record<string, nu
         if (fromText.has(id)) continue;
         stats[id] = (stats[id] ?? 0) + v;
       }
+      // Bonded lines are only active with the Shaman's "Wisdom of the Maji" (which the caller
+      // checks); "Bonded" is not a two-rune rule.
+      if (opts.bonded) for (const [id, v] of Object.entries(effect.bonded)) stats[id] = (stats[id] ?? 0) + v;
     }
   }
   return stats;
@@ -93,9 +96,9 @@ export function itemDefence(gd: GameData, slot: string, item: BuildItem, mods: M
 }
 
 /** Interpret an item's stats, add its global stats and its tooltip defences to the character. */
-export function addBuildItem(gd: GameData, collector: StatCollector, store: ModStore, slot: string, item: BuildItem): ItemDefence {
+export function addBuildItem(gd: GameData, collector: StatCollector, store: ModStore, slot: string, item: BuildItem, opts: { bonded?: boolean } = {}): ItemDefence {
   const source = `item:${slot}`;
-  const mods = collector.add(source, buildItemStats(gd, item));
+  const mods = collector.add(source, buildItemStats(gd, item, opts));
   store.add(...mods.filter((m) => !m.name.startsWith("Local")));
   const def = itemDefence(gd, slot, item, mods);
   const flat = (name: string, value: number, type: "BASE" | "INC" = "BASE") => {

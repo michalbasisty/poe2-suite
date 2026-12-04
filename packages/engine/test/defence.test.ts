@@ -69,6 +69,24 @@ describe("character", () => {
     expect(r.totalDps).toBeCloseTo(100, 0);
   });
 
+  it("applies a rune's effect by item class, and its Bonded line only with the Shaman notable", () => {
+    const rune = "Metadata/Items/SoulCores/RuneFireTest";
+    const armour = (nodes: number[], socketed: string[]) => {
+      const b = emptyBuild(gd.version, "Witch");
+      b.tree = { ...b.tree, nodes };
+      b.items = { "Body Armour": { baseId: "Metadata/Items/Armours/BodyArmours/BodyDemigods1", rarity: "Rare", name: "Test", mods: [], socketed } };
+      return calcBuild(gd, b, { quiet: true });
+    };
+    const none = armour([54447, 44871], []);
+    const socketed = armour([54447, 44871], [rune]);
+    expect(socketed.defence.resists.fire).toBe(none.defence.resists.fire + 10);
+    // "Wisdom of the Maji" adds the Bonded line: +20 life, +20 mana, same resistance.
+    const bonded = armour([54447, 44871, 42253], [rune]);
+    expect(bonded.defence.resists.fire).toBe(socketed.defence.resists.fire);
+    expect(bonded.defence.life).toBe(socketed.defence.life + 20);
+    expect(bonded.defence.mana).toBe(socketed.defence.mana + 20);
+  });
+
   it("applies Chaos Inoculation: maximum Life is 1 and chaos cannot touch it", () => {
     const b = emptyBuild(gd.version, "Witch");
     b.tree = { ...b.tree, nodes: [54447, 56349] };

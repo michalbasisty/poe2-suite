@@ -76,9 +76,9 @@ function parseMod(raw: string): ParsedMod {
 }
 
 function toRarity(raw: string): Rarity {
-  const r = raw.trim();
-  if (["Normal", "Magic", "Rare", "Unique", "Currency", "Gem"].includes(r)) return r as Rarity;
-  return "Unknown";
+  // The game writes "Rarity: Rare", PoB writes "Rarity: RARE"; both mean the same thing.
+  const names: Record<string, Rarity> = { normal: "Normal", magic: "Magic", rare: "Rare", unique: "Unique", currency: "Currency", gem: "Gem" };
+  return names[raw.trim().toLowerCase()] ?? "Unknown";
 }
 
 /**
