@@ -7,7 +7,7 @@ import { breakdownFor } from "../src/calc/breakdown.ts";
 import { canRoll } from "../src/data/mods.ts";
 import type { PlannerClass, PlannerData, TreeNode } from "../src/data/types.ts";
 import { fromShareCode, historyReducer, reduce, toShareCode } from "../src/state/build.ts";
-import { availablePoints, countPoints, jewelRadius, orphans, pathTo, removalSet, TreeIndex } from "../src/tree/logic.ts";
+import { availablePoints, countPoints, jewelRadius, nodeView, orphans, pathTo, removalSet, TreeIndex } from "../src/tree/logic.ts";
 import { buildPlannerData } from "../scripts/planner-data.ts";
 
 // A small tree:   S - 1 - 2 - 3        O (other class start) - 5
@@ -127,6 +127,26 @@ describe("data bundle and mock calculator", () => {
   it("builds a bundle from game data", () => {
     expect(data.tree.nodes.length).toBeGreaterThan(0);
     expect(data.mods.every((m) => Array.isArray(m.spawn))).toBe(true);
+  });
+
+  it("carries each class's own text for a node they share, and keeps the node's base stats", () => {
+    const shared = data.tree.nodes.find((n) => n.id === 4739)!;
+    expect(shared.stats).toEqual({ "spell_damage_+%": 10 });
+    expect(shared.variants?.Witch).toMatchObject({ name: "Spell and Minion Damage", stats: { "spell_damage_+%": 10, "minion_damage_+%": 10 } });
+    expect(shared.variants?.Witch?.lines).toContain("Minions deal 10% increased Damage");
+    expect(shared.variants?.Sorceress).toBeUndefined();
+  });
+
+  it("shows a node as the selected class reads it, without moving it", () => {
+    const shared: TreeNode = node(4739, [54447, 18845], {
+      name: "Spell Damage",
+      lines: ["10% increased Spell Damage"],
+      stats: { "spell_damage_+%": 10 },
+      variants: { Witch: { name: "Spell and Minion Damage", lines: ["Minions deal 10% increased Damage"], stats: { "spell_damage_+%": 10, "minion_damage_+%": 10 } } },
+    });
+    expect(nodeView(shared, "Witch")).toMatchObject({ id: 4739, links: [54447, 18845], name: "Spell and Minion Damage", stats: { "minion_damage_+%": 10 } });
+    expect(nodeView(shared, "Sorceress")).toMatchObject({ name: "Spell Damage", stats: { "spell_damage_+%": 10 } });
+    expect(nodeView(shared)).toBe(shared);
   });
   it("mock results carry breakdowns the UI can find", () => {
     const build = { ...emptyBuild("0", "Witch"), level: 10, tree: { nodes: [100, 1, 2, 3], choices: { 2: 1 } } };

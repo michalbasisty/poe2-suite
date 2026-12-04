@@ -1,4 +1,4 @@
-import type { GameData } from "@poe2/gamedata";
+import type { GameData, PassiveNode } from "@poe2/gamedata";
 import { ModStore, type Modifier } from "./mods.ts";
 import { interpretStats, isUnmodelled, type InterpretedStat } from "./stats.ts";
 
@@ -44,6 +44,21 @@ export interface TreeAllocation {
   /** Class start node id (one of tree.roots) or ascendancy start. */
   start: number;
   nodes: number[];
+  /** The class the tree is read for: some nodes carry a class-specific name and stats. */
+  className?: string;
+  ascendancy?: string;
+}
+
+/**
+ * The payload of a node as a class sees it: the class's own version first, then its ascendancy's,
+ * then the node's base text. Witch shares the Intelligence start node with Sorceress but sees
+ * "Spell and Minion Damage" there; the node id, position and links are the same for both.
+ */
+export function passiveFor(node: PassiveNode, className?: string, ascendancy?: string): PassiveNode {
+  const variant = className ? node.variants?.[className] : undefined;
+  const asc = ascendancy ? node.ascendancyVariants?.[ascendancy] : undefined;
+  const swap = variant ?? asc;
+  return swap ? { ...node, ...swap } : node;
 }
 
 export interface TreeCheck {
@@ -77,7 +92,8 @@ export function addTree(collector: StatCollector, gd: GameData, alloc: TreeAlloc
   for (const id of alloc.nodes) {
     const node = gd.tree.nodes.get(id);
     if (!node) continue;
-    store.add(...collector.add(`tree:${node.name}`, node.stats));
+    const view = passiveFor(node, alloc.className, alloc.ascendancy);
+    store.add(...collector.add(`tree:${view.name}`, view.stats));
   }
 }
 

@@ -4,7 +4,7 @@ import { usePlanner } from "../context.tsx";
 import { ATTRIBUTE_CHOICE, type TreeNode } from "../data/types.ts";
 import { reduce } from "../state/build.ts";
 import { deltaRows, formatDelta, type DeltaRow } from "./delta.ts";
-import { area, classesAtStart, jewelRadius, pathTo, removalSet, startLabel } from "./logic.ts";
+import { area, classesAtStart, jewelRadius, nodeView, pathTo, removalSet, startLabel } from "./logic.ts";
 
 /**
  * Canvas tree viewer for one area: the main tree, or one ascendancy.
@@ -32,7 +32,11 @@ export function TreeView({ areaKey, search, height, attributePick, assignSet = 0
   const set1 = useMemo(() => new Set(build.tree.weaponSet1 ?? []), [build.tree.weaponSet1]);
   const set2 = useMemo(() => new Set(build.tree.weaponSet2 ?? []), [build.tree.weaponSet2]);
 
-  const nodes = useMemo(() => data.tree.nodes.filter((n) => area(n) === areaKey && !n.choiceOption), [data, areaKey]);
+  // The tree as the selected class sees it: some nodes carry a class-specific name and stats.
+  const nodes = useMemo(
+    () => data.tree.nodes.filter((n) => area(n) === areaKey && !n.choiceOption).map((n) => nodeView(n, cls.name, build.ascendancy)),
+    [data, areaKey, cls.name, build.ascendancy],
+  );
   const bounds = useMemo(() => {
     if (areaKey === "main") return data.tree.bounds;
     const xs = nodes.map((n) => n.x);
@@ -326,6 +330,8 @@ export function TreeView({ areaKey, search, height, attributePick, assignSet = 0
 
   const tip = hover?.node;
   const choice = tip ? build.tree.choices?.[tip.id] : undefined;
+  const picked = choice !== undefined ? idx.get(choice) : undefined;
+  const pickedView = picked ? nodeView(picked, cls.name, build.ascendancy) : undefined;
   return (
     <div className="tree" ref={wrapRef} style={{ height }}>
       <canvas
@@ -356,8 +362,8 @@ export function TreeView({ areaKey, search, height, attributePick, assignSet = 0
           ))}
           {tip.multipleChoice && tip.options && (
             <div className="tip-line">
-              Choice: {choice ? (idx.get(choice)?.name ?? choice) : "none"}
-              {choice !== undefined && idx.get(choice)?.lines.map((l, i) => <div key={i} className="meta">{l}</div>)}
+              Choice: {choice ? (pickedView?.name ?? choice) : "none"}
+              {pickedView?.lines.map((l, i) => <div key={i} className="meta">{l}</div>)}
             </div>
           )}
           {tip.kind === "classStart" && (
@@ -366,7 +372,7 @@ export function TreeView({ areaKey, search, height, attributePick, assignSet = 0
               {tip.links
                 .map((id) => idx.get(id))
                 .filter((n) => n && !n.ascendancy && n.kind !== "classStart" && n.kind !== "ascendancyStart")
-                .map((n) => n!.name)
+                .map((n) => nodeView(n!, cls.name, build.ascendancy).name)
                 .join(", ") || "none"}
             </div>
           )}

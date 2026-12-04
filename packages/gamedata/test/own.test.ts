@@ -5,6 +5,7 @@ import {
   buildMods,
   buildEssences,
   buildGameConstants,
+  buildNodeVariants,
   buildRunes,
   decodeStatDescFile,
   GameData,
@@ -17,6 +18,7 @@ import {
   statTranslationPath,
   Translations,
   type Dump,
+  type Tables,
 } from "../src/index.ts";
 
 const CSD = `description
@@ -46,6 +48,37 @@ description
 	1
 		# "{0:+d} to maximum Life (later wins)"
 `;
+
+describe("class variants of tree nodes", () => {
+  const stats = (...ids: string[]) => ids.map((Id, _index) => ({ _index, Id }));
+  const t: Tables = {
+    Stats: stats("spell_damage_+%", "minion_damage_+%"),
+    PassiveSkills: [
+      { _index: 0, Id: "spells18", PassiveSkillGraphId: 4739, Name: "Spell Damage", Stats: [0], Stat1Value: 10 },
+      { _index: 1, Id: "spell_and_minion_damage1", PassiveSkillGraphId: 17306, Name: "Spell and Minion Damage", Stats: [0, 1], Stat1Value: 10, Stat2Value: 10 },
+      { _index: 2, Id: "rupture_the_soul", PassiveSkillGraphId: 23352, Name: "Rupture the Soul", Stats: [1], Stat1Value: 33 },
+      { _index: 3, Id: "rupture_the_flesh", PassiveSkillGraphId: 390, Name: "Rupture the Flesh", Stats: [1], Stat1Value: 35 },
+    ],
+    Characters: [
+      { _index: 0, Name: "Witch" },
+      { _index: 1, Name: "Sorceress" },
+    ],
+    ClassPassiveSkillOverrides: [{ _index: 0, CharacterToOverrideFor: 0, SkillToOverride: 0, Override: 1 }],
+    Ascendancy: [{ _index: 0, Id: "Witch3b" }],
+    AscendancyPassiveSkillOverrides: [{ _index: 0, AscendancyToOverrideFor: 0, SkillToOverride: 2, Override: 3 }],
+  };
+
+  it("maps an override row to the class and the node it replaces", () => {
+    const v = buildNodeVariants(t, new Set([4739, 23352]));
+    expect(v.class).toEqual({ Witch: { 4739: { id: "spell_and_minion_damage1", name: "Spell and Minion Damage", stats: { "spell_damage_+%": 10, "minion_damage_+%": 10 }, icon: undefined } } });
+    expect(v.ascendancy).toEqual({ Witch3b: { 23352: { id: "rupture_the_flesh", name: "Rupture the Flesh", stats: { "minion_damage_+%": 35 }, icon: undefined } } });
+  });
+
+  it("ignores a swap whose source node is not on the graph", () => {
+    expect(buildNodeVariants(t, new Set([23352])).class).toEqual({});
+    expect(buildNodeVariants(t, new Set()).ascendancy).toEqual({});
+  });
+});
 
 describe("stat description files", () => {
   it("parses conditions, placeholders, handlers and languages", () => {

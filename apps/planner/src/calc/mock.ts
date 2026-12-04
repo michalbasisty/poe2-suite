@@ -7,7 +7,7 @@
  */
 import type { Build, BuildResult, MinionDetail, SkillResult, StatLine } from "@poe2/engine/build";
 import { ATTRIBUTE_CHOICE, type PlannerData } from "../data/types.ts";
-import { connected, TreeIndex } from "../tree/logic.ts";
+import { connected, nodeView, TreeIndex } from "../tree/logic.ts";
 
 interface Source {
   source: string;
@@ -84,7 +84,7 @@ export function mockCalc(data: PlannerData, build: Build): BuildResult {
   const missing = [...allocated].filter((id) => !idx.has(id));
 
   for (const id of live) {
-    const n = idx.get(id)!;
+    const n = nodeView(idx.get(id)!, cls.name, build.ascendancy);
     const one = Object.keys(n.stats).length === 1;
     for (const [stat, value] of Object.entries(n.stats)) {
       if (stat === "display_passive_attribute_text") continue;

@@ -152,6 +152,34 @@ describe("minions", () => {
   });
 });
 
+describe("class variants of a tree node", () => {
+  /** The same node id and links for both classes; only the payload differs. */
+  const witchAndSorceress = (className: string) => {
+    const col = new StatCollector(gd);
+    const player = new ModStore();
+    addTree(col, gd, { start: 54447, nodes: [4739], className }, player);
+    const z = calcMinion(gd, { variety: gd.monsterVarieties.get("RaisedZombie")!, level: 40, player, count: 1 });
+    return { source: col.reports[0]!.source, increased: z.skills[0]!.hit.types[0]!.increased };
+  };
+
+  it("gives Witch minion damage where Sorceress gets only spell damage", () => {
+    expect(witchAndSorceress("Witch")).toEqual({ source: "tree:Spell and Minion Damage", increased: 10 });
+    expect(witchAndSorceress("Sorceress")).toEqual({ source: "tree:Spell Damage", increased: 0 });
+  });
+
+  it("keeps a class without a variant on the node's own text", () => {
+    const col = new StatCollector(gd);
+    addTree(col, gd, { start: 54447, nodes: [4739] }, new ModStore());
+    expect(col.reports[0]!.source).toBe("tree:Spell Damage");
+  });
+
+  it("uses the ascendancy's version of an ascendancy node", () => {
+    const col = new StatCollector(gd);
+    addTree(col, gd, { start: 23710, nodes: [23352], ascendancy: "Witch3" }, new ModStore());
+    expect(col.reports[0]!.source).toBe("tree:Rupture the Flesh");
+  });
+});
+
 describe("tree and items", () => {
   it("checks that allocated nodes connect to the start", () => {
     const start = gd.tree.nodes.get(54447)!;

@@ -98,9 +98,10 @@ export function TreePanel() {
       </div>
       {sharedStart.length > 0 && (
         <p className="note-bar">
-          {cls.name} starts at the same tree node as {sharedStart.join(" and ")}. The passive tree is one
-          shared tree with six starts for the twelve classes, so the two have the same nodes and the same
-          cost to reach them; they differ by base attributes and ascendancy.
+          {cls.name} starts at the same tree node as {sharedStart.join(" and ")}: one graph with six starts
+          for the twelve classes, so the path and the point cost are the same. The passives are not always
+          the same — some nodes read differently per class (Witch, Huntress and Druid have several), and the
+          tree shows the version of the class you play.
         </p>
       )}
       {(lost.length > 0 || missing.length > 0) && (

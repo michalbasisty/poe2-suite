@@ -212,29 +212,33 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     the centre; the twelve classes in `Characters` map onto them in pairs. Confirmed from the client
     itself, not only from our attribute-folder heuristic: `Characters.StartingPassive` points into
     `StartingPassiveSkills`, whose rows are `Marauder2`, `Ranger2`, `Witch2`, `Duelist2`, `Templar2`,
-    `Shadow2`, each holding two opening passives (Witch: `Spell Damage` 4739 + `Energy Shield` 44871;
-    Warrior/Marauder: `Melee Damage` + `Armour`; Ranger/Huntress: `Attack Damage` + `Evasion`; and so
-    on). Witch and Sorceress share the row, as do Warrior/Marauder, Ranger/Huntress,
-    Mercenary/Duelist, Monk/Shadow and Druid/Templar.
-    **Not yet extracted:** add `StartingPassiveSkills` to `DUMP_TABLES` and `starting_passives` to
-    `buildCharacters`, then show each class's opening pair in the planner (it makes the classes feel
-    distinct even though the graph is shared). The psg roots six-start mapping we use now agrees with
-    these rows, so nothing in the planner is wrong; this is completeness, not a fix.
-    The planner now labels every start with its class pair, says why switching between paired classes
-    does not move the tree, and shows the pair in the class menu (`apps/planner/test/starts.test.ts`).
-    A start node's tooltip lists the passives next to it ("Opening passives: Energy Shield, Spell
-    Damage"), which is the fastest way to compare the planner with the game. Verified against the
-    installed client as well as the CDN patch (`Bundles2` read directly): same 12 rows, same six
-    `StartingPassiveSkills` rows, Witch and Sorceress both on `Witch2`.
-    Deeper check of the "Witch starts with Minion Damage" report (4 Dec): the installed
-    `Metadata/PassiveSkillGraph.psg` has the same six roots and links the Witch start to `4739 Spell
-    Damage` (10%) and `44871 Energy Shield` (10) plus the six ascendancy entries. The 8% `Spell and
-    Minion Damage` nodes that the report showed (graph ids 19602, 27052, …) exist as `PassiveSkills`
-    rows but are **not in the graph at all**; the tree's own `Spell and Minion Damage` nodes are 10%
-    (14033, 36286, 41130) and ~3,700 units from the start. So the planner matches the client; that
-    screenshot is not this game's Witch start (PoE 1, also installed here, has an 8% node of exactly
-    that name at the Witch's opening). The extraction itself was re-run from scratch to rule out stale
-    data: same 5,152 nodes, same values.
+    `Shadow2`, each holding two opening passives. Witch and Sorceress share the row, as do
+    Warrior/Marauder, Ranger/Huntress, Mercenary/Duelist, Monk/Shadow and Druid/Templar.
+    The planner labels every start with its class pair, shows the pair in the class menu, and a start
+    node's tooltip lists its opening passives (`apps/planner/test/starts.test.ts`).
+
+    **Shared position does not mean shared passives.** A node's name and stats can be replaced per
+    class by `ClassPassiveSkillOverrides` (61 rows in 0.5.5.10) and per ascendancy by
+    `AscendancyPassiveSkillOverrides` (13 rows, all Abyssal Lich). The replacement is a `PassiveSkills`
+    row that is *not* in the graph: the node keeps its hash, position and links, and only the payload
+    changes. That is why the Witch's Intelligence start reads "Spell and Minion Damage" while the
+    Sorceress's identical node reads "Spell Damage" — the user's in-game report was right and the
+    earlier "this must be PoE 1" conclusion in this file was wrong.
+    Counts: Witch 23, Huntress 18, Druid 20 (61 rows); 59 of them sit on nodes the tree actually
+    draws — two Druid sources (55194, 19680) are on no tree the client ships, so there is nothing to
+    swap. Never key these by class index (it
+    moves between patches) and never hardcode the numbers: both the affected nodes and the values
+    change per patch (4739's variant is 8%/8% in the 0_4 tree export, 10%/10% in 0_5).
+
+    Implemented: the tables are in `DUMP_TABLES`, `buildPassiveTrees` writes `class_variants` /
+    `ascendancy_variants`, `normaliseTree` attaches them to the node as `variants` /
+    `ascendancyVariants`, and `passiveFor()` (`packages/engine/src/sources.ts`) resolves class →
+    ascendancy → base for `calcBuild`, `addTree` and the planner (`nodeView`). Tests: the Witch's
+    zombie gains 10% increased damage from node 4739 while the Sorceress's does not
+    (`packages/engine/test/engine.test.ts`), and the planner bundle carries both payloads
+    (`apps/planner/test/planner.test.ts`). Checked in the running planner with the extracted 0.5.5.10
+    data: hovering the Witch start prints "Opening passives: Energy Shield, Spell and Minion Damage";
+    the same hover as Sorceress prints "…Spell Damage".
 11b. **Minion planner milestone** (engine-plan Dec 5–9): 10 minion setups checked against in-game numbers.
 12. README rewritten on 3 Dec around runnable examples (dropped this item).
 12b. **Deferred from the 4 Dec review (known, not fixed):** ailment damage is derived from the

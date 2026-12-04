@@ -33,6 +33,18 @@ export function area(n: TreeNode): string {
 }
 
 /**
+ * The node as the selected class sees it: the class's own version first, then its ascendancy's,
+ * then the node's base text. Only name and stats change; id, position and links are the same, so
+ * pathing, allocation and saved builds are unaffected by the swap.
+ */
+export function nodeView(n: TreeNode, className?: string, ascendancy?: string): TreeNode {
+  const own = className ? n.variants?.[className] : undefined;
+  const asc = ascendancy ? n.ascendancyVariants?.[ascendancy] : undefined;
+  const swap = own ?? asc;
+  return swap ? { ...n, ...swap } : n;
+}
+
+/**
  * A jewel's radius in tree units: the local_jewel_effect_base_radius stat on its base implicit or
  * its own modifiers (Timeless jewels 800, unique jewels up to 1500). 0 when it has none.
  */

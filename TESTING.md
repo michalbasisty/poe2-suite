@@ -58,7 +58,7 @@ window (`http://127.0.0.1:8787/planner/`, the same build served by the local ser
 
 - *Import / export* → drop a PoB code or a build JSON → item names and the tree appear.
 - *Tree*: hover a node before taking it: the tooltip's **vs now** block lists what that node and its path change (DPS with percent, life, ES, armour, evasion, spirit, resists). Allocated nodes show what removing them would cost. The number matches what clicking gives, attribute pick included.
-- *Trees per class*: every class starts at its own root on one shared passive tree; pick an ascendancy in the header and the toolbar shows **Passive tree | <Ascendancy> tree** — the second button shows that ascendancy's own tree full height. Switching class moves the view to the new root.
+- *Trees per class*: every class starts at its own root on one shared passive tree; pick an ascendancy in the header and the toolbar shows **Passive tree | <Ascendancy> tree** — the second button shows that ascendancy's own tree full height. Switching class moves the view to the new root. Paired classes share a root but not always the passives: with Witch selected the Intelligence start reads **Spell and Minion Damage**, with Sorceress **Spell Damage** — same node, same links, different text and stats.
 - *Rotation*: check the arithmetic holds — average DPS ≈ damage per cycle ÷ cycle time; set a skill to
   2 uses and the cycle time grows by that skill's cast time; a DoT band appears only while its
   duration runs.

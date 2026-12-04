@@ -107,6 +107,12 @@ export interface Essence {
   byClass: Record<string, EssenceEffect>;
 }
 
+/** A class's own text and stats for a tree node the whole tree shares. */
+export interface PassiveVariant {
+  name: string;
+  stats: Record<string, number>;
+}
+
 export interface PassiveNode {
   /** Node hash, the number the game and build codes use. */
   id: number;
@@ -116,6 +122,14 @@ export interface PassiveNode {
   kind: "normal" | "notable" | "keystone" | "jewel" | "ascendancyStart" | "classStart" | "mastery";
   ascendancy?: string;
   stats: Record<string, number>;
+  /**
+   * Per-class replacement of `name` and `stats` (Witch sees "Spell and Minion Damage" on the node
+   * Sorceress sees as "Spell Damage"). The node's id, position and links never change, so paths and
+   * saved builds stay valid; only the payload differs.
+   */
+  variants?: Record<string, PassiveVariant>;
+  /** Per-ascendancy replacement, same shape (Abyssal Lich today). */
+  ascendancyVariants?: Record<string, PassiveVariant>;
   /** Skill granted by the node, if any. */
   grantedSkill?: string;
   /** Attribute choice nodes (+5 Str / Dex / Int). */

@@ -114,6 +114,18 @@ export function normaliseTree(raw: Json): PassiveTree {
       links: [...(links.get(id) ?? [])],
     });
   }
+  // Per-class and per-ascendancy payload swaps: table[class][source hash] = { name, stats }.
+  const attach = (table: Json, field: "variants" | "ascendancyVariants") => {
+    for (const [who, byHash] of Object.entries<Json>(table ?? {})) {
+      for (const [hash, v] of Object.entries<Json>(byHash ?? {})) {
+        const node = nodes.get(Number(hash));
+        if (!node || !v?.stats) continue;
+        (node[field] ??= {})[who] = { name: String(v.name ?? ""), stats: v.stats };
+      }
+    }
+  };
+  attach(raw.class_variants, "variants");
+  attach(raw.ascendancy_variants, "ascendancyVariants");
   const jewelSlots = Array.isArray(raw.jewel_slots) ? raw.jewel_slots.map(Number) : undefined;
   return { nodes, roots: [...roots], ...(jewelSlots ? { jewelSlots } : {}) };
 }

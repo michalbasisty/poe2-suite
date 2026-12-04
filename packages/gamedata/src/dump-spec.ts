@@ -63,6 +63,9 @@ export const DUMP_TABLES = [
   "Characters",
   "CharacterStartStates",
   "StartingPassiveSkills",
+  // Per-class replacement of a node's name and stats (Witch's start area, Huntress, Druid).
+  "ClassPassiveSkillOverrides",
+  "AscendancyPassiveSkillOverrides",
   // Monsters and minions
   "DefaultMonsterStats",
   "MonsterVarieties",

@@ -1,7 +1,7 @@
 import type { GameData } from "@poe2/gamedata";
 import type { Build, BuildItem, BuildResult, BuildSkillGroup, ItemSlot, SkillResult } from "../build.ts";
 import { context, ModStore, type Modifier } from "../mods.ts";
-import { checkTree, StatCollector } from "../sources.ts";
+import { checkTree, passiveFor, StatCollector } from "../sources.ts";
 import { characterMods, characterValues, classStartNode, findClass } from "../defence/character.ts";
 import { CHARACTER, unverifiedConstants } from "../defence/constants.ts";
 import { calcDefence } from "../defence/defence.ts";
@@ -74,15 +74,21 @@ export function calcBuild(gd: GameData, build: Build, opts: CalcBuildOptions = {
   for (const id of treeNodes) {
     const node = gd.tree.nodes.get(id);
     if (!node) continue;
-    store.add(...collector.add(`tree:${node.name}`, node.stats));
+    // Some nodes read differently per class (Witch's Intelligence start is "Spell and Minion
+    // Damage", Sorceress's is "Spell Damage"): same id and links, different stats.
+    const view = passiveFor(node, build.className, build.ascendancy);
+    store.add(...collector.add(`tree:${view.name}`, view.stats));
     const choice = build.tree.choices?.[id];
     if ("display_passive_attribute_text" in node.stats) {
       const attr = choice !== undefined ? ATTRIBUTE_BY_CHOICE[choice] : undefined;
-      if (attr) store.add({ name: attr.name, type: "BASE", value: CHARACTER.attributeNodeValue.value, keywords: [], target: "self", stat: attr.stat, source: `tree:${node.name}` });
+      if (attr) store.add({ name: attr.name, type: "BASE", value: CHARACTER.attributeNodeValue.value, keywords: [], target: "self", stat: attr.stat, source: `tree:${view.name}` });
       else warnings.push(`Attribute node ${id} has no Str/Dex/Int choice.`);
     } else if (choice !== undefined) {
       const option = gd.tree.nodes.get(choice);
-      if (option) store.add(...collector.add(`tree:${node.name}: ${option.name}`, option.stats));
+      if (option) {
+        const picked = passiveFor(option, build.className, build.ascendancy);
+        store.add(...collector.add(`tree:${view.name}: ${picked.name}`, picked.stats));
+      }
     }
   }
 

@@ -163,6 +163,8 @@ pnpm planner        # writes apps/planner/public/data/planner-data.json, then :5
 - **Tree**: click to allocate (shortest path), right-click attribute/choice nodes; **Clicks** assigns
   new nodes to the tree or a weapon set; **Active set** picks which set the numbers use; jewel
   sockets show the jewel's radius. All classes share one passive tree and start at their own root;
+  some nodes still read differently per class (Witch's start area is "Spell and Minion Damage" where
+  Sorceress's is "Spell Damage"), and the tree shows the version of the class you play;
   with an ascendancy picked, **Passive tree | <Ascendancy> tree** switches to that class's second
   tree. Hovering a node before you take it shows **vs now** — the engine recalculates with the node
   (and its path, or without it for an allocated node) and prints the change in DPS (with percent),

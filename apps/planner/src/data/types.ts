@@ -6,6 +6,13 @@
 
 export type NodeKind = "normal" | "notable" | "keystone" | "jewel" | "ascendancyStart" | "classStart" | "mastery";
 
+export interface TreeNodeVariant {
+  name: string;
+  stats: Record<string, number>;
+  /** Game text for this variant's stats. */
+  lines: string[];
+}
+
 export interface TreeNode {
   id: number;
   name: string;
@@ -16,6 +23,13 @@ export interface TreeNode {
   /** Game text for the node's stats, from the stat descriptions. */
   lines: string[];
   stats: Record<string, number>;
+  /**
+   * Class-specific name and stats for this node. The id, position and links stay the same (Witch
+   * shares the Intelligence start with Sorceress but sees "Spell and Minion Damage" there).
+   */
+  variants?: Record<string, TreeNodeVariant>;
+  /** Ascendancy-specific name and stats, same shape. */
+  ascendancyVariants?: Record<string, TreeNodeVariant>;
   /** Ascendancy key, e.g. "Witch3". */
   ascendancy?: string;
   grantedSkill?: string;

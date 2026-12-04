@@ -6,6 +6,10 @@ import type { PlannerBase, PlannerClass, PlannerData, PlannerGem, PlannerMod, Pl
 const ROOT_BY_ATTRIBUTES: Record<string, string> = { Str: "MARAUDER", Int: "WITCH", Dex: "RANGER", StrDex: "DUELIST", StrInt: "TEMPLAR", DexInt: "SIX" };
 
 export function buildPlannerData(gd: GameData, source: string): PlannerData {
+  const lines = (stats: Record<string, number>) => gd.translations.describe(stats).filter((l) => !/^display_passive_attribute_text/.test(l));
+  // A class's own text for a shared node; the node keeps its id, position and links.
+  const variants = (table: Record<string, { name: string; stats: Record<string, number> }> | undefined) =>
+    table && Object.fromEntries(Object.entries(table).map(([who, v]) => [who, { name: v.name, stats: v.stats, lines: lines(v.stats) }]));
   const nodes: TreeNode[] = [];
   for (const n of gd.tree.nodes.values()) {
     // Nodes without a place or a link are leftovers in the export.
@@ -17,8 +21,10 @@ export function buildPlannerData(gd: GameData, source: string): PlannerData {
       x: Math.round(n.x),
       y: Math.round(n.y),
       links: n.links,
-      lines: gd.translations.describe(n.stats).filter((l) => !/^display_passive_attribute_text/.test(l)),
+      lines: lines(n.stats),
       stats: n.stats,
+      variants: variants(n.variants),
+      ascendancyVariants: variants(n.ascendancyVariants),
       ascendancy: n.ascendancy,
       grantedSkill: n.grantedSkill,
       attribute: "display_passive_attribute_text" in n.stats || undefined,

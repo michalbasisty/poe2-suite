@@ -308,14 +308,44 @@ export function buildMonsterStats(dump: Dump): Record<string, unknown> {
 /** Orbit radii aren't in the game data we read; these are the client's (same as RePoE). */
 export const ORBIT_RADII = [0, 82, 162, 335, 493, 662, 846, 251, 1080, 1332];
 
+/** Stat id -> value for a PassiveSkills row. */
+function passiveStats(t: Tables, p: Row): Record<string, number> {
+  const statIds = ids(t.Stats, p.Stats);
+  const stats: Record<string, number> = {};
+  statIds.forEach((id, i) => (stats[id] = p[`Stat${i + 1}Value`] ?? 0));
+  return stats;
+}
+
+/**
+ * Per-class and per-ascendancy replacement of a node's name and stats, as
+ * `owner -> graph hash -> payload`. The replacement is a PassiveSkills row with no place of its own,
+ * so `placed` (the hashes that are on the graph) decides what a swap can apply to.
+ */
+export function buildNodeVariants(t: Tables, placed: Set<number>) {
+  const collect = (rows: Row[] | undefined, owner: (o: Row) => string | undefined) => {
+    const out: Record<string, Record<number, unknown>> = {};
+    for (const o of rows ?? []) {
+      const who = owner(o);
+      const from = at(t.PassiveSkills, o.SkillToOverride)?.PassiveSkillGraphId;
+      const to = at(t.PassiveSkills, o.Override);
+      if (!who || typeof from !== "number" || !to || !placed.has(from)) continue;
+      (out[who] ??= {})[from] = { id: to.Id, name: to.Name ?? "", stats: passiveStats(t, to), icon: to.Icon_DDSFile || undefined };
+    }
+    return out;
+  };
+  return {
+    class: collect(t.ClassPassiveSkillOverrides, (o) => at(t.Characters, o.CharacterToOverrideFor)?.Name),
+    ascendancy: collect(t.AscendancyPassiveSkillOverrides, (o) => at(t.Ascendancy, o.AscendancyToOverrideFor)?.Id),
+  };
+}
+
 export function buildPassiveTrees(dump: Dump): Map<string, unknown> {
   const t = dump.tables;
   const byHash = new Map<number, Row>();
   for (const p of t.PassiveSkills ?? []) byHash.set(p.PassiveSkillGraphId, p);
+  const statsOf = (p: Row) => passiveStats(t, p);
   const passive = (p: Row) => {
-    const statIds = ids(t.Stats, p.Stats);
-    const stats: Record<string, number> = {};
-    statIds.forEach((id, i) => (stats[id] = p[`Stat${i + 1}Value`] ?? 0));
+    const stats = statsOf(p);
     const out: Record<string, unknown> = {
       id: p.Id,
       hash: p.PassiveSkillGraphId,
@@ -365,7 +395,10 @@ export function buildPassiveTrees(dump: Dump): Map<string, unknown> {
     const jewelSlots = (t.PassiveJewelSlots ?? [])
       .map((j) => at(t.PassiveSkills, j.Slot)?.PassiveSkillGraphId as number | undefined)
       .filter((h): h is number => h !== undefined && !!nodes[h]);
-    trees.set(tree.Id, { roots: psg.roots, skills_per_orbit: psg.skillsPerOrbit, orbit_radii: ORBIT_RADII, groups, passives: nodes, jewel_slots: jewelSlots });
+    // The graph holds one node per hash; the game swaps that node's name and stats for some classes
+    // (Witch sees "Spell and Minion Damage" where Sorceress sees "Spell Damage").
+    const variants = buildNodeVariants(t, new Set(Object.keys(nodes).map(Number)));
+    trees.set(tree.Id, { roots: psg.roots, skills_per_orbit: psg.skillsPerOrbit, orbit_radii: ORBIT_RADII, groups, passives: nodes, jewel_slots: jewelSlots, class_variants: variants.class, ascendancy_variants: variants.ascendancy });
   }
   return trees;
 }
