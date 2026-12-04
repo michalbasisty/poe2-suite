@@ -1,6 +1,6 @@
 import type { GameData } from "@poe2/gamedata";
 import type { Build, BuildItem, BuildResult, BuildSkillGroup, ItemSlot, SkillResult } from "../build.ts";
-import { context, ModStore, type Modifier } from "../mods.ts";
+import { context, ModStore, modReads, resetModReads, type Modifier } from "../mods.ts";
 import { checkTree, passiveFor, StatCollector } from "../sources.ts";
 import { characterMods, characterValues, classStartNode, findClass } from "../defence/character.ts";
 import { CHARACTER, unverifiedConstants } from "../defence/constants.ts";
@@ -56,6 +56,7 @@ export function calcBuild(gd: GameData, build: Build, opts: CalcBuildOptions = {
   const warnings: string[] = [];
   const collector = new StatCollector(gd);
   const store = new ModStore();
+  resetModReads();
   const counters = build.config.counters ?? {};
   const conditions = build.config.conditions ?? [];
   const weaponSet = counters.weaponSet === 2 ? 2 : 1;
@@ -189,6 +190,20 @@ export function calcBuild(gd: GameData, build: Build, opts: CalcBuildOptions = {
     return true;
   });
 
+  // Interpreted, but no calculation ever asked for the modifier: it cannot have changed a number, so it
+  // belongs in the same list as the stats nobody understood rather than doing nothing in silence.
+  const unread: { source: string; stat: string; text: string }[] = [];
+  for (const report of collector.reports) {
+    for (const s of report.stats) {
+      if (s.status !== "ok" || !s.mods.length) continue;
+      if (s.mods.some((m) => modReads.has(m.name))) continue;
+      const key = `${report.source}|${s.stat}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      unread.push({ source: report.source, stat: s.stat, text: gd.translations.describe({ [s.stat]: s.value })[0] ?? s.stat });
+    }
+  }
+
   return {
     gameVersion: gd.version,
     defence,
@@ -196,7 +211,7 @@ export function calcBuild(gd: GameData, build: Build, opts: CalcBuildOptions = {
     main,
     totalDps,
     conditionsAvailable: collector.conditions(),
-    notCalculated: notCalculated.map(({ source, stat, text }) => ({ source, stat, text })),
+    notCalculated: [...notCalculated, ...unread].map(({ source, stat, text }) => ({ source, stat, text })),
     treeIssues: { orphans: check.orphans, missing: check.missing },
     warnings,
   };

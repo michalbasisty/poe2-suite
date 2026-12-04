@@ -490,6 +490,21 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     (PoE2)`) but that build has no `HeadlessWrapper.lua`, no Lua interpreter and no headless flag, so its
     numbers cannot be extracted without driving the GUI; the game-table check above stands in for it.
     The real imported character still reports life 1, chaos 100, ES 211 (no gear) as before.
+11y. **A stat that nothing reads is now listed, not silent (5 Dec).** The sweep only compared numbers, so
+    it could not see the bigger gap: of 1153 notables, **652 changed nothing at all** on a probe with a
+    spell, a melee hit, a bow hit, a DoT and a minion. Splitting them showed why — 1125 of their stats are
+    *interpreted* into modifiers, but nothing in the calculation ever asks for those modifier names
+    (`CurseLimit`, `AilmentSpeed`, `Threshold`…), so they vanish without a trace.
+    `ModStore.matching` now records every modifier name a calculation asks for, `calcBuild` clears that at
+    the start and, at the end, adds every interpreted stat whose modifiers were never read to
+    `notCalculated`. Same probe, same data: **582 → 292** notables that do nothing, because 290 of them
+    are now reported for what they are. With a full rare gear set and all 8 conditions enabled, **251**
+    still change nothing and say nothing — the worklist, by size: `damage_+%` 19, `attack_damage` 15,
+    `critical_strike` 13, `evasion_rating` 13, `movement_speed` 12, `accuracy_rating` 12, `mana_regen` 12,
+    `life_regen` 11, plus systems the engine does not have at all (companions, totems, area, reservation,
+    stun/ailment thresholds, light radius). A bare build gets 1 entry and the imported character 77, so
+    the panel stays readable.
+    A test pins the mechanism: `modReads` records the names a `sum` asked for (231 tests pass).
 13. **Planner item comparison** (3 Dec): in the Items tab, "Compare with a copied item" reads a candidate
     from the clipboard (or a text box when the browser blocks clipboard reads), calculates the build with
     the candidate in that slot through the same calc path as the sidebar, and shows Now / After / Change

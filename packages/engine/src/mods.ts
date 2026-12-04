@@ -49,6 +49,18 @@ export interface Contribution {
   value: number;
 }
 
+/**
+ * The modifier names a calculation actually asked for. `calcBuild` clears it at the start and, at the
+ * end, reports every interpreted stat whose modifiers were never read — the ones that would otherwise
+ * do nothing and say nothing.
+ */
+export const modReads = new Set<string>();
+
+/** Start a calculation: forget what the previous one read. */
+export function resetModReads(): void {
+  modReads.clear();
+}
+
 export class ModStore {
   readonly mods: Modifier[] = [];
 
@@ -64,6 +76,9 @@ export class ModStore {
   }
 
   matching(type: ModType, names: readonly string[], ctx: ModContext): Modifier[] {
+    // Every read is recorded, so a calculation can report the modifiers nobody asked for afterwards:
+    // that is how a stat that is interpreted but never applied stops being silently ignored.
+    for (const n of names) modReads.add(n);
     return this.mods.filter((m) => this.applies(m, type, names, ctx));
   }
 

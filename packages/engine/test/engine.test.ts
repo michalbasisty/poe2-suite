@@ -12,6 +12,8 @@ import {
   classStartNode,
   emptyBuild,
   interpretStats,
+  modReads,
+  resetModReads,
   skillStatMods,
   weaponFromItem,
   calcHit,
@@ -36,6 +38,16 @@ const tr = { translations: gd.translations };
 const mod = (p: Partial<Modifier> & Pick<Modifier, "name" | "type" | "value">): Modifier => ({ keywords: [], target: "self", stat: "test", source: "test", ...p });
 
 describe("supports", () => {
+  it("records which modifier names a calculation asked for", () => {
+    // This is how a stat that is interpreted but never read reaches the "not calculated" list instead of
+    // doing nothing in silence.
+    resetModReads();
+    const s = new ModStore().add(mod({ name: "Life", type: "BASE", value: 5 }));
+    s.sum("BASE", ["Life"], context([]));
+    expect(modReads.has("Life")).toBe(true);
+    expect(modReads.has("Mana")).toBe(false);
+  });
+
   it("refuses a support the skill's types do not carry, and says so", () => {
     const plain = emptyBuild(gd.version, "Witch");
     plain.level = 90;
