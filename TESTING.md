@@ -91,9 +91,10 @@ Or run it for real: `PoE2-Crafter.cmd` (or `pnpm overlay`).
 5. **Planner**: *Import / export* → GGG account + character, name spelled exactly, profile public.
    Import a character you know and compare life, resistances and a main-skill hit against the in-game
    sheet. Disagreements go in `BuildResult.unverified` — that list is the to-do for constants.
-6. **Click-through**: Alt+Z lets clicks reach the game; **Alt+X** shows or hides the panel and, on that
-   key press, reads the item you copied — the overlay never polls the clipboard (GGG's overlay rules
-   allow one read per manual key press). 1–9 switch currency on the Craft tab only.
+6. **Click-through**: Alt+Z lets clicks reach the game. **Alt+X** reads the item you copied and opens the
+   panel with it; when the clipboard holds nothing new, the same key shows or hides the panel. The
+   overlay never polls the clipboard (GGG's overlay rules allow one read per manual key press), so a
+   second copy while it is open needs another Alt+X. 1–9 switch currency on the Craft tab only.
 
 ## 4. Launch day (11 Dec 2026)
 
