@@ -102,8 +102,14 @@ kbd {
   -webkit-app-region: drag;
   user-select: none;
 }
-.top button {
+/* Only the bar itself is a drag handle: every control inside it must take the click, or the league
+   field (and anything else added here later) silently starts a window drag instead. */
+.top button,
+.top input,
+.top select,
+.top a {
   -webkit-app-region: no-drag;
+  user-select: text;
 }
 .mark {
   width: 7px;
@@ -937,11 +943,20 @@ h3 {
 }
 .league {
   background: var(--bg-soft);
-  color: var(--muted);
+  color: var(--text);
   border: 1px solid var(--line);
   border-radius: 2px;
   font-size: 10.5px;
   padding: 1px 4px;
+  cursor: text;
+}
+.league:hover {
+  border-color: var(--gold-dim);
+}
+.league:focus {
+  border-color: var(--gold);
+  color: var(--gold-bright);
+  outline: none;
 }
 .cost {
   border: 1px solid var(--gold-dim);

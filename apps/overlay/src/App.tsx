@@ -83,7 +83,14 @@ export function App() {
   const [selected, setSelected] = useState<string>();
   const [filter, setFilter] = useState("");
   const [clickThrough, setClickThrough] = useState(false);
-  const [league, setLeague] = useState("Standard");
+  // Remember the league: it is the one setting a player changes and then expects to stay put.
+  const [league, setLeague] = useState(() => {
+    try {
+      return localStorage.getItem("poe2.overlay.league") || "Standard";
+    } catch {
+      return "Standard";
+    }
+  });
   const [leagues, setLeagues] = useState<string[]>(["Standard", "Hardcore"]);
   const [prices, setPrices] = useState<Map<string, number>>(new Map());
   const [priceError, setPriceError] = useState("");
@@ -115,6 +122,14 @@ export function App() {
   }, []);
 
   // Currency and essence prices in divine, from poe.ninja (fetched in the main process).
+  useEffect(() => {
+    try {
+      localStorage.setItem("poe2.overlay.league", league);
+    } catch {
+      /* a locked-down profile: the league just is not remembered */
+    }
+  }, [league]);
+
   useEffect(() => {
     let live = true;
     const load = async () => {
