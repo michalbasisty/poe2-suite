@@ -273,8 +273,8 @@ export function App() {
               For exact affix slots use <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>C</kbd> instead.
             </li>
             <li>
-              Press <kbd>Alt</kbd> <kbd>X</kbd>: the panel reads the clipboard on that key press and shows the item. Pick a
-              currency below it.
+              Press <kbd>Alt</kbd> <kbd>D</kbd>: the panel copies the hovered item and prices it. <kbd>Alt</kbd> <kbd>X</kbd> just
+              reads what is already on the clipboard.
             </li>
           </ol>
           <button className="primary" onClick={async () => setText((await window.overlay?.readClipboard()) ?? "")}>
@@ -282,7 +282,7 @@ export function App() {
           </button>
           <p className="hint">
             {inHub
-              ? "Copy an item in game with Ctrl+C, then press Alt+X: the panel reads it once per press (GGG's overlay rules). The always-on-top panel is under Overlay → Open or hide."
+              ? "Hover an item in game and press Alt+D: the panel copies and prices it (one clipboard read per press, GGG's overlay rules). Alt+X only reads what you already copied. The always-on-top panel is under Overlay → Open or hide."
               : (
                 <>
                   The game must be in windowed or borderless mode. <kbd>Alt</kbd> <kbd>X</kbd> hides the panel,{" "}
@@ -428,10 +428,11 @@ function PriceView({ text, league, parsed }: { text: string; league: string; par
   if (!text.trim()) {
     return (
       <section className="onboard">
-        <h1>Price the item you copy</h1>
+        <h1>Price the item you hover</h1>
         <p className="hint">
-          Hover an item in game and press <kbd>Ctrl</kbd> <kbd>C</kbd>, then press <kbd>Alt</kbd> <kbd>X</kbd>: the panel opens
-          with that item. The clipboard is read once per press, never in the background. The craft and price views share it.
+          Hover an item in game and press <kbd>Alt</kbd> <kbd>D</kbd>: the panel copies and prices it. Or copy it yourself with{" "}
+          <kbd>Ctrl</kbd> <kbd>C</kbd> and press <kbd>Alt</kbd> <kbd>X</kbd>. The clipboard is read once per press, never in the
+          background; the craft and price views share the item.
         </p>
       </section>
     );

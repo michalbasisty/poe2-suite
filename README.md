@@ -254,8 +254,10 @@ Under Craft: click a modifier (or an essence) to target it: *17.44% per use · a
 ≈ 0.02 divine*, using poe.ninja prices for the selected league.
 - Essences are filtered by the item's class **and rarity** (Magic upgrades vs Rare augments).
   Omens appear under the currency they name; **Check price** asks the local API for a trade price.
-- `1–9` switch currency, `Alt+X` hides, `Alt+Z` toggles click-through; the window position is
-  remembered. The game must be windowed or borderless.
+- **`Alt+D` prices the item you hover**: it copies it (one Ctrl+C sent to the game on your key press, the
+  way Awakened PoE Trade does) and opens the panel with the price. `Alt+X` reads whatever you already
+  copied, `Alt+Z` toggles click-through, `1–9` switch currency; the window position is remembered. The
+  game must be windowed or borderless.
 
 A portable build lives in `overlay-app\PoE2Crafter\`; rebuild it after a data update with
 `pnpm --filter @poe2/overlay package`.

@@ -1,8 +1,9 @@
-// Electron shell for the crafting overlay: a frameless, always-on-top panel that watches the
-// clipboard (copy an item in game with Ctrl+C, or Ctrl+Alt+C for affix headers).
+// Electron shell for the crafting overlay: a frameless, always-on-top panel that reads the item you
+// copy in game (Ctrl+C, or Ctrl+Alt+C for affix headers) — or copies it for you on the price hotkey.
 const { app, BrowserWindow, Menu, clipboard, globalShortcut, ipcMain, screen, shell } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs");
+const { spawn } = require("node:child_process");
 
 let win = null;
 let hub = null;
@@ -264,6 +265,14 @@ app.whenReady().then(() => {
     if (readClipboardOnce()) revealOverlay();
     else showOverlay();
   });
+  // Price the hovered item without pressing Ctrl+C first: copy it, then read once and show it.
+  globalShortcut.register("Alt+D", () => {
+    copyHoveredItem();
+    setTimeout(() => {
+      readClipboardOnce();
+      revealOverlay();
+    }, 260);
+  });
   globalShortcut.register("Alt+Z", () => toggleClickThrough());
 });
 
@@ -280,6 +289,20 @@ function readClipboardOnce() {
 function revealOverlay() {
   if (!win) createWindow();
   else win.show();
+}
+
+/**
+ * Awakened-PoE-Trade style: one hotkey, no manual Ctrl+C. Sends a single Ctrl+C to whatever window has
+ * focus (the game), which the user asked for by pressing our hotkey — one action per press, the shape
+ * GGG's macro rules allow. No other input is ever sent, and nothing polls.
+ */
+function copyHoveredItem() {
+  spawn("powershell", ["-NoProfile", "-WindowStyle", "Hidden", "-Command", "$w = New-Object -ComObject WScript.Shell; $w.SendKeys('^c')"], {
+    windowsHide: true,
+    stdio: "ignore",
+  }).on("error", () => {
+    /* no PowerShell: the panel still reads whatever is already on the clipboard */
+  });
 }
 
 /** The overlay window is created when asked for, not at launch: the tools window opens alone. */

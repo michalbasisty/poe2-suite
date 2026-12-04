@@ -393,6 +393,17 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     shows a DoT figure), djinns 96 and 48 vs **67k and 19k**. The physical minions are off by the gear,
     gem levels and quality the file cannot carry (ES 211 vs 18,711 shows the scale); the djinns are off
     by ~700x, which is the own-damage minion scaling gap in 11h, now measured.
+11p. **Price the hovered item with one key (5 Dec).** `Alt+D` sends a single Ctrl+C to the focused window
+    (the game) and opens the panel with the price — the Awakened-PoE-Trade gesture, without their
+    dependency on native input modules: the copy is one `SendKeys` from a hidden PowerShell, invoked by
+    the user's hotkey, one action per press, and the clipboard is read once 260 ms later. `Alt+X` keeps
+    working as "read what I already copied". Nothing polls; a second item needs a second press.
+    Not verifiable here: the copy only happens when the game has focus, which this session cannot drive.
+11q. **Overlay redesign, first step (5 Dec).** A Stitch project ("poe2-suite overlay redesign") was
+    created from `DESIGN.md` and one overlay screen generated (brass on soot, 420 px panel: item header,
+    price verdict with confidence, matched-mod rows, currency chips, hotkey footer). The generated image
+    cannot be pulled through this session (its download needs Stitch's own sign-in), so the design stays
+    in Stitch for review; the panel itself is unchanged until a direction is picked.
 13. **Planner item comparison** (3 Dec): in the Items tab, "Compare with a copied item" reads a candidate
     from the clipboard (or a text box when the browser blocks clipboard reads), calculates the build with
     the candidate in that slot through the same calc path as the sidebar, and shows Now / After / Change
