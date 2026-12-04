@@ -43,6 +43,25 @@ export function skillStatMods(gd: GameData, collector: StatCollector, skillId: s
   return lvl ? collector.add(source, lvl.stats, { skill: true }) : [];
 }
 
+/**
+ * A support may modify only a skill it lists. The game's data mixes two things in a support's types:
+ * the skill class it works with (Attack / Spell / Minion, and weapon markers like CrossbowAmmoSkill —
+ * hard requirements) and keywords it shares with the skill (Projectile, Melee, …). Requiring every type
+ * rejects real supports like Multishot on Fireball; requiring none lets an attack support halve a
+ * spell. So: the hard types must match, and the skill must share at least one type.
+ */
+const HARD_SUPPORT_TYPES = ["Attack", "Spell", "Minion", "CrossbowAmmoSkill"];
+
+export function supportFits(gd: GameData, activeTypes: string[], supportSkillId: string): boolean {
+  const sup = gd.skills.get(supportSkillId);
+  if (!sup) return false;
+  const allowed = sup.types ?? [];
+  if (!allowed.length) return true;
+  const required = HARD_SUPPORT_TYPES.filter((t) => allowed.includes(t));
+  if (required.length && !required.every((t) => activeTypes.includes(t))) return false;
+  return allowed.some((t) => activeTypes.includes(t));
+}
+
 /** "base_number_of_zombies_allowed", "skill_desired_initial_amount", ... */
 function limitFrom(stats: Record<string, number>): number | undefined {
   for (const [id, v] of Object.entries(stats)) {
@@ -63,6 +82,9 @@ export function calcMinionGem(gd: GameData, collector: StatCollector, player: Mo
   const gemMods = skillStatMods(gd, collector, input.skillId, input.level, `gem:${skill.name}`)
     .filter((m) => m.target === "minion")
     .map((m) => ({ ...m, target: "self" as const }));
+  // Supports on a minion gem change the minion, not this skill, so they are not type-checked against the
+  // summon skill: Brutality lists Attack/Melee while "Raise Zombie" is a spell, yet it does modify the
+  // zombies' attacks. Player skills are checked in calcBuild, where the linked skill is the target.
   const supportMods = (input.supports ?? []).flatMap((s) => {
     const sup = gd.skills.get(s.skillId);
     return skillStatMods(gd, collector, s.skillId, s.level ?? 1, `support:${sup?.name ?? s.skillId}`).map((m) => ({ ...m, target: "self" as const }));

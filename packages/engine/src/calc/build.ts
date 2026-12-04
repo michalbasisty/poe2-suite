@@ -7,7 +7,7 @@ import { CHARACTER, unverifiedConstants } from "../defence/constants.ts";
 import { calcDefence } from "../defence/defence.ts";
 import { addBuildItem, type ItemDefence } from "../defence/items.ts";
 import { minionDefence } from "../defence/minion.ts";
-import { calcMinionGem, skillStatMods } from "./gems.ts";
+import { calcMinionGem, skillStatMods, supportFits } from "./gems.ts";
 import { calcAilments, ailmentRulesFrom } from "./ailments.ts";
 import { calcHit, DAMAGE_TYPES, type DamageType, type Enemy, type HitResult, type HitSkill } from "./hit.ts";
 import { attackHit, weaponFromItem } from "./weapon.ts";
@@ -289,18 +289,33 @@ function calcSkillGroup(
     };
   }
 
-  // The skill's own stats and its supports apply to this skill only.
+  // The skill's own stats and its supports apply to this skill only. A support may modify only a skill
+  // that carries every type the support asks for (the game's own rule), so an attack support cannot be
+  // linked to a spell — that used to halve a spell's DPS instead of being refused.
+  const refused = supports.filter((s) => !supportFits(gd, skill.types ?? [], s.skillId));
+  if (refused.length) {
+    warnings.push(
+      `${skill.name}: ${refused.map((s) => gd.skills.get(s.skillId)?.name ?? s.skillId).join(", ")} cannot support this skill (wrong type) and were left out.`,
+    );
+  }
   const local = new ModStore().add(...player.mods);
   const own: Modifier[] = [
     ...skillStatMods(gd, collector, skill.id, group.active.level, `gem:${skill.name}`),
-    ...supports.flatMap((s) => skillStatMods(gd, collector, s.skillId, s.level, `support:${gd.skills.get(s.skillId)?.name ?? s.skillId}`)),
+    ...supports
+      .filter((s) => supportFits(gd, skill.types ?? [], s.skillId))
+      .flatMap((s) => skillStatMods(gd, collector, s.skillId, s.level, `support:${gd.skills.get(s.skillId)?.name ?? s.skillId}`)),
   ].filter((m) => m.target === "self");
   local.add(...own);
 
   let hitSkill: HitSkill | undefined;
   if (skill.types.includes("Attack")) hitSkill = weaponAttack(gd, build, skill.id, group.active.level);
   else if (skill.types.includes("Spell")) hitSkill = spellHit(gd, skill.id, group.active.level);
-  if (!hitSkill) return undefined;
+  if (!hitSkill) {
+    // An attack with nothing to swing is dropped from the results; say so instead of letting the skill
+    // vanish from the list with no reason.
+    if (skill.types.includes("Attack")) warnings.push(`${skill.name}: no weapon in the active weapon set, so this attack deals nothing.`);
+    return undefined;
+  }
   const hit: HitResult = calcHit(local, hitSkill, { conditions, enemy });
   const ailments = calcAilments(local, hit, hitSkill.keywords, { conditions, rules: ailmentRulesFrom(gd.constants) }).filter((a) => a.dps > 0);
   // Skills that deal their damage over time (Contagion) state it per minute in the game data.

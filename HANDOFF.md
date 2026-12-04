@@ -472,6 +472,24 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     (`--bg` #080706, `--gold` #c8a86a, the plate gradient), and screenshots of the price tab, planner and
     wiki after the move. What still differs between apps is deliberate: 12.5 / 15 / 14 px base size for a
     430 px panel, a page and a dense tool.
+11x. **Engine sweep across many builds, and two defects it found (5 Dec).** 384 builds — 12 classes, each
+    ascendancy, 8 damage skills (spell / bow / mace / staff / DoT / minion), with the weapon each skill
+    needs — computed with no errors and no NaN/Infinity, and the directional checks hold: 40 damage
+    notables take Fireball from 250 to 405 DPS, 40 life notables take life from 1110 to 1163.
+    Base damage was checked **against the game table, not against the engine**: reading
+    `GrantedEffectStatSetsPerLevel` directly gives Fireball 224-336 (avg 280) at gem level 20, Ice Nova
+    131-196 (164), Spark 11-216 (114), and `calcBuild` reports exactly those average hits (ratio 1.000).
+    Two defects were found and fixed:
+    - **A support was applied to any skill, whatever its types.** Brutality (an attack support) linked to
+      Fireball cut its DPS by half; the game refuses the link outright. `supportFits` now requires the
+      support's hard types (Attack / Spell / Minion / CrossbowAmmoSkill) and at least one shared keyword,
+      and `calcBuild` reports the refused supports in `warnings`. Minion gems are deliberately exempt:
+      their supports modify the minion's own attacks (Brutality on Raise Zombie is legitimate).
+    - **An attack with no weapon disappeared from the results silently.** It now says so in `warnings`.
+    Not done: a Path of Building cross-check. PoB for PoE 2 is installed (`E:\Path of Building Community
+    (PoE2)`) but that build has no `HeadlessWrapper.lua`, no Lua interpreter and no headless flag, so its
+    numbers cannot be extracted without driving the GUI; the game-table check above stands in for it.
+    The real imported character still reports life 1, chaos 100, ES 211 (no gear) as before.
 13. **Planner item comparison** (3 Dec): in the Items tab, "Compare with a copied item" reads a candidate
     from the clipboard (or a text box when the browser blocks clipboard reads), calculates the build with
     the candidate in that slot through the same calc path as the sidebar, and shows Now / After / Change

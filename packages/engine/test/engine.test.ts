@@ -7,7 +7,10 @@ import {
   passiveFor,
   attackHit,
   calcAilments,
+  calcBuild,
   calcMinionGem,
+  classStartNode,
+  emptyBuild,
   interpretStats,
   skillStatMods,
   weaponFromItem,
@@ -31,6 +34,27 @@ const gd = GameData.fromDir(join(import.meta.dirname, "../../gamedata/test/fixtu
 });
 const tr = { translations: gd.translations };
 const mod = (p: Partial<Modifier> & Pick<Modifier, "name" | "type" | "value">): Modifier => ({ keywords: [], target: "self", stat: "test", source: "test", ...p });
+
+describe("supports", () => {
+  it("refuses a support the skill's types do not carry, and says so", () => {
+    const plain = emptyBuild(gd.version, "Witch");
+    plain.level = 90;
+    plain.tree = { ...plain.tree, nodes: [54447] };
+    plain.skills = [{ active: { skillId: "FireballPlayer", level: 20 }, supports: [] }];
+    plain.mainSkill = 0;
+    const without = calcBuild(gd, plain, { quiet: true });
+
+    // Brutality is an attack support; a spell cannot be linked to it. It used to apply anyway, cutting
+    // the spell's damage by the support's "less" multipliers.
+    const withSupport = {
+      ...plain,
+      skills: [{ active: { skillId: "FireballPlayer", level: 20 }, supports: [{ skillId: "SupportBrutalityPlayer", level: 20 }] }],
+    };
+    const refused = calcBuild(gd, withSupport, { quiet: true });
+    expect(refused.totalDps).toBeCloseTo(without.totalDps ?? 0, 6);
+    expect(refused.warnings.join(" ")).toMatch(/SupportBrutalityPlayer|Brutality/);
+  });
+});
 
 describe("stat interpreter", () => {
   it("reports a keystone the engine does not act on instead of silently ignoring it", () => {
