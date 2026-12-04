@@ -14,6 +14,7 @@ full setup again. Stop with the window, Ctrl+C, or `Stop.cmd`.
 pnpm typecheck                              # whole repo, no output = clean
 pnpm test                                   # 194 tests, offline
 pnpm --filter @poe2/engine coverage         # 100.0% of stat uses understood, in all four reports
+pnpm --filter @poe2/engine nodes            # every notable changes a number or is reported, 0 silent
 pnpm --filter @poe2/gamedata verify-client  # 8 tables MATCH the installed client
 pnpm --filter @poe2/import selfcheck        # 7,720/7,788 item mod lines read back (99.1%)
 pnpm smoke craft                            # overlay screenshot to .data/smoke/overlay-craft.png

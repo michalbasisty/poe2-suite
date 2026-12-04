@@ -13,6 +13,7 @@
     "@poe2/gamedata": "workspace:*"
   },
   "scripts": {
-    "coverage": "tsx scripts/coverage.ts"
+    "coverage": "tsx scripts/coverage.ts",
+    "nodes": "tsx scripts/node-coverage.ts"
   }
 }

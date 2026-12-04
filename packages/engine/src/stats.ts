@@ -1268,6 +1268,9 @@ function generatedName(stem: string): string {
 }
 
 
+/** A stat's tail is only a condition when it reads like one ("when_", "while_", "if_", ...). */
+const CONDITION_TAILS = ["if_", "while_", "when_", "on_", "against_", "vs_", "during_", "after_", "before_", "at_", "for_", "per_", "with_", "near_", "recently", "in_"];
+
 export function splitStatId(id: string): { target: ModTarget; stem: string; marker?: (typeof MARKERS)[number]; condition?: string } {
   let rest = id;
   let target: ModTarget = "self";
@@ -1295,6 +1298,11 @@ export function splitStatId(id: string): { target: ModTarget; stem: string; mark
     const at = rest.indexOf(marker.token);
     if (at > 0) {
       const after = rest.slice(at + marker.token.length).replace(/^_/, "");
+      // "damaging_ailments_deal_damage_+%_faster" is not "if faster": when the tail is a descriptor
+      // rather than a condition, the whole id is the stem, so it is looked up (and, failing that,
+      // reported) instead of waiting for a switch the user can never flip. An empty tail is just the
+      // marker ("strength_+%", "base_fire_damage_resistance_%").
+      if (after && !CONDITION_TAILS.some((t) => after.startsWith(t))) return { target, stem: rest, condition: pre };
       return { target, stem: rest.slice(0, at), marker, condition: join(pre, after) };
     }
   }

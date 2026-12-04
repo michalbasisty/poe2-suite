@@ -56,9 +56,19 @@ export interface Contribution {
  */
 export const modReads = new Set<string>();
 
+/** The modifiers that actually matched: same purpose as `modReads`, one step finer — a stat can be
+ *  read and still apply nowhere, because its condition is off or its keywords do not fit the skill. */
+export const modApplied = new Set<string>();
+
+/** A stable key for one modifier, since stores copy modifiers when they resolve "per" values. */
+export function modKey(m: Modifier): string {
+  return `${m.stat}|${m.name}|${m.type}|${m.value}|${m.condition ?? ""}|${m.keywords.join("+")}`;
+}
+
 /** Start a calculation: forget what the previous one read. */
 export function resetModReads(): void {
   modReads.clear();
+  modApplied.clear();
 }
 
 export class ModStore {
@@ -79,7 +89,9 @@ export class ModStore {
     // Every read is recorded, so a calculation can report the modifiers nobody asked for afterwards:
     // that is how a stat that is interpreted but never applied stops being silently ignored.
     for (const n of names) modReads.add(n);
-    return this.mods.filter((m) => this.applies(m, type, names, ctx));
+    const hits = this.mods.filter((m) => this.applies(m, type, names, ctx));
+    for (const m of hits) modApplied.add(modKey(m));
+    return hits;
   }
 
   /** Sum of BASE or INC values. */

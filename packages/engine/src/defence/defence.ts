@@ -186,6 +186,8 @@ export function calcDefence(store: ModStore, ctx: ModContext, opts: DefenceOptio
     evasion,
     deflection,
     block,
+    /** The cap `block` is clamped to: 75% plus "additional maximum block". */
+    maxBlock: blockMax,
     resists,
     uncappedResists: uncapped,
     maxResists,

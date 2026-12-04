@@ -147,6 +147,8 @@ export interface DefenceResult {
   evasion: number;
   deflection?: number;
   block: number;
+  /** The cap `block` is clamped to (75% plus "additional maximum block"). */
+  maxBlock?: number;
   resists: { fire: number; cold: number; lightning: number; chaos: number };
   maxResists: { fire: number; cold: number; lightning: number; chaos: number };
   attributes: { str: number; dex: number; int: number };

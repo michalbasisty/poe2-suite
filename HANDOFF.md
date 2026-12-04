@@ -505,6 +505,24 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     stun/ailment thresholds, light radius). A bare build gets 1 entry and the imported character 77, so
     the panel stays readable.
     A test pins the mechanism: `modReads` records the names a `sum` asked for (231 tests pass).
+11z. **Every passive notable is covered: 1153 of 1153 (5 Dec).** `pnpm --filter @poe2/engine nodes`
+    allocates each notable on a level-90 Witch with rare gear (life, ES, armour, deflection, regen, res,
+    block), a two-handed mace and a bow, and five skills (spell, melee, bow, DoT, minion), with the node's
+    own conditions switched on, and asks one question: did a number change, or is the stat reported?
+    **560 change a number, 593 are reported, 0 do neither.** Three fixes got it there:
+    - `splitStatId` called any tail a condition, so `damaging_ailments_deal_damage_+%_faster` waited for a
+      switch named "faster" and `elemental_damage_reduction_%_from_evasion_rating` for "from evasion".
+      A tail is now a condition only when it reads like one (`if_`, `while_`, `when_`, `on_`, `against_`,
+      `vs_`, `during_`, …); otherwise the whole id is the stem, which is looked up and, failing that,
+      reported.
+    - `calcBuild` reports a stat whose modifiers were never *applied* (condition off, keywords not met),
+      not only ones never read — `modApplied` keys on stat+name+type+value+condition+keywords.
+    - A passive the user allocated whose stats the engine deliberately ignores (`cannot_be_*`, archon
+      grants, remnant bookkeeping) is reported; item and gem plumbing stays quiet.
+    Also exposed the block cap (`defence.maxBlock`), which the calculation already computed and threw away.
+    Watch out: a script that imports both `../src/x.ts` and `@poe2/engine` loads `stats.ts` twice, and the
+    exact-stat registry filled by the defence modules goes missing — that produced a phantom silent node
+    until the imports went through the package entry point.
 13. **Planner item comparison** (3 Dec): in the Items tab, "Compare with a copied item" reads a candidate
     from the clipboard (or a text box when the browser blocks clipboard reads), calculates the build with
     the candidate in that slot through the same calc path as the sidebar, and shows Now / After / Change

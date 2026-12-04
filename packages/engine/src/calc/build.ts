@@ -1,6 +1,6 @@
 import type { GameData } from "@poe2/gamedata";
 import type { Build, BuildItem, BuildResult, BuildSkillGroup, ItemSlot, SkillResult } from "../build.ts";
-import { context, ModStore, modReads, resetModReads, type Modifier } from "../mods.ts";
+import { context, ModStore, modApplied, modKey, modReads, resetModReads, type Modifier } from "../mods.ts";
 import { checkTree, passiveFor, StatCollector } from "../sources.ts";
 import { characterMods, characterValues, classStartNode, findClass } from "../defence/character.ts";
 import { CHARACTER, unverifiedConstants } from "../defence/constants.ts";
@@ -195,12 +195,24 @@ export function calcBuild(gd: GameData, build: Build, opts: CalcBuildOptions = {
   const unread: { source: string; stat: string; text: string }[] = [];
   for (const report of collector.reports) {
     for (const s of report.stats) {
-      if (s.status !== "ok" || !s.mods.length) continue;
-      if (s.mods.some((m) => modReads.has(m.name))) continue;
+      // A passive the user allocated that the engine deliberately ignores is still reported: they chose
+      // that node for a reason. Item and gem plumbing ("local_display_", league mechanics) is not.
+      if ((s.status === "ignored" || s.status === "metadata") && report.source.startsWith("tree:")) {
+        const key = `${report.source}|${s.stat}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        unread.push({ source: report.source, stat: s.stat, text: `${gd.translations.describe({ [s.stat]: s.value })[0] ?? s.stat} (not modelled)` });
+        continue;
+      }
+      if ((s.status !== "ok" && s.status !== "conditional") || !s.mods.length) continue;
+      const asked = s.mods.some((m) => modReads.has(m.name));
+      const applied = s.mods.some((m) => modApplied.has(modKey(m)));
+      if (asked && applied) continue;
       const key = `${report.source}|${s.stat}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      unread.push({ source: report.source, stat: s.stat, text: gd.translations.describe({ [s.stat]: s.value })[0] ?? s.stat });
+      const why = asked ? "not applied here" : "nothing reads it";
+      unread.push({ source: report.source, stat: s.stat, text: `${gd.translations.describe({ [s.stat]: s.value })[0] ?? s.stat} (${why})` });
     }
   }
 
