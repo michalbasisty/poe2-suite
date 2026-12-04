@@ -426,13 +426,6 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
       follows the same vocabulary and its screens are dense tools, not brochure pages; rewriting the tree
       view for looks would risk the one screen that must stay exact. Screenshots of all three surfaces
       are in `.openchamber/screenshots/`.
-11t. **Craft no longer renders as a phone strip in the hub window (5 Dec).** The hub (the tools in one
-    window) loaded the overlay's page for Craft, and that page is a 430 px panel, so in a 1400 px window
-    it sat as a narrow column in the middle of nothing. In hub mode the same tool now gets a desktop
-    layout: the panel keeps its 430 px form on the left and the outcome detail (omen cards and the
-    "can add" chance table) fills the rest; below 900 px it falls back to the single column the overlay
-    uses. The overlay itself is untouched — one grid, `inHub` decides. Checked in the running hub: two
-    columns at full width, `display: flex` and one column at 760 px via device emulation.
 11s. **The league field was unclickable, and that is why it could not be changed (5 Dec).** The title bar
     is the window's drag region (`-webkit-app-region: drag`), and only `.top button` was excluded from
     it. The league input therefore started a window drag on every click and never took focus — typing
@@ -445,6 +438,20 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     `<select>` on all three surfaces (overlay, price page, stash import) filled from the leagues the
     trade site reports, including the current one so a saved league never renders blank — there is no
     free typing left to get wrong.
+11t. **Craft no longer renders as a phone strip in the hub window (5 Dec).** The hub (the tools in one
+    window) loaded the overlay's page for Craft, and that page is a 430 px panel, so in a 1400 px window
+    it sat as a narrow column in the middle of nothing. In hub mode the same tool now gets a desktop
+    layout: the panel keeps its 430 px form on the left and the outcome detail (omen cards and the
+    "can add" chance table) fills the rest; below 900 px it falls back to the single column the overlay
+    uses. The overlay itself is untouched — one grid, `inHub` decides. Checked in the running hub: two
+    columns at full width, `display: flex` and one column at 760 px via device emulation.
+11u. **The overlay build no longer dies on a Windows file lock (5 Dec).** `vite build` empties
+    `apps/overlay/dist` first, and on Windows anything holding that folder — the overlay or hub running
+    from it, an Explorer window, an indexer — makes that `rmSync` fail with `EPERM` before a single file
+    is written. `emptyOutDir` is off now: the build writes its content-hashed assets alongside whatever
+    is there, and `index.html` is rewritten each time, so nothing served ever points at a stale file.
+    Reproduced and verified: with a process parked inside `dist/assets` (the condition that blocks the
+    deletion) a build now succeeds in ~0.7 s; the same state produced the reported EPERM before.
 13. **Planner item comparison** (3 Dec): in the Items tab, "Compare with a copied item" reads a candidate
     from the clipboard (or a text box when the browser blocks clipboard reads), calculates the build with
     the candidate in that slot through the same calc path as the sidebar, and shows Now / After / Change
