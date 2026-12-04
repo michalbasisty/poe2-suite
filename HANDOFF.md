@@ -520,13 +520,14 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     - A passive the user allocated whose stats the engine deliberately ignores (`cannot_be_*`, archon
       grants, remnant bookkeeping) is reported; item and gem plumbing stays quiet.
     Also exposed the block cap (`defence.maxBlock`), which the calculation already computed and threw away.
-    The same contract now runs over item mods (`pnpm --filter @poe2/engine mods`, a diagnostic, not a
-    gate): 8127 item mods on a base their spawn tag allows, one at a time, with a baseline gear set around
-    them — **2181 change a number, 5272 are reported, 408 have no usable base, 266 do neither**. Sampling
-    those 266 shows probe limits rather than defects: `ignite_chance_+%` multiplies a base chance the
-    skill does not have (0%), `local_block_chance_+%` on an armour piece with no block, ES recharge with
-    no ES on that slot. Closing it properly needs a per-mod context (right slot, right base chance), not
-    another engine rule, so it stays a measured worklist.
+    The same contract runs over item mods (`pnpm --filter @poe2/engine mods`, a diagnostic, not a gate):
+    8127 item mods, each on a base its spawn tag allows and whose values it can scale, with a baseline
+    gear set, a weapon and a spell/melee/bow probe, and an enemy that resists the elements so a conversion
+    shows — **2821 change a number, 5205 are reported, 38 are applied with nothing to scale, 63 remain
+    silent**. Those 63 are context-bound, not engine holes: `ignite_chance_+%` multiplies a base ignite
+    chance no player skill in the data has, `gain all damage as physical with attacks` on a pure-physical
+    hit (gain skips from = to), `local_spirit_+%` on a slot with no spirit, and runic ward, which the
+    engine does not model at all. Closing them needs a per-mod context, not another engine rule.
     Watch out: a script that imports both `../src/x.ts` and `@poe2/engine` loads `stats.ts` twice, and the
     exact-stat registry filled by the defence modules goes missing — that produced a phantom silent node
     until the imports went through the package entry point.
