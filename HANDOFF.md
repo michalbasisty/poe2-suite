@@ -356,10 +356,12 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
       at the key press is kept and handed over on `did-finish-load`; no second clipboard read, no timer.
       The three panel strings that promised "updates itself" now say to press `Alt+X`.
     - ascendancy swaps are keyed by the Ascendancy row id (`Witch3b`); GGG/PoB imports carry the display
-      name, so extraction now emits both keys and `passiveFor` resolves either. The planner still stores
-      the tree group id (`Witch3`) and Abyssal Lich has no start node, so the planner cannot pick it yet:
-      imported Abyssal Lich builds get the swap, the planner does not offer the choice. A test pins all
-      three keys, and the mini fixture now mirrors the client's key instead of hiding it.
+      name, so extraction now emits both keys and `passiveFor` resolves either. The planner stores the
+      tree group id (`Witch3`) and Abyssal Lich has no start node, so the planner cannot pick it, and a
+      GGG character import cannot resolve that class at all yet (`resolveClass` matches an ascendancy
+      start node, and none is named "Abyssal Lich"); a PoB build that carries the name does get the swap.
+      A test pins the row id, the display name and the group id that must not match, and the mini
+      fixture now mirrors the client's key instead of hiding it.
     - the price reference is now the median of *seller* prices, so a cheap block that is most of the
       page cannot move the number it is judged against (12 copies at 1 from one account against five
       sellers at 100 now gives min 100, suggested 100, confidence medium).

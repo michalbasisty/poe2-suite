@@ -258,19 +258,28 @@ app.whenReady().then(() => {
   if (hubMode) createHub();
   else createWindow();
   // GGG's overlay rules allow reading the clipboard only once per manual key press, so there is no
-  // timer: Alt+X is the key press, and it reads the item you just copied before showing the panel.
+  // timer: Alt+X is the key press that reads it. A press that finds a new item reveals the panel with
+  // it; with nothing new on the clipboard the same key just shows or hides the panel.
   globalShortcut.register("Alt+X", () => {
-    showOverlay();
-    readClipboardOnce();
+    if (readClipboardOnce()) revealOverlay();
+    else showOverlay();
   });
   globalShortcut.register("Alt+Z", () => toggleClickThrough());
 });
 
-/** One clipboard read, only in answer to a manual key press. */
+/** One clipboard read, only in answer to a manual key press. True when it found a new item. */
 function readClipboardOnce() {
   const t = clipboard.readText();
-  if (t && t !== lastText && isItem(t)) pendingClipboard = t;
+  const fresh = Boolean(t) && t !== lastText && isItem(t);
+  if (fresh) pendingClipboard = t;
   deliverPending();
+  return fresh;
+}
+
+/** Show the panel with the item that was just read, without toggling a visible panel away. */
+function revealOverlay() {
+  if (!win) createWindow();
+  else win.show();
 }
 
 /** The overlay window is created when asked for, not at launch: the tools window opens alone. */

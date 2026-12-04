@@ -827,7 +827,8 @@ Object.assign(STEMS, {
   // "Maximum Life is 1; Immune to Chaos Damage and Bleeding" (0.5.5). The defence block applies it.
   keystone_chaos_inoculation: { name: "Keystone", keywords: ["ChaosInoculation"] },
   // Shaman's "Wisdom of the Maji": turns on the Bonded lines of socketed runes and idols.
-  ascendancy_shaman_gain_additional_socketable_mods: { name: "Keystone", keywords: ["WisdomOfTheMaji"] },  life_leech_maximum_life_on_spell_cast: { name: "LifeLeech", keywords: ["Spell"] },
+  ascendancy_shaman_gain_additional_socketable_mods: { name: "Keystone", keywords: ["WisdomOfTheMaji"] },
+  life_leech_maximum_life_on_spell_cast: { name: "LifeLeech", keywords: ["Spell"] },
   life_leech_also_recovers_based_on_lightning_damage: { name: "LifeLeech", keywords: ["Lightning"] },
   life_leech_excess_goes_to_energy_shield: { name: "LifeLeechToEnergyShield" },
   life_flask_recovery_is_instant: { name: "FlaskBehaviour", keywords: ["Instant"] },

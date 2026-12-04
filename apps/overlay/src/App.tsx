@@ -430,8 +430,8 @@ function PriceView({ text, league, parsed }: { text: string; league: string; par
       <section className="onboard">
         <h1>Price the item you copy</h1>
         <p className="hint">
-          Hover an item in game and press <kbd>Ctrl</kbd> <kbd>C</kbd>. The price is for whatever is on the clipboard, so the craft and
-          price views share it.
+          Hover an item in game and press <kbd>Ctrl</kbd> <kbd>C</kbd>, then press <kbd>Alt</kbd> <kbd>X</kbd>: the panel opens
+          with that item. The clipboard is read once per press, never in the background. The craft and price views share it.
         </p>
       </section>
     );
