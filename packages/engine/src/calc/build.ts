@@ -195,9 +195,9 @@ export function calcBuild(gd: GameData, build: Build, opts: CalcBuildOptions = {
   const unread: { source: string; stat: string; text: string }[] = [];
   for (const report of collector.reports) {
     for (const s of report.stats) {
-      // A passive the user allocated that the engine deliberately ignores is still reported: they chose
-      // that node for a reason. Item and gem plumbing ("local_display_", league mechanics) is not.
-      if ((s.status === "ignored" || s.status === "metadata") && report.source.startsWith("tree:")) {
+      // A passive or an item the player chose that the engine deliberately ignores is still reported:
+      // they picked it for a reason. Gem and support plumbing is not — those are not choices.
+      if ((s.status === "ignored" || s.status === "metadata") && (report.source.startsWith("tree:") || report.source.startsWith("item:"))) {
         const key = `${report.source}|${s.stat}`;
         if (seen.has(key)) continue;
         seen.add(key);

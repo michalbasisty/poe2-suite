@@ -14,6 +14,7 @@
   },
   "scripts": {
     "coverage": "tsx scripts/coverage.ts",
-    "nodes": "tsx scripts/node-coverage.ts"
+    "nodes": "tsx scripts/node-coverage.ts",
+    "mods": "tsx scripts/mod-coverage.ts"
   }
 }
