@@ -86,6 +86,24 @@ describe("Path of Building export", () => {
     expect(item?.socketed).toEqual(["Metadata/Items/SoulCores/RuneFire"]);
   });
 
+  it("keeps a rare item that has no name of its own", async () => {
+    // PoB reads two header lines for a rare (name, base). With only the base written, the reader took
+    // "Item Level: 80" as the base and dropped the whole item.
+    const build = sampleBuild();
+    const armour = build.items["Body Armour"]!;
+    const unnamed: Build = { ...build, items: { ...build.items, "Body Armour": { ...armour, name: undefined } } };
+    const text = pobItemText(unnamed.items["Body Armour"]!, data);
+    const [rarity, first, second] = text.split("\n");
+    expect(rarity).toBe("Rarity: RARE");
+    expect(first).toBe(data.base(armour.baseId)!.name);
+    expect(second).toBe(data.base(armour.baseId)!.name);
+
+    const code = await exportPob(unnamed, data);
+    const back = (await importPob(gd, resolver, code)).build;
+    expect(back.items["Body Armour"]?.baseId).toBe(armour.baseId);
+    expect(back.items["Body Armour"]?.mods.map((m) => m.id)).toContain(armour.mods[0]!.id);
+  });
+
   it("keeps the ascendancy as a name when game data can resolve it", async () => {
     const build = { ...sampleBuild(), ascendancy: "Witch3" };
     const withNames = { ...data, ascendancyName: (id: string) => (id === "Witch3" ? "Infernalist" : undefined) };

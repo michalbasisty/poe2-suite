@@ -282,6 +282,10 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     unbounded burn cast at 1 s of a 1.5 s cycle counted 0.5 s instead of the full cycle). The damage
     now uses the in-cycle burn time including the tail that runs into the next cycle; the drawn bars
     still show this cycle's runs.
+11f. **An unnamed rare no longer disappears on PoB export (4 Dec).** PoB reads two header lines for a
+    rare or unique (name, then base); when the item had no name of its own only the base was written,
+    so the reader took `Item Level: 80` as the base and dropped the item with "Unknown base". Both
+    lines are written now, with a round-trip test (`packages/import/test/pobexport.test.ts`).
 13. **Planner item comparison** (3 Dec): in the Items tab, "Compare with a copied item" reads a candidate
     from the clipboard (or a text box when the browser blocks clipboard reads), calculates the build with
     the candidate in that slot through the same calc path as the sidebar, and shows Now / After / Change

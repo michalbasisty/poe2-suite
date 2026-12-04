@@ -57,8 +57,12 @@ export function pobItemText(item: BuildItem, data: PobExportData): string {
   const base = data.base(item.baseId);
   const baseName = base?.name ?? item.name ?? item.baseId;
   const name = item.rarity === "Rare" || item.rarity === "Unique" ? (item.uniqueName ?? item.name ?? baseName) : baseName;
+  const named = item.rarity === "Rare" || item.rarity === "Unique";
   const lines = [`Rarity: ${POB_RARITY[item.rarity]}`, name];
-  if (name !== baseName) lines.push(baseName);
+  // A rare or unique block is always "name" then "base", even when the name is the base's: the reader
+  // takes two header lines for them, so writing one swallowed the item (and its Item Level line was
+  // then read as the base).
+  if (named || name !== baseName) lines.push(baseName);
   if (item.itemLevel !== undefined) lines.push(`Item Level: ${item.itemLevel}`);
   if (item.quality) lines.push(`Quality: ${item.quality}`);
   // Socketed runes / soul cores travel by name, which is how the importer finds their base.
