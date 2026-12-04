@@ -78,7 +78,7 @@ export function rotationOf(result: Pick<BuildResult, "skills">, uses: (group: nu
     // A DoT is refreshed by every use and runs for its own duration (the game's constant, modified by
     // the build); without that number it is assumed to last from the first cast to the end.
     slot.dotWindows = dotWindows(slot.starts, skill.dotDuration ?? Infinity, cycleTime);
-    slot.dotDamage = skill.dotDps * slot.dotWindows.reduce((sum, [from, to]) => sum + (to - from), 0);
+    slot.dotDamage = skill.dotDps * dotUptime(slot.starts, skill.dotDuration ?? Infinity, cycleTime);
     slot.totalDamage = slot.hitDamage + slot.dotDamage;
   }
   const cycleDamage = slots.reduce((sum, s) => sum + s.totalDamage, 0);
@@ -102,7 +102,7 @@ function rate(damage: number, time: number): number {
   return time > 0 ? damage / time : damage;
 }
 
-/** Where the DoT runs: each application lasts `duration`, applications merge, nothing passes `limit`. */
+/** Where the DoT runs inside this cycle: each application lasts `duration`, applications merge. */
 function dotWindows(starts: number[], duration: number, limit: number): [number, number][] {
   if (!starts.length) return [];
   const spans: [number, number][] = starts
@@ -115,4 +115,32 @@ function dotWindows(starts: number[], duration: number, limit: number): [number,
     else merged.push([from, to]);
   }
   return merged;
+}
+
+/**
+ * Seconds of burn inside one cycle of a *repeating* rotation. An application near the end runs past
+ * the cycle's end into the next one, and the previous cycle's tail burns into this one, so the tail is
+ * counted at the start instead of being thrown away (which made the DPS depend on where the cycle
+ * happened to begin).
+ */
+function dotUptime(starts: number[], duration: number, cycleTime: number): number {
+  if (!starts.length || cycleTime <= 0) return 0;
+  if (!Number.isFinite(duration) || duration >= cycleTime) return cycleTime;
+  const spans: [number, number][] = [];
+  for (const s of starts) {
+    const end = s + duration;
+    spans.push([s, Math.min(end, cycleTime)]);
+    if (end > cycleTime) spans.push([0, end - cycleTime]);
+  }
+  spans.sort((a, b) => a[0] - b[0]);
+  let [from, to] = spans[0]!;
+  let uptime = 0;
+  for (const [a, b] of spans.slice(1)) {
+    if (a <= to) to = Math.max(to, b);
+    else {
+      uptime += to - from;
+      [from, to] = [a, b];
+    }
+  }
+  return uptime + (to - from);
 }

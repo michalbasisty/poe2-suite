@@ -95,13 +95,19 @@ export function stashRoutes(deps: {
   app.put("/overrides", async (c) => {
     const b = await c.req.json<{ key?: string; amount?: number; currency?: string; league?: string }>();
     if (!b.key) return c.json({ error: "key is required" }, 400);
+    const key = b.key;
     const stash = await store.get<Stash | null>("stash", null);
     const league = b.league || stash?.league || deps.league;
-    const k = `${league}|${b.key}`;
+    const k = `${league}|${key}`;
     const o = await store.update<Overrides>("overrides", {}, (cur) => {
       const next = { ...cur };
       if (b.amount && b.amount > 0 && b.currency) next[k] = { amount: b.amount, currency: b.currency };
-      else delete next[k];
+      else {
+        // An override saved before leagues were separated is read as a fallback, so clearing has to
+        // drop the unprefixed key too or the old price comes back.
+        delete next[k];
+        delete next[key];
+      }
       return next;
     });
     return c.json({ overrides: o });

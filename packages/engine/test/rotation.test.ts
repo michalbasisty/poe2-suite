@@ -36,8 +36,24 @@ describe("rotation as a time budget", () => {
     expect(r.slots[0]!.hitDamage).toBeCloseTo(50);
     expect(r.slots[0]!.dotDamage).toBeCloseTo(20);
     const later = rotationOf({ skills: [skill(0, "Open", 10, 1), skill(1, "Ignite", 100, 2, 40)] }, () => 1);
-    // Ignite starts at 1 s of a 1.5 s cycle, so it only has half a second to burn.
-    expect(later.slots[1]!.dotDamage).toBeCloseTo(20);
+    // An unbounded burn applied at 1 s of a 1.5 s cycle runs through the cycle end into the next one,
+    // so in a repeating rotation it covers the whole cycle; clipping it at 1.5 s would undercount it.
+    expect(later.slots[1]!.dotDamage).toBeCloseTo(60);
+  });
+
+  it("counts the tail of a DoT that runs past the cycle end", () => {
+    // Cast at 0, two ignites at 1 s and 2 s, cycle 3 s, a burn that lasts 2 s:
+    // the one at 2 s burns to 3 s and carries 1 s into the next cycle, so the cycle is fully covered.
+    const r = rotationOf({ skills: [skill(0, "Open", 10, 1), skill(1, "Ignite", 100, 1, 40, 2)] }, (g) => (g === 0 ? 1 : 2));
+    expect(r.cycleTime).toBe(3);
+    expect(r.slots[1]!.starts).toEqual([1, 2]);
+    expect(r.slots[1]!.dotDamage).toBeCloseTo(120);
+  });
+
+  it("counts a short DoT once, at the time it burns", () => {
+    // 0.2 s burn from casts 0.5 s apart: 0.4 s of burn, not the full cycle.
+    const r = rotationOf({ skills: [skill(0, "Ignite", 100, 2, 40, 0.2)] }, () => 2);
+    expect(r.slots[0]!.dotDamage).toBeCloseTo(16);
   });
 
   it("stops a DoT after its own duration instead of running it to the cycle's end", () => {

@@ -94,8 +94,7 @@ function createWindow() {
   if (process.env.VITE_DEV_SERVER_URL) win.loadURL(process.env.VITE_DEV_SERVER_URL);
   else win.loadFile(path.join(__dirname, "../dist/index.html"));
   win.webContents.on("did-finish-load", () => {
-    const t = clipboard.readText();
-    if (isItem(t)) send(t);
+    // No clipboard read here: the policy allows one per manual key press (see Alt+X below).
     if (process.env.CRAFT_SMOKE) smoke();
   });
   let saveTimer;
@@ -242,13 +241,20 @@ async function smoke() {
 app.whenReady().then(() => {
   if (hubMode) createHub();
   else createWindow();
-  setInterval(() => {
-    const t = clipboard.readText();
-    if (t && t !== lastText && isItem(t) && (win || hub)) send(t);
-  }, 700);
-  globalShortcut.register("Alt+X", () => showOverlay());
+  // GGG's overlay rules allow reading the clipboard only once per manual key press, so there is no
+  // timer: Alt+X is the key press, and it reads the item you just copied before showing the panel.
+  globalShortcut.register("Alt+X", () => {
+    showOverlay();
+    readClipboardOnce();
+  });
   globalShortcut.register("Alt+Z", () => toggleClickThrough());
 });
+
+/** One clipboard read, only in answer to a manual key press. */
+function readClipboardOnce() {
+  const t = clipboard.readText();
+  if (t && t !== lastText && isItem(t) && (win || hub)) send(t);
+}
 
 /** The overlay window is created when asked for, not at launch: the tools window opens alone. */
 function showOverlay() {

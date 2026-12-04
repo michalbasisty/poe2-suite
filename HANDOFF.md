@@ -56,7 +56,7 @@ packages/engine     @poe2/engine   our calculation engine
 packages/import     @poe2/import   build file + `p2s1_` share code, PoB PoE 2 code import,
                       GGG character import, item text -> mod ids (99.1% round-trip on 0.5.5.10)
 packages/craft      @poe2/craft    crafting outcomes from game data (weight-share chances), line -> mod matching
-apps/overlay        Electron + Vite crafting overlay: clipboard watcher, always-on-top panel (Alt+X / Alt+Z)
+apps/overlay        Electron + Vite crafting overlay: clipboard watcher, always-on-top panel (Alt+X / Alt+Z; the clipboard is read once per Alt+X press, not polled)
 apps/server         Hono API on 127.0.0.1:8787: price check, /api/stash/*, POST /api/planner/calc
 apps/web            React + Vite on :5173: Price check page, Stash page
 apps/planner        React + Vite on :5174: tree, items, skills, minions, config, breakdowns, "not calculated"
@@ -261,8 +261,12 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     (`packages/engine/src/calc/ailments.ts`), and misses are not taken into account for application
     chance — this needs in-game numbers before changing, so it stays in `BuildResult.unverified`.
     PoB export does not write `extraStats` (mods kept as text) or ascendancy pick-one choices; the
-    import path warns about both, the export does not. Rotation DoTs are clipped at the cycle end
-    instead of wrapping into the next cycle, so a late application loses some uptime.
+    import path warns about both, the export does not.
+11e. **Rotation DoT no longer stops at the cycle end (4 Dec).** A burn applied near the end of a
+    repeating cycle was clipped at the cycle's end, so its DPS depended on where the cycle began (an
+    unbounded burn cast at 1 s of a 1.5 s cycle counted 0.5 s instead of the full cycle). The damage
+    now uses the in-cycle burn time including the tail that runs into the next cycle; the drawn bars
+    still show this cycle's runs.
 13. **Planner item comparison** (3 Dec): in the Items tab, "Compare with a copied item" reads a candidate
     from the clipboard (or a text box when the browser blocks clipboard reads), calculates the build with
     the candidate in that slot through the same calc path as the sidebar, and shows Now / After / Change

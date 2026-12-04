@@ -41,6 +41,17 @@ describe("/api/stash", () => {
     expect(snaps.snapshots).toHaveLength(2);
   });
 
+  it("clears an override saved before leagues were separated, so the old price cannot come back", async () => {
+    const store = new JsonStore(mkdtempSync(join(tmpdir(), "poe2-")));
+    type Price = { amount: number; currency: string };
+    await store.update<Record<string, Price>>("overrides", {}, () => ({ "type:mysterious trinket": { amount: 55, currency: "exalted" } }));
+    const client = new TradeClient({ userAgent: "t", fetch: createMockFetch(), limiter: { safetyMargin: 0, initialTier: { maxHits: 100, periodSec: 1, penaltySec: 0 } }, ninjaLimiter: { initialTier: { maxHits: 100, periodSec: 1, penaltySec: 0 } } });
+    const a = createApp(client, { mock: true, directLookup: true, league: "Standard", store });
+    const r = await a.request("/api/stash/overrides", json({ key: "type:mysterious trinket" }, "PUT"));
+    const body = (await r.json()) as { overrides: Record<string, unknown> };
+    expect(Object.keys(body.overrides)).toEqual([]);
+  });
+
   it("explains what to send when the import is empty", async () => {
     const r = await app().request("/api/stash/import", json({}));
     expect(r.status).toBe(400);
