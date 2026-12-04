@@ -143,6 +143,8 @@ export interface DefenceResult {
   mana: number;
   energyShield: number;
   spirit: number;
+  /** Runic Ward pool. Its absorption order is not modelled yet; the number is reported, not applied. */
+  ward?: number;
   armour: number;
   evasion: number;
   deflection?: number;

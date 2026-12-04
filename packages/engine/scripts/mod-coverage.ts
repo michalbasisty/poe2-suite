@@ -4,7 +4,7 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { GameData } from "@poe2/gamedata";
-import { calcBuild, classStartNode, emptyBuild, interpretStats, modApplied, modKey, type Build, type ItemSlot } from "@poe2/engine";
+import { calcBuild, classStartNode, emptyBuild, modApplied, type Build, type ItemSlot } from "@poe2/engine";
 
 const cache = join(import.meta.dirname, "../../../.cache/gamedata");
 const dir = process.argv[2] ?? join(cache, readdirSync(cache).sort().pop()!);
@@ -49,7 +49,36 @@ const gearStats = {
 };
 
 /** A base that can carry the mod, preferring one whose own values the mod scales. */
-const baseFor = (mod: { type?: string; spawnWeights?: { tag: string; weight: number }[] }) => {
+const baseFor = (mod: { id: string; type?: string; spawnWeights?: { tag: string; weight: number }[] }) => {
+  // Implicits and unique mods often carry no spawn tag but name their item class in the id
+  // ("MaceImplicitEnemiesExplodeOnCrit1"), and a local weapon stat on an armour piece is invisible.
+  const named: Record<string, string> = {
+    Mace: "One Hand Mace",
+    Sword: "One Hand Sword",
+    Axe: "One Hand Axe",
+    Bow: "Bow",
+    Wand: "Wand",
+    Staff: "Staff",
+    Claw: "Claw",
+    Dagger: "Dagger",
+    Spear: "Spear",
+    Flail: "Flail",
+    Sceptre: "Sceptre",
+    Quiver: "Quiver",
+    Shield: "Shield",
+    Helmet: "Helmet",
+    Gloves: "Gloves",
+    Boots: "Boots",
+    Body: "Body Armour",
+    Ring: "Ring",
+    Amulet: "Amulet",
+    Belt: "Belt",
+  };
+  const prefix = Object.keys(named).find((p) => mod.id.startsWith(p));
+  if (prefix) {
+    const byClass = best(named[prefix]!);
+    if (byClass) return byClass;
+  }
   const tags = (mod.spawnWeights ?? []).filter((w) => w.weight > 0).map((w) => w.tag);
   const tagged = tags
     .map((tag) => [...gd.baseItems.values()].find((b) => (b.tags ?? []).includes(tag) && slotFor(b.itemClass)))
@@ -120,18 +149,15 @@ function build(modId: string | undefined, baseId: string, slot: ItemSlot): Build
  */
 const state = (modId: string | undefined, baseId: string, slot: ItemSlot, stats: { id: string }[] = []) => {
   const r = calcBuild(gd, build(modId, baseId, slot), { quiet: true });
-  const keys = interpretStats(Object.fromEntries(stats.map((s) => [s.id, 1])), { translations: gd.translations, source: "probe" }).flatMap((s) =>
-    s.mods.map(modKey),
-  );
+  // Keyed on the stat id, not the whole modifier: the probe does not know the item's rolled value.
+  const ids = stats.map((s) => s.id);
   return {
-    // The damage split matters: a conversion keeps the total but changes the types, which only shows in
-    // the DPS when the enemy resists them differently.
     numbers: JSON.stringify({
       defence: r.defence,
       skills: r.skills.map((s) => ({ dps: Math.round(s.totalDps ?? 0), damage: s.damage })),
     }),
     reported: r.notCalculated.map((n) => n.stat),
-    applied: keys.some((k) => modApplied.has(k)),
+    applied: [...modApplied].some((k) => ids.some((id) => k.startsWith(`${id}|`))),
   };
 };
 
@@ -141,10 +167,21 @@ const silent: { id: string; base: string; stats: string[] }[] = [];
 let byEffect = 0;
 let byReport = 0;
 let byApplied = 0;
+let byMetadata = 0;
+let alreadyImplicit = 0;
 let skipped = 0;
 
 for (const mod of sample) {
-  const base = baseFor(mod);
+  let base = baseFor(mod);
+  // Many implicits are already on the base the tag leads to ("a belt implicit"), so adding the mod again
+  // changes nothing; prefer a base without it, and otherwise skip it as already-present.
+  if (base && (base.implicits ?? []).includes(mod.id)) {
+    base = [...gd.baseItems.values()].find((b) => b.itemClass === base!.itemClass && !(b.implicits ?? []).includes(mod.id)) ?? undefined;
+    if (!base) {
+      alreadyImplicit++;
+      continue;
+    }
+  }
   const slot = base ? slotFor(base.itemClass) : undefined;
   if (!base || !slot) {
     skipped++;
@@ -155,11 +192,13 @@ for (const mod of sample) {
   if (withMod.numbers !== plain.numbers) byEffect++;
   else if (withMod.reported.some((s) => !plain.reported.includes(s))) byReport++;
   else if (withMod.applied) byApplied++;
+  // "hidden" / "display" lines are metadata by design: the game does not show them either.
+  else if (mod.stats.every((s) => /hidden|display/i.test(s.id))) byMetadata++;
   else silent.push({ id: mod.id, base: base.name, stats: mod.stats.map((s) => s.id) });
 }
 
 console.log(
-  `item mods ${sample.length} | change a number: ${byEffect} | reported: ${byReport} | applied with no base: ${byApplied} | no usable base: ${skipped} | silent: ${silent.length}`,
+  `item mods ${sample.length} | change a number: ${byEffect} | reported: ${byReport} | applied with no base: ${byApplied} | metadata: ${byMetadata} | already a base implicit: ${alreadyImplicit} | no usable base: ${skipped} | silent: ${silent.length}`,
 );
 const groups = new Map<string, { count: number; examples: string[] }>();
 for (const s of silent) {

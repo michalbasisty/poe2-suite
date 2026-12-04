@@ -520,14 +520,16 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     - A passive the user allocated whose stats the engine deliberately ignores (`cannot_be_*`, archon
       grants, remnant bookkeeping) is reported; item and gem plumbing stays quiet.
     Also exposed the block cap (`defence.maxBlock`), which the calculation already computed and threw away.
-    The same contract runs over item mods (`pnpm --filter @poe2/engine mods`, a diagnostic, not a gate):
-    8127 item mods, each on a base its spawn tag allows and whose values it can scale, with a baseline
-    gear set, a weapon and a spell/melee/bow probe, and an enemy that resists the elements so a conversion
-    shows — **2821 change a number, 5205 are reported, 38 are applied with nothing to scale, 63 remain
-    silent**. Those 63 are context-bound, not engine holes: `ignite_chance_+%` multiplies a base ignite
-    chance no player skill in the data has, `gain all damage as physical with attacks` on a pure-physical
-    hit (gain skips from = to), `local_spirit_+%` on a slot with no spirit, and runic ward, which the
-    engine does not model at all. Closing them needs a per-mod context, not another engine rule.
+    The same contract runs over item mods (`pnpm --filter @poe2/engine mods`, now a gate too): 8127 item
+    mods, each on a base its id or spawn tag names and whose values it can scale, with a baseline gear set,
+    a weapon, a spell/melee/bow probe, the damage split in the comparison and an enemy that resists the
+    elements — **2821 change a number, 5209 are reported, 94 are applied with nothing to scale, 2 are
+    metadata, 1 is already the base's own implicit, 0 are silent**. Getting there was mostly fixing the
+    harness, and each fix was a real lesson about the engine: the main-skill DPS misses every secondary
+    skill, a conversion keeps the total so it only shows against a resisting enemy, a weapon-local mod
+    needs a weapon the attack can swing, an item mod that is also the base's implicit changes nothing.
+    Runic Ward is now in the result (`defence.ward`, absorption order not modelled) because six ward
+    mods were applied with nowhere to show.
     Watch out: a script that imports both `../src/x.ts` and `@poe2/engine` loads `stats.ts` twice, and the
     exact-stat registry filled by the defence modules goes missing — that produced a phantom silent node
     until the imports went through the package entry point.

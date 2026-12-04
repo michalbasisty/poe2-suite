@@ -16,6 +16,7 @@ pnpm planner              # planner :5174 + API :8787 (writes apps/planner/publi
 pnpm --filter @poe2/gamedata run update-data      # extract newest patch into .cache/gamedata/<patch>
 pnpm --filter @poe2/engine coverage      # stat coverage report
 pnpm --filter @poe2/engine nodes         # every passive notable changes a number or is reported
+pnpm --filter @poe2/engine mods          # every item mod changes a number, is reported, or is applied
 pnpm --filter @poe2/import selfcheck     # item text -> mod ids round-trip
 ```
 

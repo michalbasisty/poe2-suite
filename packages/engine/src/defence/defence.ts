@@ -105,6 +105,11 @@ export function calcDefence(store: ModStore, ctx: ModContext, opts: DefenceOptio
   const spirit = Math.floor(pool(store, ctx, ["Spirit"]).value);
   breakdown.spirit = line(store, ["Spirit"], ["Spirit"], ctx, spirit);
 
+  // Runic Ward: a separate pool with its own recharge. The absorption order is not modelled yet, so the
+  // number is reported and marked unverified like the other constants.
+  const ward = Math.floor(pool(store, ctx, ["Ward"]).value);
+  breakdown.ward = line(store, ["Ward"], ["Ward"], ctx, ward);
+
   const accuracy = Math.floor(pool(store, ctx, ["Accuracy"]).value);
 
   const blockMax = CHARACTER.maxBlock.value + store.sum("BASE", ["BlockChanceMax"], ctx);
@@ -182,6 +187,8 @@ export function calcDefence(store: ModStore, ctx: ModContext, opts: DefenceOptio
     energyShield,
     spirit,
     spiritReserved: opts.spiritReserved ?? 0,
+    /** Runic Ward pool. Its absorption order is not modelled yet; the number is reported, not applied. */
+    ward,
     armour,
     evasion,
     deflection,
