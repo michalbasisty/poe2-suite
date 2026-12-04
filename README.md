@@ -13,7 +13,8 @@ Path of Exile 2 tools built on one TypeScript core and the game's own data:
 
 The engine is our own, computed from game data — Path of Building is only an import format and an
 optional cross-check, never the reference. Design notes: [docs/engine-plan.md](docs/engine-plan.md),
-workstreams: [docs/workstreams.md](docs/workstreams.md).
+workstreams: [docs/workstreams.md](docs/workstreams.md), and what to check in game before a number is
+trusted: [docs/verification.md](docs/verification.md).
 
 ```
 packages/core       item parser, trade client + rate limiter, stat matching, query builder, pricing
