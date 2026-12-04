@@ -4,9 +4,6 @@ export interface WebSettings {
   modRange?: number;
   sameBase?: boolean;
   sameIlvl?: boolean;
-  stashBase?: string;
-  stashMinSell?: number;
-  stashLookups?: number;
 }
 
 const KEY = "poe2-web:settings";

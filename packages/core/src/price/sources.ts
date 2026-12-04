@@ -2,7 +2,24 @@ import type { ParsedItem } from "../item/types.ts";
 import type { PriceChecker } from "../price/checker.ts";
 import type { TradeClient } from "../trade/client.ts";
 import { RateLimitedError } from "../trade/ratelimit.ts";
-import type { StashItem, UnitPrice } from "./types.ts";
+
+/** What a price source can price: a stable id, the parsed item, and how many of it. */
+export interface PricedItem {
+  id: string;
+  item: ParsedItem;
+  quantity: number;
+}
+
+/** Price for one unit of an item, in a named currency. */
+export interface UnitPrice {
+  amount: number;
+  currency: string;
+  source: string;
+  confidence: "low" | "medium" | "high";
+  /** When the price was looked up (ISO). */
+  at: string;
+  detail?: string;
+}
 
 /** Key that identifies "the same thing" for bulk prices: unique name, else base type (+ gem level). */
 export function itemKey(item: ParsedItem): string {
@@ -30,8 +47,8 @@ export function overrideKey(item: ParsedItem): string {
 
 export interface PriceSource {
   readonly name: string;
-  /** Price what you can; leave the rest out of the map. Keyed by StashItem.id. */
-  priceMany(items: StashItem[], league: string): Promise<Map<string, UnitPrice>>;
+  /** Price what you can; leave the rest out of the map. Keyed by PricedItem.id. */
+  priceMany(items: PricedItem[], league: string): Promise<Map<string, UnitPrice>>;
 }
 
 /** Currency rates relative to a base currency, e.g. { exalted: 1, divine: 380, chaos: 12 }. */
@@ -50,7 +67,7 @@ export class ManualPrices implements PriceSource {
     private readonly prices: Record<string, { amount: number; currency: string }>,
     private readonly league?: string,
   ) {}
-  async priceMany(items: StashItem[], league?: string): Promise<Map<string, UnitPrice>> {
+  async priceMany(items: PricedItem[], league?: string): Promise<Map<string, UnitPrice>> {
     const l = league ?? this.league ?? "";
     const out = new Map<string, UnitPrice>();
     for (const s of items) {
@@ -193,7 +210,7 @@ export class NinjaPrices implements PriceSource {
     return e.rates;
   }
 
-  async priceMany(items: StashItem[], league: string): Promise<Map<string, UnitPrice>> {
+  async priceMany(items: PricedItem[], league: string): Promise<Map<string, UnitPrice>> {
     const table = await this.load(league).table;
     const out = new Map<string, UnitPrice>();
     const at = new Date().toISOString();
@@ -214,7 +231,7 @@ export interface TradeSourceOptions {
   /** Max number of trade searches per valuation run. Each costs a search + a fetch. Default 15. */
   maxLookups?: number;
   /** Which items deserve a trade lookup. Default: identified rares with at least 3 mods. */
-  filter?: (s: StashItem) => boolean;
+  filter?: (s: PricedItem) => boolean;
   fetchCount?: number;
 }
 
@@ -230,7 +247,7 @@ export class TradePrices implements PriceSource {
     private readonly opts: TradeSourceOptions = {},
   ) {}
 
-  async priceMany(items: StashItem[], league: string): Promise<Map<string, UnitPrice>> {
+  async priceMany(items: PricedItem[], league: string): Promise<Map<string, UnitPrice>> {
     this.stoppedEarly = undefined;
     this.reasons.clear();
     const filter =

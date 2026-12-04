@@ -1,6 +1,6 @@
 # DESIGN.md — poe2-suite
 
-The contract every surface follows: the price checker and stash (web), the planner, the overlay.
+The contract every surface follows: the price checker (web), the planner, the overlay.
 Extracted from the dark/brass identity the suite already had, then tightened so the three apps look
 like one tool instead of three prototypes.
 

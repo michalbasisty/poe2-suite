@@ -11,7 +11,7 @@ Requirements") allows an app to read the clipboard or the screen **once per manu
 forbids apps that interact with the running game. So:
 
 - **Fine:** copy an item in game with `Ctrl+C` and paste it to us; take a screenshot of a character
-  sheet, an item tooltip or a node; give us a character/stash export.
+  sheet, an item tooltip or a node; give us a character export.
 - **Not fine, and we will not do it:** automating the client, sending it input, reading its memory,
   or polling the screen on a timer. (The overlay used to poll the clipboard every 700 ms; that was
   removed on 4 Dec for exactly this reason.)

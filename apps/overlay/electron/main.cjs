@@ -121,8 +121,8 @@ function createWindow() {
 const isItem = (t) => /Rarity:\s*(Normal|Magic|Rare|Unique)/i.test(t);
 
 /**
- * The tools in a normal window instead of browser tabs: the price checker and stash live on the local
- * server, the planner on its preview port, and the menu switches between them.
+ * The tools in a normal window instead of browser tabs: the price checker lives on the local server,
+ * as do the planner and the crafting panel, and the menu switches between them.
  */
 function createHub() {
   const { width, height } = screen.getPrimaryDisplay().workAreaSize;
@@ -151,7 +151,7 @@ function createHub() {
       {
         label: "Tools",
         submenu: [
-          { label: "Price check / Stash", accelerator: "CmdOrCtrl+1", click: () => go("http://127.0.0.1:8787/") },
+          { label: "Price check", accelerator: "CmdOrCtrl+1", click: () => go("http://127.0.0.1:8787/") },
           { label: "Planner", accelerator: "CmdOrCtrl+2", click: () => go("http://127.0.0.1:8787/planner/") },
           { label: "Craft", accelerator: "CmdOrCtrl+3", click: () => go("http://127.0.0.1:8787/craft/") },
           { label: "Data wiki", accelerator: "CmdOrCtrl+4", click: () => go("http://127.0.0.1:8787/wiki") },
@@ -231,10 +231,6 @@ async function smoke() {
       await new Promise((r) => setTimeout(r, 500));
       await win.webContents.executeJavaScript("document.querySelector('.price-run')?.click(); true");
       await new Promise((r) => setTimeout(r, 16000));
-    } else if (process.env.CRAFT_SMOKE_VIEW === "stash") {
-      await new Promise((r) => setTimeout(r, 1200));
-      await win.webContents.executeJavaScript("document.querySelector('.stash-run')?.click(); true");
-      await new Promise((r) => setTimeout(r, 8000));
     } else {
       await new Promise((r) => setTimeout(r, 600));
     }
@@ -355,31 +351,13 @@ ipcMain.handle("price", async (event, { text = "", league = "Standard" } = {}) =
   return data;
 });
 
-// Stash: the same local API the browser page uses. Nothing is written here; the API owns the store.
-const api = (path, init) => fetch(`http://127.0.0.1:8787${path}`, init);
+// Leagues: the same local API the browser page uses.
 ipcMain.handle("leagues", async (event) => {
   if (!fromLocal(event)) throw new Error("refused");
   const res = await fetch("http://127.0.0.1:8787/api/leagues");
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const data = await res.json();
   return (data.leagues ?? []).map((l) => l.id);
-});
-ipcMain.handle("stash", async (event) => {
-  if (!fromLocal(event)) throw new Error("refused");
-  const [summary, history] = await Promise.all([api("/api/stash"), api("/api/stash/snapshots")]);
-  if (!summary.ok) throw new Error(`HTTP ${summary.status}`);
-  return { ...(await summary.json()), snapshots: history.ok ? ((await history.json()).snapshots ?? []) : [] };
-});
-ipcMain.handle("value-stash", async (event, opts = {}) => {
-  if (!fromLocal(event)) throw new Error("refused");
-  const res = await api("/api/stash/value", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ baseCurrency: "exalted", tradeLookups: 10, minSell: 5, ...opts }),
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-  return data;
 });
 ipcMain.on("toggle-click-through", () => toggleClickThrough());
 ipcMain.on("close", () => win?.close());

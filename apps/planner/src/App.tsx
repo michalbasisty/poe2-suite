@@ -136,7 +136,6 @@ function Planner({ data }: { data: PlannerData }) {
           PoE 2 tools
         </a>
         <a href="/">Price check</a>
-        <a href="/#stash">Stash</a>
         <span className="active">Planner</span>
         <a href="/craft/">Craft</a>
       </nav>

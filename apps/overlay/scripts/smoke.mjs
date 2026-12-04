@@ -3,7 +3,6 @@
 //
 //   node apps/overlay/scripts/smoke.mjs             # craft tab
 //   node apps/overlay/scripts/smoke.mjs price       # price tab (needs the local API for a real answer)
-//   node apps/overlay/scripts/smoke.mjs stash
 //
 // Exit code 0 means the panel rendered. The image path is printed for a look.
 import { spawn } from "node:child_process";
@@ -13,8 +12,8 @@ import { dirname, join, resolve } from "node:path";
 const appDir = resolve(import.meta.dirname, "..");
 const root = resolve(appDir, "../..");
 const view = (process.argv[2] ?? "craft").toLowerCase();
-if (!["craft", "price", "stash"].includes(view)) {
-  console.error(`Unknown view "${view}". Use craft, price or stash.`);
+if (!["craft", "price"].includes(view)) {
+  console.error(`Unknown view "${view}". Use craft or price.`);
   process.exit(2);
 }
 
@@ -30,7 +29,7 @@ if (!file) {
   process.exit(2);
 }
 
-// Price and Stash read the local API; say so instead of reporting a broken tab.
+// Price reads the local API; say so instead of reporting a broken tab.
 const api = process.env.POE2_API ?? "http://127.0.0.1:8787";
 if (view !== "craft") {
   try {

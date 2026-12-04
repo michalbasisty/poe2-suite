@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-PoE 2 tools in one pnpm + TypeScript monorepo: price checker, stash pricer, and a build planner with our
+PoE 2 tools in one pnpm + TypeScript monorepo: price checker and a build planner with our
 own calculation engine. **Read `HANDOFF.md` first** for status, open items and the launch schedule
 (PoE 2 1.0: 11 December 2026). Engine design: `docs/engine-plan.md`. Planner streams and contract
 changes: `docs/workstreams.md`.
@@ -11,7 +11,7 @@ changes: `docs/workstreams.md`.
 pnpm install
 pnpm test                 # vitest, offline; run before every commit
 pnpm typecheck            # tsc --noEmit over the whole repo
-pnpm dev                  # price checker + stash: web :5173, API :8787 (pnpm dev:mock = no GGG calls)
+pnpm dev                  # price checker: web :5173, API :8787 (pnpm dev:mock = no GGG calls)
 pnpm planner              # planner :5174 + API :8787 (writes apps/planner/public/data/planner-data.json first)
 pnpm --filter @poe2/gamedata run update-data      # extract newest patch into .cache/gamedata/<patch>
 pnpm --filter @poe2/engine coverage      # stat coverage report

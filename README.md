@@ -5,7 +5,6 @@ Path of Exile 2 tools built on one TypeScript core and the game's own data:
 | Tool | What it does | Start it |
 |---|---|---|
 | **Price check** | Paste a copied item, get live trade prices and mod matches | `pnpm dev` → http://localhost:5173 |
-| **Stash pricer** | Import tabs, price everything, sell list, value history | same page, Stash tab |
 | **Build planner** | Full tree, items, skills, minions, our own engine | `pnpm planner` → http://localhost:5174 |
 | **Crafting overlay** | Always-on-top panel: possible mods, odds, expected cost | `pnpm overlay` or `PoE2-Crafter.cmd` |
 | **Data wiki** | Everything the extraction carries, searchable: nodes, gems, bases, uniques, runes, mods, essences, constants | `pnpm dev` → http://localhost:8787/wiki |
@@ -23,7 +22,7 @@ packages/engine     our calculation engine: stat interpreter, hit pipeline, defe
 packages/import     build file + p2s1_ share code, PoB codes, GGG characters, GGG build planner files, item text -> mod ids
 packages/craft      crafting outcomes and expected cost from game data
 apps/server         local API (Hono) on 127.0.0.1:8787
-apps/web            React UI: Price check + Stash
+apps/web            React UI: Price check
 apps/planner        React UI: the build planner
 apps/overlay        Electron crafting overlay
 apps/cli            `pnpm price`
@@ -36,7 +35,7 @@ apps/cli            `pnpm price`
 1. Install **Node 22+** once from nodejs.org (the only prerequisite; pnpm comes with it).
 2. Double-click **`Start.cmd`**. On a fresh checkout it installs dependencies, writes `.env`, downloads
    the game data, builds the web app, the planner and the craft page, runs the checks, then opens one
-   **tools window** with four tabs: **Price check · Stash · Planner · Craft**, plus **Wiki**, the data
+   **tools window** with four tabs: **Price check · Planner · Craft**, plus **Wiki**, the data
   reference. Nothing else starts by
    itself; the always-on-top in-game panel is opt-in from **Overlay → Open or hide** (`Alt+X`).
    A **PoE 2 tools** shortcut lands on your desktop for next time.
@@ -133,30 +132,6 @@ Response (abridged; numbers from a live check of this item):
 
 `POST /api/search-link` builds the same query without calling the trade API (link-only mode).
 
-### Stash: import and price
-
-```bash
-# many copied item texts in one paste (each "Item Class:" starts a new item)
-# (jq is only there to JSON-escape the file; any JSON encoder works)
-curl -s http://127.0.0.1:8787/api/stash/import \
-  -H 'content-type: application/json' \
-  -d "{\"text\": $(jq -Rs . < my-items.txt), \"tabName\": \"Loot\"}"
-
-# price everything: manual > poe.ninja > capped trade lookups
-curl -s -X POST http://127.0.0.1:8787/api/stash/value \
-  -H 'content-type: application/json' -d '{"tradeLookups":10}'
-```
-
-The response carries per-item prices with their source, per-tab totals, a sell list with ready
-`~price` notes and the change since the last snapshot. Every unpriced item carries a `reason`
-("no listings match it", "over the N-lookup limit", "trade lookups are off", "no price table knows
-this item") and `key`, the override id you pass to `PUT /api/stash/overrides` (`{key, amount,
-currency, league}`) to price that exact item yourself — rares are keyed by base *and* mods, and
-overrides are stored per league. Stash JSON from GGG's item format can be imported with `{"json": ...}`
-instead of `text`; data is stored in `.data/` (`POE2_DATA_DIR`).
-The API answers only requests addressed to this machine, only from the app's own origin, and only
-JSON mutation bodies (403/415 otherwise).
-
 ### Build planner
 
 ```bash
@@ -247,8 +222,6 @@ The panel has three tabs, all on the copied item:
   side, required item level and how many tiers were merged.
 - **Price** — the full trade answer for the copied item: suggested price, confidence, listings and a
   link to the search, not just the one-line peek.
-- **Stash** — net worth and per-tab totals from the same local store the browser page writes, with a
-  **Price stash** button that re-runs the valuation.
 
 Under Craft: click a modifier (or an essence) to target it: *17.44% per use · about 6× Exalted Orb ·
 ≈ 0.02 divine*, using poe.ninja prices for the selected league.
@@ -324,7 +297,7 @@ colours, sizes or spacing values go there first, not into a component.
 ```
 .cache/gamedata/<patch>/     game data the app reads (mods, tree, runes, essences, game_constants, ...)
 .cache/dump/<patch>/         raw game tables and files from the dump
-.data/                       stash store, overrides, snapshots (.data-mock/ in mock mode)
+.data/                       price overrides and snapshots (.data-mock/ in mock mode)
 apps/planner/public/data/    planner data bundle (~5 MB, gitignored)
 overlay-app/                 packaged overlay (gitignored)
 ```
@@ -347,7 +320,7 @@ last list it saw or the known leagues instead of an empty dropdown.
 ## Rate limits
 
 All HTTP to GGG and poe.ninja goes through `TradeClient`, one `PolicyLimiter` per bucket (search,
-fetch, data, stash, ninja). It reads GGG's `X-Rate-Limit-*` headers, stays a hit under each tier,
+fetch, data, ninja). It reads GGG's `X-Rate-Limit-*` headers, stays a hit under each tier,
 queues instead of firing, adopts the server's counters when other tools share the IP, and honours
 `Retry-After` on 429 (failing with `RateLimitedError` instead of hanging when the wait is long).
 `GET /api/rate-limit` shows current usage. poe.ninja's economy endpoints are the supported public

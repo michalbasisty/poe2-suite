@@ -8,8 +8,7 @@ Everything below is on `main`. Read `CLAUDE.md` for the short rules; this file h
 Path of Exile 2 tools that share one TypeScript core:
 
 1. **Price checker**: paste an item (Ctrl+C in game), get trade-site prices in the app.
-2. **Stash pricer**: import stash tabs, price them (manual > poe.ninja > capped trade lookups), sell list, snapshots.
-3. **Build planner**: our **own** calculation engine on game data (not Path of Building), with the full
+2. **Build planner**: our **own** calculation engine on game data (not Path of Building), with the full
    passive tree, all items (bases, mods, uniques), skills/supports, and minions as first-class actors.
 
 Deadline: **PoE 2 1.0 launches Thursday 11 December 2026.** The planner must work on 1.0 data on launch day.
@@ -34,9 +33,8 @@ pnpm monorepo, TypeScript, Node 22+, pnpm 10 (`packageManager` pins 10.28.0). Te
 packages/core       @poe2/core     shared logic, no UI
   src/item            item text parser (Ctrl+C text -> ParsedItem)
   src/trade           TradeClient + PolicyLimiter (reads GGG X-Rate-Limit headers), mock trade site
-  src/price           stat matching (StatIndex), query builder, price summary
-  src/stash           stash import (item texts, GGG item JSON, experimental POESESSID fetch),
-                      sources (manual / poe.ninja / trade), valueStash, sell list, snapshots
+  src/price           stat matching (StatIndex), query builder, price summary,
+                      price sources (manual overrides / poe.ninja / trade lookups)
 packages/gamedata   @poe2/gamedata game data: load, extract, build, diff, uniques
   src/dump-spec.ts    which game tables/files the dump pulls
   src/own.ts          builders that turn dumped tables into RePoE-shaped files
@@ -57,8 +55,8 @@ packages/import     @poe2/import   build file + `p2s1_` share code, PoB PoE 2 co
                       GGG character import, item text -> mod ids (99.1% round-trip on 0.5.5.10)
 packages/craft      @poe2/craft    crafting outcomes from game data (weight-share chances), line -> mod matching
 apps/overlay        Electron + Vite crafting overlay: clipboard watcher, always-on-top panel (Alt+X / Alt+Z; the clipboard is read once per Alt+X press, not polled)
-apps/server         Hono API on 127.0.0.1:8787: price check, /api/stash/*, POST /api/planner/calc
-apps/web            React + Vite on :5173: Price check page, Stash page
+apps/server         Hono API on 127.0.0.1:8787: price check, POST /api/planner/calc, wiki
+apps/web            React + Vite on :5173: Price check page
 apps/planner        React + Vite on :5174: tree, items, skills, minions, config, breakdowns, "not calculated"
 apps/cli            `pnpm price < item.txt`
 docs/engine-plan.md     engine principles, data sources, milestones
@@ -68,7 +66,7 @@ docs/workstreams.md     the five planner streams, contract changes, import conve
 ```
 
 Local data (all gitignored): `.cache/gamedata/<patch>/` (game data the app reads), `.cache/dump/<patch>/`
-(raw dump), `.data/` (stash store; `.data-mock/` in mock mode), `apps/planner/public/data/planner-data.json` (~5 MB bundle).
+(raw dump), `.data/` (price overrides and snapshots; `.data-mock/` in mock mode), `apps/planner/public/data/planner-data.json` (~5 MB bundle).
 
 ## How to run
 
@@ -78,7 +76,7 @@ cp .env.example .env            # set POE2_USER_AGENT with a contact, POE2_LEAGU
 pnpm test                       # 147 pass (139 of them offline; the rest need .cache/gamedata) on 2 Dec
 pnpm typecheck
 
-pnpm dev                        # price checker + stash UI on :5173, API on :8787
+pnpm dev                        # price checker UI on :5173, API on :8787
 pnpm dev:mock                   # same, generated data, no calls to GGG
 pnpm price --league "Standard" < packages/core/test/fixtures/rare-chest.txt
 
@@ -134,7 +132,6 @@ workflow (0.5.5.10 cross-check runs again).
 | Planner UI | merged | #7 |
 | Launch-day game data: own extraction, uniques, patch workflow | merged, workflow live | #8 |
 | Price checker | live-tested on 2 Dec (rare with all mods matched, currency via poe.ninja); two matching bugs fixed | — |
-| Stash pricer | merged; poe.ninja exchange verified live, uniques now via trade lookups | #2 |
 | Planner import (build file, p2s1_ code, PoB, GGG character) | server route + UI merged on 2 Dec; PoB verified end-to-end locally | — |
 | Crafting overlay (`pnpm overlay`, or `PoE2-Crafter.cmd`) | clipboard watcher, open affixes, per-currency possible mods with weight-share chances, Vaal corrupted implicits, essences filtered by item class and rarity, omens matched by the currency they name, click-to-target expected cost from live poe.ninja prices and a "Check price" peek through the local API; portable build in `overlay-app/PoE2Crafter` | — |
 
@@ -152,15 +149,14 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
    now says so and names the knobs to loosen ("No listings match these filters ... untick same base /
    same ilvl+, lower the mod range"), separately from "listings found, none with a usable price"
    (3 Dec).
-2. **poe.ninja PoE 2 URLs** in `packages/core/src/stash/sources.ts`: checked live on 2 Dec. The exchange
+2. **poe.ninja PoE 2 URLs** in `packages/core/src/price/sources.ts`: checked live on 2 Dec. The exchange
    overview works for Currency, Fragments, Runes, Essences, SoulCores, Expedition, Ritual, Delirium,
    Breach, Abyss, UncutGems, LineageSupportGems and Idols (Omens is empty but 200). The item overview
    (uniques) returns 404, so `uniqueTypes` is now empty and uniques are priced by trade lookups.
-3. **Stash import**: try the experimental `POST /api/stash/fetch` with `POESESSID` (may not serve PoE 2 at all).
-4. **GGG character import** (`fetchGggCharacter`, character-window realm=poe2) is wired behind
+3. **GGG character import** (`fetchGggCharacter`, character-window realm=poe2) is wired behind
    `POST /api/planner/import` {kind:"ggg"} and the planner's Import / export panel, but has not been run
    against a real public profile yet.
-5. **Defence/base constants** in `packages/engine/src/defence/constants.ts`. Since 3 Dec the engine reads the
+4. **Defence/base constants** in `packages/engine/src/defence/constants.ts`. Since 3 Dec the engine reads the
    game's own GameConstants table (`game_constants.min.json`): `maxEvade` (95) and `deflectPrevented` (40)
    are data-backed and marked verified; ailment magnitudes and durations come from the same table via
    `ailmentRulesFrom()`. Still unverified and needing the in-game character sheet: life per level 12,
@@ -435,7 +431,7 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     makes it `document.activeElement`, and typing replaces the value. The chosen league is also written
     to `localStorage` now, so it survives a restart instead of snapping back to Standard, and the field
     has hover/focus states so it reads as a control rather than a label. The control itself is a
-    `<select>` on all three surfaces (overlay, price page, stash import) filled from the leagues the
+    `<select>` on both surfaces (overlay and price page) filled from the leagues the
     trade site reports, including the current one so a saved league never renders blank — there is no
     free typing left to get wrong.
 11t. **Craft no longer renders as a phone strip in the hub window (5 Dec).** The hub (the tools in one
@@ -452,6 +448,15 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     is there, and `index.html` is rewritten each time, so nothing served ever points at a stale file.
     Reproduced and verified: with a process parked inside `dist/assets` (the condition that blocks the
     deletion) a build now succeeds in ~0.7 s; the same state produced the reported EPERM before.
+11v. **The stash pricer is gone (5 Dec).** Without GGG's stash API the tool was a manual paste box that
+    nobody would use, so it is deleted rather than hidden: the web page, its nav entry and `#stash`
+    deep link; the overlay's Stash tab, `StashView` and the `stash` / `value-stash` IPC; `GET /api/stash`,
+    `POST /api/stash/import|value|fetch`, the snapshot history and the overrides the page wrote; and
+    `packages/core/src/stash/` with its tests, fixture and `item/from-api.ts`.
+    What remains of that module is `packages/core/src/price/sources.ts` (manual overrides, poe.ninja,
+    trade lookups), which the price checker itself uses for stackable items, with `StashItem` narrowed to
+    a `PricedItem` that no longer carries a tab. Its tests moved to `packages/core/test/sources.test.ts`;
+    229 tests pass. Entries below that describe the stash pricer are history, not current state.
 13. **Planner item comparison** (3 Dec): in the Items tab, "Compare with a copied item" reads a candidate
     from the clipboard (or a text box when the browser blocks clipboard reads), calculates the build with
     the candidate in that slot through the same calc path as the sidebar, and shows Now / After / Change

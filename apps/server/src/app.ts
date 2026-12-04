@@ -2,7 +2,6 @@ import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Hono } from "hono";
 import { plannerRoutes } from "./planner.ts";
-import { stashRoutes } from "./stash-routes.ts";
 import type { JsonStore } from "./store.ts";
 import { NinjaPrices, PriceChecker, RateLimitedError, TradeApiError, type ParsedItem, type StatsCache, type StatsResponse, type TradeClient } from "@poe2/core";
 
@@ -13,10 +12,10 @@ function isStackable(item: ParsedItem): boolean {
   return item.rarity === "Currency" || /stackable currency/i.test(item.itemClass);
 }
 
-/** Price one stackable from poe.ninja's exchange table (the same source the stash pricer uses). */
+/** Price one stackable from poe.ninja's exchange table. */
 async function ninjaPrice(ninja: NinjaPrices, item: ParsedItem, league: string): Promise<{ amount: number; currency: string; confidence: "medium" } | undefined> {
   try {
-    const p = (await ninja.priceMany([{ id: "unit", tabId: "", quantity: 1, item }], league)).get("unit");
+    const p = (await ninja.priceMany([{ id: "unit", quantity: 1, item }], league)).get("unit");
     return p ? { amount: p.amount, currency: p.currency, confidence: "medium" } : undefined;
   } catch {
     return undefined;
@@ -48,7 +47,7 @@ export function createApp(client: TradeClient, opts: { mock: boolean; directLook
   const ninja = new NinjaPrices(client);
   const app = new Hono();
 
-  // The API holds the user's stash and price overrides, and binding 127.0.0.1 does not stop a page
+  // The API holds price overrides and saved builds, and binding 127.0.0.1 does not stop a page
   // in a browser from posting to it. Only this machine, only our own pages, only JSON bodies.
   const port = process.env.PORT || "8787";
   const origins = new Set([
@@ -171,11 +170,6 @@ export function createApp(client: TradeClient, opts: { mock: boolean; directLook
     });
     return c.json({ ...result, mock: opts.mock });
   });
-
-  app.route(
-    "/api/stash",
-    stashRoutes({ client, checker, store: opts.store, league: opts.league, directLookup: opts.directLookup, hasSession: !!opts.hasSession }),
-  );
 
   return app;
 }

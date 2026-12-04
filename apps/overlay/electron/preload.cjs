@@ -14,8 +14,6 @@ contextBridge.exposeInMainWorld("overlay", {
   economy: (league, type) => ipcRenderer.invoke("economy", { league, type }),
   price: (text, league) => ipcRenderer.invoke("price", { text, league }),
   leagues: () => ipcRenderer.invoke("leagues"),
-  stash: () => ipcRenderer.invoke("stash"),
-  valueStash: (opts) => ipcRenderer.invoke("value-stash", opts),
   toggleClickThrough: () => ipcRenderer.send("toggle-click-through"),
   close: () => ipcRenderer.send("close"),
   hide: () => ipcRenderer.send("hide"),

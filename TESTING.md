@@ -19,12 +19,11 @@ pnpm --filter @poe2/import selfcheck        # 7,720/7,788 item mod lines read ba
 pnpm smoke craft                            # overlay screenshot to .data/smoke/overlay-craft.png
 ```
 
-`pnpm smoke price` and `pnpm smoke stash` need the local API running (`pnpm dev:mock`) and capture
 those tabs. The script fails if the image is missing or suspiciously small, so it catches a panel that
 starts but renders nothing.
 
 What the tests cover, so you know what a failure means: the engine's hit/DoT/defence maths, stat
-interpretation and coverage, the trade client's rate limiter and price summary, the stash valuation,
+interpretation and coverage, the trade client's rate limiter and price summary,
 item text → mod ids, PoB import **and export** (round trip), build import, and the rotation maths.
 
 ## 2. No-game pass (mock data)
@@ -45,14 +44,6 @@ last check with a "check again" link. When nothing matches every modifier, the l
 that was priced** (the relaxed one), and the line under it names the strategy. If no modifier matched
 at all, a bar says the price is only a base price.
 
-**Stash** — paste `packages/core/test/fixtures/unique.txt` or the JSON in
-`packages/core/test/fixtures/stash-tab.json`, then *Price stash*: a total in exalted, per-tab bars,
-a "Worth listing" list with `~price` notes. Items without a price show **why** under Source ("no
-listings match it", "over the N-lookup limit", "trade lookups are off", "no price table knows this
-item") and the total says it is a floor when anything is unpriced. Changing the base currency or the
-lookup count marks the numbers stale until you price again. *Set price* writes an override for that
-exact item (two rares on one base keep their own prices) in that league only.
-
 **Planner** - `pnpm planner` (bundle + API + http://localhost:5174), or **Tools → Planner** in the tools
 window (`http://127.0.0.1:8787/planner/`, the same build served by the local server):
 
@@ -72,7 +63,6 @@ window (`http://127.0.0.1:8787/planner/`, the same build served by the local ser
 
 ```bash
 pnpm smoke price    # opens the packaged panel on the Price tab, captures it
-pnpm smoke stash    # same for Stash
 ```
 
 Or run it for real: `PoE2-Crafter.cmd` (or `pnpm overlay`).
@@ -86,12 +76,10 @@ Or run it for real: `PoE2-Crafter.cmd` (or `pnpm overlay`).
    trade site; a rare with unusual mods may say "relaxed to 60% of the mods".
 3. **Check price** in Craft, and the cost target: *17.44% per use · about 6× Exalted Orb · ≈ 0.02
    divine* — the divine figure comes from poe.ninja for the selected league.
-4. **Stash**: import tabs on the web page (paste item texts), *Price stash*, then open the overlay's
-   Stash tab — same total, per-tab split.
-5. **Planner**: *Import / export* → GGG account + character, name spelled exactly, profile public.
+4. **Planner**: *Import / export* → GGG account + character, name spelled exactly, profile public.
    Import a character you know and compare life, resistances and a main-skill hit against the in-game
    sheet. Disagreements go in `BuildResult.unverified` — that list is the to-do for constants.
-6. **Hotkeys and click-through**: `Alt+D` copies the hovered item and prices it (one Ctrl+C sent on your
+5. **Hotkeys and click-through**: `Alt+D` copies the hovered item and prices it (one Ctrl+C sent on your
    key press, Awakened-PoE-Trade style); `Alt+X` reads the clipboard instead and shows or hides the panel;
    `Alt+Z` lets clicks reach the game. The overlay never polls the clipboard (GGG's overlay rules allow
    one read per manual key press), so a second copy needs another press. 1–9 switch currency on the Craft

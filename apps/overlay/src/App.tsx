@@ -12,8 +12,6 @@ interface OverlayApi {
   economy?: (league: string, type: string) => Promise<Economy>;
   price?: (text: string, league: string) => Promise<PriceResult>;
   leagues?: () => Promise<string[]>;
-  stash?: () => Promise<StashPayload>;
-  valueStash?: (opts?: { baseCurrency?: string; tradeLookups?: number; minSell?: number }) => Promise<StashValue>;
   toggleClickThrough: () => void;
   close: () => void;
   hide: () => void;
@@ -29,25 +27,6 @@ interface PriceResult {
   };
 }
 
-interface StashTabInfo {
-  id: string;
-  name: string;
-  items: number;
-}
-interface StashSnapshot {
-  at: string;
-  league: string;
-  baseCurrency: string;
-  total: number;
-  tabs: { tabId: string; name: string; value: number }[];
-}
-interface StashPayload {
-  stash: { league?: string; tabs: StashTabInfo[] } | null;
-  snapshots: StashSnapshot[];
-}
-interface StashValue {
-  valuation: { total: number; baseCurrency: string; unpriced: number; tabs: { name: string; value: number }[]; at: string };
-}
 interface Economy {
   core?: { primary?: string };
   items?: { id: string; name: string }[];
@@ -78,7 +57,7 @@ export function App() {
   const [data, setData] = useState<CraftData>();
   const [error, setError] = useState("");
   const inHub = window.overlay?.mode === "hub";
-  const [view, setView] = useState<"craft" | "price" | "stash">("craft");
+  const [view, setView] = useState<"craft" | "price">("craft");
   const [text, setText] = useState("");
   const [selected, setSelected] = useState<string>();
   const [filter, setFilter] = useState("");
@@ -217,7 +196,6 @@ export function App() {
             PoE 2 tools
           </a>
           <a href="/">Price check</a>
-          <a href="/#stash">Stash</a>
           <a href="/planner/">Planner</a>
           <span className="active">Craft</span>
         </nav>
@@ -269,7 +247,7 @@ export function App() {
 
       {!inHub && (
         <nav className="views" role="tablist">
-          {(["craft", "price", "stash"] as const).map((v) => (
+          {(["craft", "price"] as const).map((v) => (
             <button
               key={v}
               className={`view-tab ${view === v ? "active" : ""}`}
@@ -278,7 +256,7 @@ export function App() {
               aria-selected={view === v}
               onClick={() => setView(v)}
             >
-              {v === "craft" ? "Craft" : v === "price" ? "Price" : "Stash"}
+              {v === "craft" ? "Craft" : "Price"}
             </button>
           ))}
         </nav>
@@ -439,11 +417,10 @@ export function App() {
       )}
 
       {view === "price" && <PriceView text={text} league={league} parsed={parsed} />}
-      {view === "stash" && <StashView league={league} />}
 
       <footer className="foot">
         <span className="foot-note">
-          {view === "craft" ? "weight shares" : view === "price" ? "trade prices, rate limited" : "same store as the browser page"}
+          {view === "craft" ? "weight shares" : "trade prices, rate limited"}
         </span>
         {inHub ? (
           <span className="foot-key">Overlay → Open or hide</span>
@@ -561,90 +538,6 @@ function PriceView({ text, league, parsed }: { text: string; league: string; par
               Open the search on the trade site
             </a>
           )}
-        </>
-      )}
-    </section>
-  );
-}
-
-/** Stash totals from the local API: last valuation, or price it again from here. */
-function StashView({ league }: { league: string }) {
-  const [state, setState] = useState<{ loading?: boolean; busy?: boolean; error?: string; payload?: StashPayload; value?: StashValue["valuation"] }>({});
-
-  const load = async () => {
-    setState((s) => ({ ...s, loading: true, error: undefined }));
-    try {
-      const payload = await window.overlay?.stash?.();
-      setState((s) => ({ ...s, payload, loading: false }));
-    } catch (e) {
-      setState((s) => ({ ...s, loading: false, error: `${(e as Error).message}. Is the local API running (pnpm dev)?` }));
-    }
-  };
-  useEffect(() => {
-    void load();
-  }, []);
-
-  const value = async () => {
-    setState((s) => ({ ...s, busy: true, error: undefined }));
-    try {
-      const r = await window.overlay?.valueStash?.();
-      setState((s) => ({ ...s, value: r?.valuation, busy: false }));
-    } catch (e) {
-      setState((s) => ({ ...s, busy: false, error: (e as Error).message }));
-    }
-  };
-
-  const snapshots = state.payload?.snapshots ?? [];
-  const latest = state.value ?? [...snapshots].filter((s) => s.league === league).sort((a, b) => b.at.localeCompare(a.at))[0];
-  const tabs = latest?.tabs ?? state.payload?.stash?.tabs.map((t) => ({ name: t.name, value: 0 })) ?? [];
-  const itemCount = state.payload?.stash?.tabs.reduce((a, t) => a + t.items, 0) ?? 0;
-
-  return (
-    <section className="panel-view">
-      <header className="view-head">
-        <h1>Stash</h1>
-        <span className="ilvl" title="Items stored">
-          {itemCount}
-        </span>
-      </header>
-      {state.error && <p className="price-error">{state.error}</p>}
-      {!state.payload && <p className="hint">{state.loading ? "Reading the stash store…" : "Nothing stored yet: import tabs in the browser page."}</p>}
-      {state.payload && (
-        <>
-          <div className="quote">
-            {latest ? (
-              <>
-                <div className="quote-amount">
-                  {Math.round(latest.total).toLocaleString()} <small>{state.value?.baseCurrency ?? "exalted"}</small>
-                </div>
-                <div className="quote-meta">
-                  {state.value ? `${state.value.unpriced} unpriced · just priced` : `valued ${new Date(latest.at).toLocaleString()}`}
-                  {latest.tabs.length ? ` · ${latest.tabs.length} tabs` : ""}
-                </div>
-              </>
-            ) : (
-              <div className="quote-none">No valuation yet</div>
-            )}
-          </div>
-          {tabs.length > 0 && (
-            <div className="stash-tabs">
-              {tabs.map((t) => (
-                <div key={t.name} className="stash-row">
-                  <span className="stash-name">{t.name}</span>
-                  <span className="stash-value">{t.value ? Math.round(t.value).toLocaleString() : "—"}</span>
-                </div>
-              ))}
-            </div>
-          )}
-          <div className="price-row">
-            <button className="primary stash-run" onClick={() => void value()} disabled={state.busy}>
-              {state.busy ? "Pricing… rate limited" : "Price stash"}
-            </button>
-            <button className="ghost" onClick={() => void load()} disabled={state.loading}>
-              Reload
-            </button>
-          </div>
-          <p className="hint">Same numbers as the browser page; imports and manual prices stay there.</p>
         </>
       )}
     </section>
