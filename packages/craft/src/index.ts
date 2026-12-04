@@ -1,7 +1,7 @@
 /**
  * Crafting outcomes from game data, browser-safe (no node imports): the overlay and the planner can
  * both use it. Chances are weight shares among the mods that can roll, which is how the game picks
- * them up to its own hidden weighting — treat the numbers as guidance, not exact odds.
+ * them up to its own hidden weighting â€” treat the numbers as guidance, not exact odds.
  */
 import { toTemplate } from "@poe2/core";
 
@@ -210,11 +210,19 @@ export function availableMods(
     .sort((a, b) => b.chance - a.chance);
 }
 
-function addOutcome(data: CraftData, base: CraftBase, state: CraftState, id: string, label: string, note?: string): CraftOutcome | undefined {
-  const s = affixState(state);
-  if (s.openPrefixes <= 0 && s.openSuffixes <= 0) return undefined;
-  const prefixPool = s.openPrefixes > 0 ? availableMods(data, base, state, "prefix") : [];
-  const suffixPool = s.openSuffixes > 0 ? availableMods(data, base, state, "suffix") : [];
+/**
+ * What a currency can add. The capacity is the item's **after** the currency: a Transmutation adds a
+ * modifier to the Magic item it creates, and a Regal to the Rare item, so the empty slots of the
+ * current rarity must not veto them (a Normal item has none, a full Magic item has none either).
+ */
+function addOutcome(data: CraftData, base: CraftBase, state: CraftState, resultRarity: "Normal" | "Magic" | "Rare" | "Unique", id: string, label: string, note?: string): CraftOutcome | undefined {
+  const counts = affixState(state);
+  const max = MAX_AFFIXES[resultRarity] ?? { prefix: 0, suffix: 0 };
+  const openPrefixes = Math.max(0, max.prefix - counts.prefixes);
+  const openSuffixes = Math.max(0, max.suffix - counts.suffixes);
+  if (openPrefixes <= 0 && openSuffixes <= 0) return undefined;
+  const prefixPool = openPrefixes > 0 ? availableMods(data, base, state, "prefix") : [];
+  const suffixPool = openSuffixes > 0 ? availableMods(data, base, state, "suffix") : [];
   // Both slots open: the game picks prefix or suffix first, so each pool gets half.
   const factor = prefixPool.length && suffixPool.length ? 0.5 : 1;
   const adds = [...prefixPool, ...suffixPool].map((m) => ({ ...m, chance: m.chance * factor })).sort((a, b) => b.chance - a.chance);
@@ -246,7 +254,7 @@ export function craftOutcomes(data: CraftData, base: CraftBase, state: CraftStat
     : undefined;
 
   if (state.rarity === "Normal") {
-    const t = addOutcome(data, base, state, "transmutation", "Orb of Transmutation", "Turns a Normal item Magic with one modifier.");
+    const t = addOutcome(data, base, state, "Magic", "transmutation", "Orb of Transmutation", "Turns a Normal item Magic with one modifier.");
     if (t) out.push(t);
     out.push({
       id: "alchemy",
@@ -261,7 +269,7 @@ export function craftOutcomes(data: CraftData, base: CraftBase, state: CraftStat
 
   if (state.rarity === "Magic") {
     if (s.openPrefixes || s.openSuffixes) {
-      const aug = addOutcome(data, base, state, "augmentation", "Orb of Augmentation", "Adds one modifier; a Magic item holds at most one prefix and one suffix.");
+      const aug = addOutcome(data, base, state, "Magic", "augmentation", "Orb of Augmentation", "Adds one modifier; a Magic item holds at most one prefix and one suffix.");
       if (aug) out.push(aug);
     }
     out.push({
@@ -273,12 +281,12 @@ export function craftOutcomes(data: CraftData, base: CraftBase, state: CraftStat
         ...availableMods(data, base, state, "suffix").slice(0, 30),
       ],
     });
-    const regal = addOutcome(data, base, state, "regal", "Regal Orb", "Turns a Magic item Rare and adds one modifier.");
+    const regal = addOutcome(data, base, state, "Rare", "regal", "Regal Orb", "Turns a Magic item Rare and adds one modifier.");
     if (regal) out.push(regal);
   }
 
   if (state.rarity === "Rare") {
-    const exalt = addOutcome(data, base, state, "exalted", "Exalted Orb");
+    const exalt = addOutcome(data, base, state, "Rare", "exalted", "Exalted Orb");
     if (exalt) out.push(exalt);
     if (removalPool) {
       out.push({
@@ -326,7 +334,7 @@ export function craftOutcomes(data: CraftData, base: CraftBase, state: CraftStat
     return omens.length ? { ...o, omens } : o;
   });
   if (s.unmatched) {
-    return withOmens.map((o) => ({ ...o, note: [o.note, `${s.unmatched} copied line(s) did not match, so the slots may be off`].filter(Boolean).join(" · ") }));
+    return withOmens.map((o) => ({ ...o, note: [o.note, `${s.unmatched} copied line(s) did not match, so the slots may be off`].filter(Boolean).join(" Â· ") }));
   }
   return withOmens;
 }

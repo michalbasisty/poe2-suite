@@ -117,6 +117,19 @@ describe("crafting outcomes", () => {
       ],
     })!;
     expect(craftOutcomes(data, robe, magicFull).some((o) => o.id === "augmentation")).toBe(false);
+    // A full Magic item can still be Regaled: the Rare it becomes has room, so the remaining life
+    // prefix must be offered (the capacity that matters is the item's after the currency).
+    const regal = craftOutcomes(data, robe, magicFull).find((o) => o.id === "regal");
+    expect(regal?.adds?.map((a) => a.mod.id)).toContain("p2");
+  });
+
+  it("offers Transmutation on a Normal item, which has no affix slots of its own", () => {
+    const normal = stateFromParsed(data, { baseType: "Test Robe", rarity: "Normal", itemLevel: 80, mods: [] })!;
+    const outcomes = craftOutcomes(data, robe, normal);
+    const transmute = outcomes.find((o) => o.id === "transmutation");
+    expect(transmute).toBeDefined();
+    // Magic holds one prefix and one suffix: every candidate is a real outcome, summing to 100%.
+    expect(transmute!.adds!.reduce((a, c) => a + c.chance, 0)).toBeCloseTo(100);
   });
 
   it("reads affix sides from advanced-copy headers", () => {
