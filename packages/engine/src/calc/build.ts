@@ -145,6 +145,7 @@ export function calcBuild(gd: GameData, build: Build, opts: CalcBuildOptions = {
   const enemyLevel = gd.monsterLevels.size ? gd.monsterLevel(build.config.enemy.level) : undefined;
   // Chaos Inoculation is a behaviour flag on the node, not a stat with a value.
   const chaosInoculation = treeNodes.some((id) => gd.tree.nodes.get(id)?.stats.keystone_chaos_inoculation);
+  const ironReflexes = treeNodes.some((id) => gd.tree.nodes.get(id)?.stats.keystone_iron_reflexes);
   const defence = calcDefence(player, ctx, {
     enemy: enemyLevel,
     resistPenalty: counters.resistPenalty,
@@ -152,6 +153,7 @@ export function calcBuild(gd: GameData, build: Build, opts: CalcBuildOptions = {
     maxEvade: gd.constants.get("DefaultMaxEvadeChancePercent"),
     deflectPrevented: gd.constants.get("BasePercentDamageDeflected"),
     chaosInoculation,
+    ironReflexes,
   });
   if (defence.spirit < spiritReserved) warnings.push(`Skills reserve ${spiritReserved} spirit but the character has ${defence.spirit}.`);
 

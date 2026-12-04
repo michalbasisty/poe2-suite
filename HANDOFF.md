@@ -321,6 +321,22 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     `Rarity: Unique`, PoB writes `Rarity: UNIQUE`; only the first parsed, so pasted PoB items came back
     as "Not an equippable item (rarity Unknown)". Both cases (and Normal, Magic, Rare, Currency, Gem)
     are accepted now, and a unique's text resolves to its base with its mods.
+11l. **Keystones are no longer silent (4 Dec).** Auditing the tree the way CI was found: of the 33
+    keystones on the main tree, **only Chaos Inoculation and Iron Reflexes had any behaviour**; the
+    other 31 were named in `stats.ts` as a `Keystone` modifier, which meant the engine ignored them and
+    nothing appeared in "not calculated" — the exact CI failure mode.
+    - Iron Reflexes is implemented: "Converts all Evasion Rating to Armour" (0.5.5 text), applied after
+      both pools are finished so the conversion does not feed evasion increases twice. Checked on real
+      data: evasion 214 -> 0, armour 216 -> 430, breakdown names the conversion.
+    - every other `keystone_*` id is now deliberately absent from the naming table, so it falls through
+      to `UnmodelledKeystone<Name>` and shows in "not calculated" with the node's name. Allocating Blood
+      Magic, Zealot's Oath, Avatar of Fire and Mind over Matter lists them there instead of pretending
+      they work. (Keystones still to implement: Zealot's Oath, Crimson Assault, Ritual Cadence, Dance
+      with Death, Unwavering Stance, Avatar of Fire, Glancing Blows, Oasis, Affinity, Giant's Blood,
+      Vaal Pact, Eternal Youth, Conduit, Heartstopper, Primal Hunger, Necromantic Talisman, Trusted
+      Kinship, Blackflame Covenant, Resolute Technique, Ancestral Bond, Mind over Matter, Elemental
+      Equilibrium, Hex Master, Wildsurge Incantation, Scarred Faith, Blood Magic, Pain Attunement,
+      Bulwark, Eldritch Battery, Lord of the Wilds, Hollow Palm Technique.)
     Audited with the imported build's items: bases (Sapphire/Time-Lost Sapphire ring, Transcendent
     Life/Mana Flask, Thawing Charm, Luxurious Slippers, Azure Amulet, Ornate Belt) resolve; uniques
     Andvarius and Ventor's Gamble come from `extracted/uniques.json` with their mods (Ventor's

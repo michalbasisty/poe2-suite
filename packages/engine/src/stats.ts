@@ -821,9 +821,9 @@ Object.assign(STEMS, {
   dodge_roll_travel_distance: { name: "DodgeRollDistance" },
   dodge_roll_phasing_without_visual: { name: "DodgeRollPhasing" },
   local_ring_nova_spells_area_of_effect: { name: "AreaOfEffect", keywords: ["Ring", "Spell"] },
+  // Keystones the engine acts on. Every other `keystone_*` id is deliberately absent so it falls
+  // through to `UnmodelledKeystoneX` and shows in "not calculated" instead of silently doing nothing.
   keystone_iron_reflexes: { name: "Keystone", keywords: ["IronReflexes"] },
-  keystone_iron_grip: { name: "Keystone", keywords: ["IronGrip"] },
-  keystone_iron_will: { name: "Keystone", keywords: ["IronWill"] },
   // "Maximum Life is 1; Immune to Chaos Damage and Bleeding" (0.5.5). The defence block applies it.
   keystone_chaos_inoculation: { name: "Keystone", keywords: ["ChaosInoculation"] },
   // Shaman's "Wisdom of the Maji": turns on the Bonded lines of socketed runes and idols.

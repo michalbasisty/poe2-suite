@@ -87,6 +87,22 @@ describe("character", () => {
     expect(bonded.defence.mana).toBe(socketed.defence.mana + 20);
   });
 
+  it("applies Iron Reflexes: all evasion rating becomes armour", () => {
+    const armour = "Metadata/Items/Armours/BodyArmours/BodyDemigods1";
+    const build = (nodes: number[]) => {
+      const b = emptyBuild(gd.version, "Witch");
+      b.tree = { ...b.tree, nodes };
+      b.items = { "Body Armour": { baseId: armour, rarity: "Rare", name: "Test", mods: [], extraStats: { base_evasion_rating: 500 } } };
+      return calcBuild(gd, b, { quiet: true });
+    };
+    const plain = build([54447, 44871]);
+    expect(plain.defence.evasion).toBeGreaterThan(0);
+    const ir = build([54447, 44871, 28492]);
+    expect(ir.defence.evasion).toBe(0);
+    expect(ir.defence.armour).toBe(plain.defence.armour + plain.defence.evasion);
+    expect(ir.defence.breakdown?.armour?.parts?.some((p) => /Iron Reflexes/.test(p.source))).toBe(true);
+  });
+
   it("applies Chaos Inoculation: maximum Life is 1 and chaos cannot touch it", () => {
     const b = emptyBuild(gd.version, "Witch");
     b.tree = { ...b.tree, nodes: [54447, 56349] };

@@ -28,6 +28,8 @@ export interface DefenceOptions {
   deflectPrevented?: number;
   /** Chaos Inoculation allocated: maximum Life is 1 and chaos damage cannot touch the character. */
   chaosInoculation?: boolean;
+  /** Iron Reflexes allocated: all evasion rating becomes armour. */
+  ironReflexes?: boolean;
 }
 
 type Resists = { fire: number; cold: number; lightning: number; chaos: number };
@@ -77,12 +79,21 @@ export function calcDefence(store: ModStore, ctx: ModContext, opts: DefenceOptio
   breakdown.energyShield = line(store, ["EnergyShield"], esInc, ctx, energyShield);
 
   const armInc = ["Armour", "ArmourAndEvasion", "ArmourAndEnergyShield", "Defences"];
-  const armour = Math.floor(pool(store, ctx, ["Armour"], armInc).value);
+  let armour = Math.floor(pool(store, ctx, ["Armour"], armInc).value);
   breakdown.armour = line(store, ["Armour"], armInc, ctx, armour);
 
   const evaInc = ["Evasion", "ArmourAndEvasion", "EvasionAndEnergyShield", "Defences"];
-  const evasion = Math.floor(pool(store, ctx, ["Evasion"], evaInc).value);
+  let evasion = Math.floor(pool(store, ctx, ["Evasion"], evaInc).value);
   breakdown.evasion = line(store, ["Evasion"], evaInc, ctx, evasion);
+  // Iron Reflexes: "Converts all Evasion Rating to Armour" — done after both are finished, so the
+  // conversion does not feed the evasion increases a second time.
+  if (opts.ironReflexes && evasion > 0) {
+    const converted = evasion;
+    armour += converted;
+    evasion = 0;
+    breakdown.armour = { ...breakdown.armour, value: armour, parts: [...(breakdown.armour.parts ?? []), { source: "Iron Reflexes: evasion converted", value: converted, kind: "conversion" }] };
+    breakdown.evasion = { value: 0, parts: [{ source: "Iron Reflexes: evasion converted to armour", value: 0, kind: "conversion" }] };
+  }
 
   const deflectFlat =
     store.sum("BASE", ["Deflection"], ctx) +

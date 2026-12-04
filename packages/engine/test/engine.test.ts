@@ -33,6 +33,15 @@ const tr = { translations: gd.translations };
 const mod = (p: Partial<Modifier> & Pick<Modifier, "name" | "type" | "value">): Modifier => ({ keywords: [], target: "self", stat: "test", source: "test", ...p });
 
 describe("stat interpreter", () => {
+  it("reports a keystone the engine does not act on instead of silently ignoring it", () => {
+    // Only keystones with real behaviour are named; the rest must fall through to the "not calculated"
+    // list, which is what the character sheet would otherwise hide.
+    expect(isUnmodelled(interpretStat("keystone_iron_will", 1))).toBe(true);
+    expect(interpretStat("keystone_iron_will", 1).mods[0]?.name).toBe("UnmodelledKeystoneIronWill");
+    expect(isUnmodelled(interpretStat("keystone_chaos_inoculation", 1))).toBe(false);
+    expect(isUnmodelled(interpretStat("keystone_iron_reflexes", 1))).toBe(false);
+  });
+
   it("reads ids with a mid-name % and per-type gem levels", () => {
     expect(interpretStat("base_deflection_rating_%_of_evasion_rating", 8).mods[0]).toMatchObject({ name: "DeflectionFromEvasion", type: "BASE", value: 8 });
     expect(interpretStat("base_deflection_rating_%_of_evasion_rating", 8).status).toBe("ok");
