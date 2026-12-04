@@ -210,7 +210,7 @@ export function App() {
   }, [outcomes, view]);
 
   return (
-    <div className="app">
+    <div className={`app${inHub ? " hub" : ""}`}>
       {inHub && (
         <nav className="suite-nav">
           <a className="suite-brand" href="/">
@@ -328,8 +328,9 @@ export function App() {
       )}
 
       {view === "craft" && parsed && base && state && affixes && (
-        <>
-          <section className="item">
+        <div className={`craft-body${inHub ? " split" : ""}`}>
+          <div className="craft-main">
+            <section className="item">
             <div className="rule" style={{ marginTop: 0 }} />
             <div className="item-head">
               <h1 className={`rarity-${(parsed.rarity ?? "normal").toLowerCase()}`}>
@@ -420,6 +421,7 @@ export function App() {
               </button>
             ))}
           </nav>
+          </div>
 
           {outcome && (
             <OutcomePanel
@@ -433,7 +435,7 @@ export function App() {
               onClearTarget={() => setTarget(undefined)}
             />
           )}
-        </>
+        </div>
       )}
 
       {view === "price" && <PriceView text={text} league={league} parsed={parsed} />}

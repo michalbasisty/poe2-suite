@@ -426,6 +426,13 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
       follows the same vocabulary and its screens are dense tools, not brochure pages; rewriting the tree
       view for looks would risk the one screen that must stay exact. Screenshots of all three surfaces
       are in `.openchamber/screenshots/`.
+11t. **Craft no longer renders as a phone strip in the hub window (5 Dec).** The hub (the tools in one
+    window) loaded the overlay's page for Craft, and that page is a 430 px panel, so in a 1400 px window
+    it sat as a narrow column in the middle of nothing. In hub mode the same tool now gets a desktop
+    layout: the panel keeps its 430 px form on the left and the outcome detail (omen cards and the
+    "can add" chance table) fills the rest; below 900 px it falls back to the single column the overlay
+    uses. The overlay itself is untouched — one grid, `inHub` decides. Checked in the running hub: two
+    columns at full width, `display: flex` and one column at 760 px via device emulation.
 11s. **The league field was unclickable, and that is why it could not be changed (5 Dec).** The title bar
     is the window's drag region (`-webkit-app-region: drag`), and only `.top button` was excluded from
     it. The league input therefore started a window drag on every click and never took focus — typing

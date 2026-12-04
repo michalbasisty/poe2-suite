@@ -391,6 +391,53 @@ kbd {
   color: var(--warn);
 }
 
+/* Craft: one column inside the overlay; in the hub window the same tool gets a desktop layout, the
+   panel keeping its 430 px form on the left and the outcome detail taking the rest. */
+.craft-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.craft-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.craft-body.split {
+  display: grid;
+  grid-template-columns: minmax(0, 430px) minmax(0, 1fr);
+  align-items: stretch;
+  overflow: hidden;
+}
+.craft-body.split .craft-main {
+  overflow-y: auto;
+  border-right: 1px solid var(--line);
+}
+.craft-body.split .detail {
+  min-height: 0;
+}
+/* A narrow hub window falls back to the one-column panel instead of squeezing both. */
+@media (max-width: 900px) {
+  .craft-body.split {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .craft-body.split .craft-main {
+    border-right: 0;
+    overflow: visible;
+  }
+}
+/* The hub window is a desktop, so the craft page's text blocks stop at a readable measure. */
+.app.hub {
+  max-width: none;
+}
+.app.hub .onboard,
+.app.hub .panel-view {
+  max-width: 820px;
+}
+
 /* Currency as sockets: the game's own control — a ring with its stack count inside. */
 .currencies {
   display: flex;
