@@ -15,7 +15,15 @@ const count = (ids: Iterable<string>) => {
   for (const id of ids) m.set(id, (m.get(id) ?? 0) + 1);
   return m;
 };
-const treeIds = count([...gd.tree.nodes.values()].flatMap((n) => Object.keys(n.stats)));
+const treeIds = count(
+  [...gd.tree.nodes.values()].flatMap((n) => [
+    ...Object.keys(n.stats),
+    // A node can carry a different payload per class (Witch's "Spell and Minion Damage"); those stats
+    // are allocated exactly like the base ones, so they must be counted too.
+    ...Object.values(n.variants ?? {}).flatMap((v) => Object.keys(v.stats)),
+    ...Object.values(n.ascendancyVariants ?? {}).flatMap((v) => Object.keys(v.stats)),
+  ]),
+);
 const itemIds = count([...gd.mods.values()].filter((m) => m.domain === "item" || m.generation === "unique").flatMap((m) => m.stats.map((s) => s.id)));
 const skillIds = count(
   [...gd.skills.values()].flatMap((s) => s.statSets.flatMap((set) => [...set.levels.values()].flatMap((l) => Object.keys(l.stats)))),

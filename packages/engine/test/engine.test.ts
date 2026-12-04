@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { GameData, type MonsterVariety } from "@poe2/gamedata";
 import {
   addTree,
+  passiveFor,
   attackHit,
   calcAilments,
   calcMinionGem,
@@ -165,6 +166,13 @@ describe("class variants of a tree node", () => {
   it("gives Witch minion damage where Sorceress gets only spell damage", () => {
     expect(witchAndSorceress("Witch")).toEqual({ source: "tree:Spell and Minion Damage", increased: 10 });
     expect(witchAndSorceress("Sorceress")).toEqual({ source: "tree:Spell Damage", increased: 0 });
+  });
+
+  it("applies what a variant changes besides the text: the node's kind and a granted skill", () => {
+    const node = gd.tree.nodes.get(4739)!;
+    const view = passiveFor({ ...node, variants: { Witch: { name: "Raw Power", stats: { "minion_damage_+%": 10 }, kind: "notable", grantedSkill: "Metadata/Items/Gems/SkillGemRaiseZombie" } } }, "Witch");
+    expect(view).toMatchObject({ id: 4739, name: "Raw Power", kind: "notable", grantedSkill: "Metadata/Items/Gems/SkillGemRaiseZombie" });
+    expect(node.kind).toBe("normal"); // the shared node itself is untouched
   });
 
   it("keeps a class without a variant on the node's own text", () => {

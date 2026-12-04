@@ -17,10 +17,12 @@
     "price": "pnpm --filter @poe2/cli price",
     "overlay": "pnpm --filter @poe2/overlay data && pnpm --filter @poe2/overlay build && pnpm --filter @poe2/overlay start",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage --coverage.reporter=text --coverage.include=packages/*/src/** --coverage.include=apps/planner/scripts/** --coverage.include=apps/server/src/**",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
+    "@vitest/coverage-v8": "3.2.7",
     "tsx": "^4.19.0",
     "typescript": "^5.7.0",
     "vitest": "^3.2.0"

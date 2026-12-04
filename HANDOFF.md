@@ -91,10 +91,12 @@ Game data:
 pnpm --filter @poe2/gamedata run update-data          # whole pipeline locally: latest patch -> dump -> build-data -> uniques -> diff
 pnpm --filter @poe2/gamedata run update-data --patch 1.0.0.0
 pnpm --filter @poe2/gamedata latest          # print the newest patch version
+pnpm --filter @poe2/gamedata verify-client   # compare the installed game's tables with our dump
 pnpm --filter @poe2/gamedata repoe          # RePoE export only (fallback / cross-check)
 pnpm --filter @poe2/gamedata compare         # our build vs RePoE
 pnpm --filter @poe2/engine coverage          # how much of the game's stats the engine understands
 pnpm --filter @poe2/import selfcheck         # item text -> mod id round-trip
+pnpm test:coverage                           # vitest + v8 line coverage of packages and the planner scripts
 pnpm --filter @poe2/planner data --dir .cache/gamedata/<patch>   # planner bundle from a specific build
 ```
 
@@ -233,12 +235,25 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     Implemented: the tables are in `DUMP_TABLES`, `buildPassiveTrees` writes `class_variants` /
     `ascendancy_variants`, `normaliseTree` attaches them to the node as `variants` /
     `ascendancyVariants`, and `passiveFor()` (`packages/engine/src/sources.ts`) resolves class →
-    ascendancy → base for `calcBuild`, `addTree` and the planner (`nodeView`). Tests: the Witch's
-    zombie gains 10% increased damage from node 4739 while the Sorceress's does not
-    (`packages/engine/test/engine.test.ts`), and the planner bundle carries both payloads
-    (`apps/planner/test/planner.test.ts`). Checked in the running planner with the extracted 0.5.5.10
-    data: hovering the Witch start prints "Opening passives: Energy Shield, Spell and Minion Damage";
-    the same hover as Sorceress prints "…Spell Damage".
+    ascendancy → base for `calcBuild`, `addTree` and the planner (`nodeView`).
+    A swap carries more than text: `kind` and `grantedSkill` too, because the game changes those as
+    well — Raw Power, Rapid Recharge and Vile Wounds are **notables for other classes but small nodes
+    for Witch**, Energy Shield Delay becomes the **notable** Minion Life, and Abyssal Lich's Price of
+    Power grants a triggered skill. Missing this made the canvas draw the wrong size and dropped the
+    granted skill from the Skills tab.
+    Tests: the Witch's zombie gains 10% increased damage from node 4739 while the Sorceress's does not
+    (`packages/engine/test/engine.test.ts`), the same node gives the Witch's Raise Zombie 10% more DPS
+    through the real `calcBuild` (`packages/engine/test/defence.test.ts`), the extraction is covered
+    from a synthetic `.psg` in CI (`packages/gamedata/test/own.test.ts`), and the planner bundle
+    carries both payloads (`apps/planner/test/planner.test.ts`). Checked in the running planner with
+    the extracted 0.5.5.10 data: hovering the Witch start prints "Opening passives: Energy Shield,
+    Spell and Minion Damage"; the same hover as Sorceress prints "…Spell Damage", and searching
+    "Living Death" finds 2 nodes for Witch and none for Sorceress.
+    Verified against the client: `pnpm --filter @poe2/gamedata verify-client` matches the installed
+    game on all 8 checked tables after the re-extraction, and every variant in the bundle equals its
+    raw `ClassPassiveSkillOverrides` / `AscendancyPassiveSkillOverrides` row (59 + 13, no extras).
+    `pnpm --filter @poe2/engine coverage` counts variant stats now: 1437 distinct tree stats, 100% of
+    uses understood, 0 unknown.
 11b. **Minion planner milestone** (engine-plan Dec 5–9): 10 minion setups checked against in-game numbers.
 11c. **Craft: capacity is the item's after the currency (4 Dec).** `addOutcome` asked the *current*
     rarity for open slots, so Transmutation disappeared for every Normal item and Regal for a Magic

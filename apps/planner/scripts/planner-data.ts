@@ -1,5 +1,5 @@
 // Reshape GameData into the planner bundle (no side effects, so tests can import it).
-import type { GameData } from "@poe2/gamedata";
+import type { GameData, PassiveVariant } from "@poe2/gamedata";
 import type { PlannerBase, PlannerClass, PlannerData, PlannerGem, PlannerMod, PlannerRune, PlannerSkill, TreeNode } from "../src/data/types.ts";
 
 // Tree roots carry the old class names; each PoE 2 class starts on the root of its attribute pair.
@@ -8,8 +8,14 @@ const ROOT_BY_ATTRIBUTES: Record<string, string> = { Str: "MARAUDER", Int: "WITC
 export function buildPlannerData(gd: GameData, source: string): PlannerData {
   const lines = (stats: Record<string, number>) => gd.translations.describe(stats).filter((l) => !/^display_passive_attribute_text/.test(l));
   // A class's own text for a shared node; the node keeps its id, position and links.
-  const variants = (table: Record<string, { name: string; stats: Record<string, number> }> | undefined) =>
-    table && Object.fromEntries(Object.entries(table).map(([who, v]) => [who, { name: v.name, stats: v.stats, lines: lines(v.stats) }]));
+  const variants = (table: Record<string, PassiveVariant> | undefined) =>
+    table &&
+    Object.fromEntries(
+      Object.entries(table).map(([who, v]) => [
+        who,
+        { name: v.name, stats: v.stats, lines: lines(v.stats), ...(v.kind ? { kind: v.kind } : {}), ...(v.grantedSkill ? { grantedSkill: v.grantedSkill } : {}) },
+      ]),
+    );
   const nodes: TreeNode[] = [];
   for (const n of gd.tree.nodes.values()) {
     // Nodes without a place or a link are leftovers in the export.

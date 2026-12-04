@@ -132,7 +132,7 @@ describe("data bundle and mock calculator", () => {
   it("carries each class's own text for a node they share, and keeps the node's base stats", () => {
     const shared = data.tree.nodes.find((n) => n.id === 4739)!;
     expect(shared.stats).toEqual({ "spell_damage_+%": 10 });
-    expect(shared.variants?.Witch).toMatchObject({ name: "Spell and Minion Damage", stats: { "spell_damage_+%": 10, "minion_damage_+%": 10 } });
+    expect(shared.variants?.Witch).toMatchObject({ name: "Spell and Minion Damage", stats: { "spell_damage_+%": 10, "minion_damage_+%": 10 }, kind: "normal" });
     expect(shared.variants?.Witch?.lines).toContain("Minions deal 10% increased Damage");
     expect(shared.variants?.Sorceress).toBeUndefined();
   });

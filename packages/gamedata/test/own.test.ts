@@ -6,6 +6,7 @@ import {
   buildEssences,
   buildGameConstants,
   buildNodeVariants,
+  buildPassiveTrees,
   buildRunes,
   decodeStatDescFile,
   GameData,
@@ -70,13 +71,138 @@ describe("class variants of tree nodes", () => {
 
   it("maps an override row to the class and the node it replaces", () => {
     const v = buildNodeVariants(t, new Set([4739, 23352]));
-    expect(v.class).toEqual({ Witch: { 4739: { id: "spell_and_minion_damage1", name: "Spell and Minion Damage", stats: { "spell_damage_+%": 10, "minion_damage_+%": 10 }, icon: undefined } } });
-    expect(v.ascendancy).toEqual({ Witch3b: { 23352: { id: "rupture_the_flesh", name: "Rupture the Flesh", stats: { "minion_damage_+%": 35 }, icon: undefined } } });
+    expect(v.class).toEqual({
+      Witch: {
+        4739: {
+          id: "spell_and_minion_damage1",
+          name: "Spell and Minion Damage",
+          stats: { "spell_damage_+%": 10, "minion_damage_+%": 10 },
+          icon: undefined,
+          kind: "normal",
+          granted_skill: undefined,
+        },
+      },
+    });
+    expect(v.ascendancy).toEqual({ Witch3b: { 23352: { id: "rupture_the_flesh", name: "Rupture the Flesh", stats: { "minion_damage_+%": 35 }, icon: undefined, kind: "normal", granted_skill: undefined } } });
+  });
+
+  it("carries what the swap changes besides the text: notable-ness and a granted skill", () => {
+    const withFlags: Tables = {
+      ...t,
+      PassiveSkills: t.PassiveSkills!.map((r) =>
+        r._index === 1 ? { ...r, IsNotable: true, IsKeystone: false, GrantedSkill: 0 } : r,
+      ),
+      SkillGems: [{ _index: 0, BaseItemType: 0 }],
+      BaseItemTypes: [{ _index: 0, Id: "Metadata/Items/Gems/SkillGemRaiseZombie" }],
+    };
+    const v = buildNodeVariants(withFlags, new Set([4739]));
+    expect(v.class.Witch?.[4739]).toMatchObject({ kind: "notable", granted_skill: "Metadata/Items/Gems/SkillGemRaiseZombie" });
   });
 
   it("ignores a swap whose source node is not on the graph", () => {
     expect(buildNodeVariants(t, new Set([23352])).class).toEqual({});
     expect(buildNodeVariants(t, new Set()).ascendancy).toEqual({});
+  });
+});
+
+describe("passive tree extraction", () => {
+  /** Minimal writer for the client's psg layout (see src/psg.ts): enough for one group of nodes. */
+  const psg = (roots: number[], groups: { x: number; y: number; hashes: { hash: number; links: number[] }[] }[]): Uint8Array => {
+    const bytes: number[] = [];
+    const u8 = (n: number) => bytes.push(n & 0xff);
+    const u32 = (n: number) => bytes.push(n & 0xff, (n >>> 8) & 0xff, (n >>> 16) & 0xff, (n >>> 24) & 0xff);
+    const f32 = (n: number) => {
+      const b = new Uint8Array(4);
+      new DataView(b.buffer).setFloat32(0, n, true);
+      bytes.push(...b);
+    };
+    u8(3);
+    u8(0);
+    u8(1);
+    u8(12); // one orbit, twelve slots
+    u32(roots.length);
+    for (const r of roots) {
+      u32(r);
+      u32(0);
+    }
+    u32(groups.length);
+    for (const g of groups) {
+      f32(g.x);
+      f32(g.y);
+      u32(0);
+      u32(0);
+      u8(0);
+      u32(g.hashes.length);
+      for (const n of g.hashes) {
+        u32(n.hash);
+        u32(0);
+        u32(0);
+        u32(n.links.length);
+        for (const l of n.links) {
+          u32(l);
+          u32(0);
+        }
+      }
+    }
+    return new Uint8Array(bytes);
+  };
+
+  const dump = (): Dump => ({
+    patch: "test",
+    tables: {
+      Stats: [
+        { _index: 0, Id: "spell_damage_+%" },
+        { _index: 1, Id: "minion_damage_+%" },
+        { _index: 2, Id: "base_maximum_energy_shield" },
+      ],
+      PassiveSkills: [
+        { _index: 0, Id: "spells18", PassiveSkillGraphId: 4739, Name: "Spell Damage", Stats: [0], Stat1Value: 10 },
+        { _index: 1, Id: "spell_and_minion_damage1", PassiveSkillGraphId: 17306, Name: "Spell and Minion Damage", Stats: [0, 1], Stat1Value: 10, Stat2Value: 10, IsNotable: true, GrantedSkill: 0 },
+        { _index: 2, Id: "energy_shield", PassiveSkillGraphId: 44871, Name: "Energy Shield", Stats: [2], Stat1Value: 10 },
+        { _index: 3, Id: "witch_start", PassiveSkillGraphId: 54447, Name: "WITCH", Stats: [] },
+        // A swap for a node that is not on the graph (the client has rows like this).
+        { _index: 4, Id: "off_graph", PassiveSkillGraphId: 55194, Name: "Armour and Energy Shield", Stats: [2], Stat1Value: 5 },
+        { _index: 5, Id: "off_graph_swap", PassiveSkillGraphId: 60001, Name: "Something Else", Stats: [2], Stat1Value: 7 },
+      ],
+      SkillGems: [{ _index: 0, BaseItemType: 0 }],
+      BaseItemTypes: [{ _index: 0, Id: "Metadata/Items/Gems/SkillGemRaiseZombie" }],
+      Characters: [
+        { _index: 0, Name: "Witch" },
+        { _index: 1, Name: "Druid" },
+      ],
+      ClassPassiveSkillOverrides: [
+        { _index: 0, CharacterToOverrideFor: 0, SkillToOverride: 0, Override: 1 },
+        { _index: 1, CharacterToOverrideFor: 1, SkillToOverride: 4, Override: 5 },
+      ],
+      Ascendancy: [],
+      AscendancyPassiveSkillOverrides: [],
+      PassiveSkillTrees: [{ _index: 0, Id: "Default", PassiveSkillGraph: "Metadata/PassiveSkillGraph" }],
+    },
+    files: new Map([
+      [
+        "Metadata/PassiveSkillGraph.psg",
+        psg([54447], [{ x: 0, y: 0, hashes: [{ hash: 54447, links: [4739] }, { hash: 4739, links: [54447, 44871] }, { hash: 44871, links: [4739] }] }]),
+      ],
+    ]),
+    enums: {},
+  });
+
+  it("writes the class's version into the tree and leaves the replacement off the graph", () => {
+    const tree = buildPassiveTrees(dump()).get("Default") as { passives: Record<number, unknown>; class_variants: Record<string, Record<number, { name: string; stats: Record<string, number> }>> };
+    expect(tree.passives[4739]).toBeDefined();
+    expect(tree.passives[17306]).toBeUndefined();
+    expect(tree.class_variants.Witch?.[4739]).toMatchObject({
+      name: "Spell and Minion Damage",
+      stats: { "spell_damage_+%": 10, "minion_damage_+%": 10 },
+      kind: "notable",
+      granted_skill: "Metadata/Items/Gems/SkillGemRaiseZombie",
+    });
+    expect(tree.class_variants.Sorceress).toBeUndefined();
+  });
+
+  it("ignores a swap whose source node is not on the graph", () => {
+    const tree = buildPassiveTrees(dump()).get("Default") as { class_variants: Record<string, Record<number, unknown>> };
+    expect(tree.class_variants.Druid).toBeUndefined();
   });
 });
 

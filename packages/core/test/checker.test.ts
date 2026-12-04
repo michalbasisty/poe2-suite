@@ -72,6 +72,14 @@ describe("summarizeListings", () => {
     expect(s.suggested?.confidence).toBe("low");
   });
 
+  it("counts sellers in the rate-converted suggestion too", () => {
+    // Ten listings from one account, in two currencies: still one opinion.
+    const many = Array.from({ length: 10 }, (_, i) => mk(100, i % 2 ? "divine" : "exalted", undefined, "whale"));
+    const s = summarizeListings(many, { rates: { exalted: 1, divine: 200 }, baseCurrency: "exalted" });
+    expect(s.suggested?.confidence).toBe("low");
+    expect(s.suggested?.amount).toBe(100);
+  });
+
   it("uses per-unit prices for stacks and converts with rates", () => {
     const s = summarizeListings([mk(10, "exalted", 10), mk(1, "divine", 100), mk(12, "exalted", 10)], {
       rates: { exalted: 1, divine: 200 },

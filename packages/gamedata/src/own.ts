@@ -317,11 +317,13 @@ function passiveStats(t: Tables, p: Row): Record<string, number> {
 }
 
 /**
- * Per-class and per-ascendancy replacement of a node's name and stats, as
- * `owner -> graph hash -> payload`. The replacement is a PassiveSkills row with no place of its own,
- * so `placed` (the hashes that are on the graph) decides what a swap can apply to.
+ * Per-class and per-ascendancy replacement of a node's payload, as `owner -> graph hash -> variant`.
+ * The replacement is a PassiveSkills row with no place of its own, so `placed` (the hashes that are
+ * on the graph) decides what a swap can apply to. A swap can also change what the node *is* (a
+ * notable turning small, or granting a skill), not only its text and numbers.
  */
 export function buildNodeVariants(t: Tables, placed: Set<number>) {
+  const kindOf = (p: Row) => (p.IsKeystone ? "keystone" : p.IsJewelSocket ? "jewel" : p.IsNotable ? "notable" : "normal");
   const collect = (rows: Row[] | undefined, owner: (o: Row) => string | undefined) => {
     const out: Record<string, Record<number, unknown>> = {};
     for (const o of rows ?? []) {
@@ -329,7 +331,14 @@ export function buildNodeVariants(t: Tables, placed: Set<number>) {
       const from = at(t.PassiveSkills, o.SkillToOverride)?.PassiveSkillGraphId;
       const to = at(t.PassiveSkills, o.Override);
       if (!who || typeof from !== "number" || !to || !placed.has(from)) continue;
-      (out[who] ??= {})[from] = { id: to.Id, name: to.Name ?? "", stats: passiveStats(t, to), icon: to.Icon_DDSFile || undefined };
+      (out[who] ??= {})[from] = {
+        id: to.Id,
+        name: to.Name ?? "",
+        stats: passiveStats(t, to),
+        icon: to.Icon_DDSFile || undefined,
+        kind: kindOf(to),
+        granted_skill: at(t.BaseItemTypes, at(t.SkillGems, to.GrantedSkill)?.BaseItemType)?.Id,
+      };
     }
     return out;
   };

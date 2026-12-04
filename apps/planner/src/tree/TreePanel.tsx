@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { usePlanner } from "../context.tsx";
 import { ATTRIBUTE_CHOICE } from "../data/types.ts";
-import { availablePoints, classesAtStart, countPoints, MAX_ASCENDANCY_POINTS, orphans } from "./logic.ts";
+import { availablePoints, classesAtStart, countPoints, MAX_ASCENDANCY_POINTS, nodeView, orphans } from "./logic.ts";
 import { TreeView } from "./TreeView.tsx";
 
 export function TreePanel() {
@@ -33,7 +33,13 @@ export function TreePanel() {
     else if (c === ATTRIBUTE_CHOICE.int) attrs.int++;
     else attrs.open++;
   }
-  const big = build.tree.nodes.map((id) => idx.get(id)).filter((n) => n && (n.kind === "notable" || n.kind === "keystone") && !n.ascendancy);
+  // Taken notables and keystones, read as the selected class reads them: some nodes carry a
+  // class-specific name and stats (Witch's start area), and the chip must show that version.
+  const big = build.tree.nodes.flatMap((id) => {
+    const n = idx.get(id);
+    if (!n || n.ascendancy || (n.kind !== "notable" && n.kind !== "keystone")) return [];
+    return [nodeView(n, cls.name, build.ascendancy)];
+  });
 
   return (
     <div className="tree-panel">
@@ -130,15 +136,16 @@ export function TreePanel() {
           Click a node to take it with the shortest path, click a taken node to remove it and what hangs off it. Right-click a
           taken attribute node to pick Str/Dex/Int, or a pick-one notable to change its option. Scroll to zoom, drag to move.
           With Clicks set to Set 1 or Set 2, clicking a taken node toggles it into that weapon set (blue / red ring); the
-          Active set decides which one the calculations use. Every class uses the same passive tree but starts at its own
-          root; the ascendancy is a second, smaller tree of its own, and the two buttons above switch between them.
+          Active set decides which one the calculations use. Every class shares one passive tree and starts at its own
+          root, but a few nodes read differently per class (Witch, Huntress, Druid), so the tree shows the version of the
+          class you play; the ascendancy is a second, smaller tree of its own, and the two buttons above switch between them.
         </p>
       </details>
       {big.length > 0 && (
         <div className="chips">
           {big.map((n) => (
-            <span key={n!.id} className={`chip ${n!.kind}`} title={n!.lines.join("\n")}>
-              {n!.name}
+            <span key={n.id} className={`chip ${n.kind}`} title={n.lines.join("\n")}>
+              {n.name}
             </span>
           ))}
         </div>

@@ -57,6 +57,21 @@ describe("character", () => {
     expect(classStartNode(gd, "Sorceress")).toBe(54447);
   });
 
+  it("applies the class's own version of a shared node in the full calculation", () => {
+    // Node 4739 is the Intelligence start for both classes: Spell Damage for Sorceress,
+    // Spell and Minion Damage for Witch. The minion is where that difference is a number.
+    const minionDps = (className: string) => {
+      const b = emptyBuild(gd.version, className);
+      b.tree = { ...b.tree, nodes: [4739] };
+      b.skills = [{ active: { skillId: "RaiseZombiePlayer", level: 1 }, supports: [] }];
+      return calcBuild(gd, b, { quiet: true }).main?.minions?.[0]?.skills?.[0]?.totalDps ?? 0;
+    };
+    const witch = minionDps("Witch");
+    const sorceress = minionDps("Sorceress");
+    expect(witch).toBeGreaterThan(sorceress);
+    expect(witch / sorceress).toBeCloseTo(1.1, 1); // 10% increased minion damage
+  });
+
   it("level 1 Witch: class data + level + attributes", () => {
     const d = calcBuild(gd, witch(), { quiet: true }).defence;
     expect(d.attributes).toEqual({ str: 7, dex: 7, int: 15 });

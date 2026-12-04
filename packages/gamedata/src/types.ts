@@ -107,10 +107,14 @@ export interface Essence {
   byClass: Record<string, EssenceEffect>;
 }
 
-/** A class's own text and stats for a tree node the whole tree shares. */
+/** A class's own payload for a tree node the whole tree shares. */
 export interface PassiveVariant {
   name: string;
   stats: Record<string, number>;
+  /** The node's kind as this class sees it: a notable can turn small, or the other way round. */
+  kind?: PassiveNode["kind"];
+  /** Skill granted to this class at this node, when the swap adds one. */
+  grantedSkill?: string;
 }
 
 export interface PassiveNode {

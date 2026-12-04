@@ -11,6 +11,10 @@ export interface TreeNodeVariant {
   stats: Record<string, number>;
   /** Game text for this variant's stats. */
   lines: string[];
+  /** The node's kind as this class reads it (a notable can turn small). */
+  kind?: NodeKind;
+  /** Skill granted to this class at this node. */
+  grantedSkill?: string;
 }
 
 export interface TreeNode {
