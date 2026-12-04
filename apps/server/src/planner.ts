@@ -6,7 +6,7 @@ import { join, resolve } from "node:path";
 import type { Hono } from "hono";
 import { calcBuild, type Build } from "@poe2/engine";
 import { GameData } from "@poe2/gamedata";
-import { decodeShareCode, fetchGggCharacter, fetchPobCode, importGggCharacter, importPob, itemFromText, ItemResolver, readBuildFile } from "@poe2/import";
+import { decodeShareCode, fetchGggCharacter, fetchPobCode, importBuildPlanner, importGggCharacter, importPob, itemFromText, ItemResolver, readBuildFile } from "@poe2/import";
 import { wikiHtml } from "./wiki.ts";
 
 const CACHE = resolve(import.meta.dirname, "../../../.cache/gamedata");
@@ -70,11 +70,12 @@ export function plannerRoutes(app: Hono): void {
       .catch(() => ({}));
     const text = (b.text ?? "").trim();
     try {
-      if (b.kind === "build" || b.kind === "share" || b.kind === "pob" || b.kind === "ggg") {
+      if (b.kind === "build" || b.kind === "share" || b.kind === "pob" || b.kind === "ggg" || b.kind === "planner") {
         if (b.kind === "build") return c.json({ build: readBuildFile(text), warnings: [], items: [] });
         if (b.kind === "share") return c.json({ build: await decodeShareCode(text), warnings: [], items: [] });
         const gd = gameData(); // throws with a clear message when there is no game data
         const resolver = itemResolver();
+        if (b.kind === "planner") return c.json({ ...importBuildPlanner(gd, text), items: [] });
         if (b.kind === "pob") {
           const code = /^https?:\/\//i.test(text) ? await fetchPobCode(text, uaFetch) : text;
           return c.json(await importPob(gd, resolver, code));
@@ -82,7 +83,7 @@ export function plannerRoutes(app: Hono): void {
         if (!b.account || !b.character) return c.json({ error: "Need the account and character name" }, 400);
         return c.json(importGggCharacter(gd, resolver, await fetchGggCharacter(b.account, b.character, uaFetch)));
       }
-      return c.json({ error: "kind must be build, share, pob or ggg" }, 400);
+      return c.json({ error: "kind must be build, share, pob, ggg or planner" }, 400);
     } catch (e) {
       return c.json({ error: (e as Error).message }, 400);
     }

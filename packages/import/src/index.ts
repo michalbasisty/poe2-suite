@@ -5,6 +5,7 @@
 //   - item text (Ctrl+C / Ctrl+Alt+C) to mod ids through the game's stat descriptions
 export * from "./codec.ts";
 export * from "./buildfile.ts";
+export * from "./buildplanner.ts";
 export * from "./statmatch.ts";
 export * from "./items.ts";
 export * from "./itemtext.ts";

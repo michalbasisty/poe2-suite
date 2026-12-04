@@ -20,7 +20,7 @@ trusted: [docs/verification.md](docs/verification.md).
 packages/core       item parser, trade client + rate limiter, stat matching, query builder, pricing
 packages/gamedata   game data from GGG's client (tree, items, mods, skills, gems, runes, essences, constants)
 packages/engine     our calculation engine: stat interpreter, hit pipeline, defences, minions
-packages/import     build file + p2s1_ share code, PoB codes, GGG characters, item text -> mod ids
+packages/import     build file + p2s1_ share code, PoB codes, GGG characters, GGG build planner files, item text -> mod ids
 packages/craft      crafting outcomes and expected cost from game data
 apps/server         local API (Hono) on 127.0.0.1:8787
 apps/web            React UI: Price check + Stash
@@ -185,7 +185,8 @@ pnpm planner        # writes apps/planner/public/data/planner-data.json, then :5
   (they keep attacking) and never billed per summon.
 - **Config**: enemy, conditions, charges and stacks.
 - **Builds**: save/load named builds; **Import / export** takes share codes, build JSON, PoB codes,
-  pobb.in links and GGG characters.
+  pobb.in links, GGG characters, and GGG **build planner files** (`.build`, the file poe.ninja's
+  *Export Build Planner file* produces — tree and skills only, no items or level).
 
 ### Sharing a build
 

@@ -374,6 +374,25 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     Declined: averaging a seller's median instead of their cheapest (cheapest is the price you can pay);
     clearing a base `grantedSkill` with a variant that has none (JSON drops `undefined`, so it would need
     a null marker for a case no data has); caching the wiki page (local tool).
+11o. **Checked against the real starypijany_vaal character (5 Dec).** The user's poe.ninja profile gives
+    the numbers the game shows for their Sorceress (Disciple of Varashta, level 96): **Life 1, Energy
+    Shield 18,711, chaos resistance 100%** — Chaos Inoculation is on, and our engine on their tree gives
+    **life 1 / chaos 100%** too, so that complaint is answered with their own character.
+    Their build's `.build` file (GGG's planner format, what poe.ninja's "Export Build Planner file"
+    produces) is now an import format: `importBuildPlanner` maps passive **ids** to hashes and gem item
+    paths to the skills they grant, derives the class from the ascendancy id, and says what the file
+    does not carry (no items, no level — level 90 assumed, gems level 20). The pasted PoB code fails its
+    zlib checksum even in the original paste, so this file is the reliable path today.
+    On their build: **125 of 129 passives map**; the other four (`energy_shield30` "Calibration",
+    `energy_shield4_`, `energy_shield1`, `energy_shield2_`) are rows in `PassiveSkills` whose graph ids
+    (21935, 33914, 57776, 60013) are **not in the 0.5.5.10 client graph at all**, not even as
+    connections — poe.ninja's export is built from a slightly different tree snapshot, so nothing is
+    missing on our side, those four simply cannot be placed.
+    DPS comparison, ours without items and at gem level 20 against the site's numbers:
+    Skeletal Brute 1,354 vs 8.8k, Sniper 1,287 vs 5.8k, Reaver 547 vs 1.5k, Contagion 145 DoT (site
+    shows a DoT figure), djinns 96 and 48 vs **67k and 19k**. The physical minions are off by the gear,
+    gem levels and quality the file cannot carry (ES 211 vs 18,711 shows the scale); the djinns are off
+    by ~700x, which is the own-damage minion scaling gap in 11h, now measured.
 13. **Planner item comparison** (3 Dec): in the Items tab, "Compare with a copied item" reads a candidate
     from the clipboard (or a text box when the browser blocks clipboard reads), calculates the build with
     the candidate in that slot through the same calc path as the sidebar, and shows Now / After / Change

@@ -303,8 +303,16 @@ function SharePanel({ build, onLoad, onNote, onNew }: { build: Build; onLoad: (b
     setNote(undefined);
     setBusy(true);
     try {
-      if (t.startsWith("{")) onLoad(readBuildFile(t));
-      else if (t.startsWith("p2s1_")) onLoad(await fromShareCode(t));
+      if (t.startsWith("{")) {
+        try {
+          onLoad(readBuildFile(t));
+        } catch (e) {
+          // GGG's build planner file (poe.ninja's export) is JSON too, and the server has the tree to
+          // read its node ids; only rethrow when it is not that shape either.
+          if (!/"passives"\s*:\s*\[/.test(t)) throw e;
+          report(await apiImport({ kind: "planner", text: t }));
+        }
+      } else if (t.startsWith("p2s1_")) onLoad(await fromShareCode(t));
       // Anything else is a PoB code, PoB XML or a pobb.in link: the server has the game data to read it.
       else report(await apiImport({ kind: "pob", text: t }));
     } catch (e) {
