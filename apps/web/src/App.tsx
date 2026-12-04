@@ -43,6 +43,9 @@ export function App() {
         <a className="tab" href="/craft/">
           Craft
         </a>
+        <a className="tab" href="/wiki">
+          Wiki
+        </a>
       </nav>
       {page === "price" ? <PriceCheckPage /> : <StashPage />}
     </>

@@ -7,6 +7,7 @@ import type { Hono } from "hono";
 import { calcBuild, type Build } from "@poe2/engine";
 import { GameData } from "@poe2/gamedata";
 import { decodeShareCode, fetchGggCharacter, fetchPobCode, importGggCharacter, importPob, itemFromText, ItemResolver, readBuildFile } from "@poe2/import";
+import { wikiHtml } from "./wiki.ts";
 
 const CACHE = resolve(import.meta.dirname, "../../../.cache/gamedata");
 
@@ -30,6 +31,14 @@ function gameData(): GameData {
 }
 
 export function plannerRoutes(app: Hono): void {
+  // The data wiki: everything the extraction carries, generated from the same GameData the tools use.
+  app.get("/wiki", (c) => {
+    try {
+      return c.html(wikiHtml(gameData()));
+    } catch (e) {
+      return c.html(`<!doctype html><meta charset="utf-8"><body style="background:#0e0c0f;color:#e9e3d7;font:15px system-ui;padding:24px"><h1>No game data yet</h1><p>${(e as Error).message}</p></body>`, 503);
+    }
+  });
   app.post("/api/planner/calc", async (c) => {
     const build = (await c.req.json()) as Build;
     if (!build || !Array.isArray(build.tree?.nodes) || !Array.isArray(build.skills)) return c.json({ error: "Not a build" }, 400);

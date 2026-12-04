@@ -8,6 +8,7 @@ Path of Exile 2 tools built on one TypeScript core and the game's own data:
 | **Stash pricer** | Import tabs, price everything, sell list, value history | same page, Stash tab |
 | **Build planner** | Full tree, items, skills, minions, our own engine | `pnpm planner` → http://localhost:5174 |
 | **Crafting overlay** | Always-on-top panel: possible mods, odds, expected cost | `pnpm overlay` or `PoE2-Crafter.cmd` |
+| **Data wiki** | Everything the extraction carries, searchable: nodes, gems, bases, uniques, runes, mods, essences, constants | `pnpm dev` → http://localhost:5173/wiki |
 | **CLI** | One price check from a terminal | `pnpm price` |
 
 The engine is our own, computed from game data — Path of Building is only an import format and an
@@ -34,7 +35,8 @@ apps/cli            `pnpm price`
 1. Install **Node 22+** once from nodejs.org (the only prerequisite; pnpm comes with it).
 2. Double-click **`Start.cmd`**. On a fresh checkout it installs dependencies, writes `.env`, downloads
    the game data, builds the web app, the planner and the craft page, runs the checks, then opens one
-   **tools window** with four tabs: **Price check · Stash · Planner · Craft**. Nothing else starts by
+   **tools window** with four tabs: **Price check · Stash · Planner · Craft**, plus **Wiki**, the data
+  reference. Nothing else starts by
    itself; the always-on-top in-game panel is opt-in from **Overlay → Open or hide** (`Alt+X`).
    A **PoE 2 tools** shortcut lands on your desktop for next time.
 

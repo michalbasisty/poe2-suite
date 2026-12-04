@@ -321,7 +321,15 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     `Rarity: Unique`, PoB writes `Rarity: UNIQUE`; only the first parsed, so pasted PoB items came back
     as "Not an equippable item (rarity Unknown)". Both cases (and Normal, Magic, Rare, Currency, Gem)
     are accepted now, and a unique's text resolves to its base with its mods.
-11l. **Keystones are no longer silent (4 Dec).** Auditing the tree the way CI was found: of the 33
+11l. **Data wiki (4 Dec).** `GET /wiki` renders everything the extraction carries — keystones (with
+    whether the engine acts on them), passive nodes including the per-class versions, ascendancy nodes,
+    gems, item bases, uniques, runes, modifiers, essences, omens and game constants — as one
+    self-contained searchable page (33,699 entries on 0.5.5.10, 4.3 MB, generated from the same
+    `GameData` the tools load, so it cannot drift). Linked from the web header and the hub menu
+    (`Ctrl+4`). Searching "Spell and Minion Damage" shows the 8% nodes with both their base text and the
+    Witch's own version. It is generated per request, not stored as a file, so a patch never leaves it
+    stale; `apps/server/src/wiki.ts` holds the model and the page.
+11m. **Keystones are no longer silent (4 Dec).** Auditing the tree the way CI was found: of the 33
     keystones on the main tree, **only Chaos Inoculation and Iron Reflexes had any behaviour**; the
     other 31 were named in `stats.ts` as a `Keystone` modifier, which meant the engine ignored them and
     nothing appeared in "not calculated" — the exact CI failure mode.

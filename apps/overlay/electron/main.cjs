@@ -151,6 +151,7 @@ function createHub() {
           { label: "Price check / Stash", accelerator: "CmdOrCtrl+1", click: () => go("http://127.0.0.1:8787/") },
           { label: "Planner", accelerator: "CmdOrCtrl+2", click: () => go("http://127.0.0.1:8787/planner/") },
           { label: "Craft", accelerator: "CmdOrCtrl+3", click: () => go("http://127.0.0.1:8787/craft/") },
+          { label: "Data wiki", accelerator: "CmdOrCtrl+4", click: () => go("http://127.0.0.1:8787/wiki") },
           { type: "separator" },
           { role: "reload" },
           { role: "toggleDevTools" },
