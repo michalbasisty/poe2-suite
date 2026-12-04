@@ -34,6 +34,11 @@ is tabular mono so columns line up and nothing jitters while prices update.
 
 ## 2. Colour tokens
 
+The values live in **`packages/ui/tokens.css`**, which the web app, the planner and the overlay import
+and the wiki inlines at render time — one file, no copies. An app that was written against an older name
+aliases it in its own stylesheet (`--gold: var(--accent)` in the overlay, `--border: var(--line)` in the
+planner) and never restates a value. Add a colour here first, then use it.
+
 | Token | Value | Use |
 |---|---|---|
 | `--bg` | `#080706` | page |

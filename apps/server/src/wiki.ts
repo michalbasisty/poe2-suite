@@ -1,5 +1,12 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import type { GameData } from "@poe2/gamedata";
 import { APPLIED_KEYSTONES } from "@poe2/engine";
+
+/**
+ * The suite's palette, read from the file the apps import, so the wiki cannot drift from them.
+ */
+const TOKENS = readFileSync(fileURLToPath(new URL("../../../packages/ui/tokens.css", import.meta.url)), "utf8");
 
 /**
  * The wiki: everything the extraction carries, rendered as one searchable page. It is generated from
@@ -177,7 +184,8 @@ export function wikiHtml(gd: GameData): string {
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PoE 2 data wiki ${gd.version}</title>
 <style>
-:root{--bg:#080706;--fg:#d8cfbc;--muted:#98876b;--line:#3b3020;--accent:#c8a86a;--card:#16120d}
+${TOKENS}
+:root{--fg:var(--text);--card:var(--panel)}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 system-ui,sans-serif}
 header{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:14px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;z-index:2}
 h1{font-size:18px;margin:0;font-weight:600}small{color:var(--muted)}

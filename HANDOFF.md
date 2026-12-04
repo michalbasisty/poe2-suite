@@ -457,6 +457,21 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     trade lookups), which the price checker itself uses for stackable items, with `StashItem` narrowed to
     a `PricedItem` that no longer carries a tab. Its tests moved to `packages/core/test/sources.test.ts`;
     229 tests pass. Entries below that describe the stash pricer are history, not current state.
+11w. **One palette, one file (5 Dec).** "Why does the UI change between the apps" had a concrete cause:
+    each of the three stylesheets declared the colour tokens by hand (`:root` copied three times), the
+    wiki had a fourth copy inline in the server, and the plate shadow, the base sizes and several control
+    colours had already drifted apart — the planner's `--shadow` was shorter than the web's, the overlay
+    had no `--shadow` at all, and the price view still used the pre-tooltip `.quote` block. Now
+    `packages/ui/tokens.css` holds the palette, the material (plate/engraved gradients, noise, shadow) and
+    the type stacks; all three apps `@import` it and keep only their old names as aliases (`--gold` in the
+    overlay, `--border`/`--panel2` in the planner), and the wiki inlines the same file at render time.
+    Leftover palette hexes in the planner, web and overlay now point at tokens; the price tab was rebuilt
+    with the same rules/verdict inset as the craft tab, and the planner's tabs are uppercase like the
+    other two strips. Verified: all three build, every `var(--x)` in the three stylesheets resolves
+    against tokens or a local alias (`check-vars`), the rendered overlay reports the shared values
+    (`--bg` #080706, `--gold` #c8a86a, the plate gradient), and screenshots of the price tab, planner and
+    wiki after the move. What still differs between apps is deliberate: 12.5 / 15 / 14 px base size for a
+    430 px panel, a page and a dense tool.
 13. **Planner item comparison** (3 Dec): in the Items tab, "Compare with a copied item" reads a candidate
     from the clipboard (or a text box when the browser blocks clipboard reads), calculates the build with
     the candidate in that slot through the same calc path as the sidebar, and shows Now / After / Change

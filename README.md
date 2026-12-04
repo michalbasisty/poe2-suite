@@ -21,6 +21,7 @@ packages/gamedata   game data from GGG's client (tree, items, mods, skills, gems
 packages/engine     our calculation engine: stat interpreter, hit pipeline, defences, minions
 packages/import     build file + p2s1_ share code, PoB codes, GGG characters, GGG build planner files, item text -> mod ids
 packages/craft      crafting outcomes and expected cost from game data
+packages/ui         tokens.css: the one palette every surface imports (see DESIGN.md)
 apps/server         local API (Hono) on 127.0.0.1:8787
 apps/web            React UI: Price check
 apps/planner        React UI: the build planner

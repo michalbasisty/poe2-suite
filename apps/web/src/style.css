@@ -1,35 +1,8 @@
 /* poe2-suite web: see DESIGN.md. One accent, brass on soot, mono numbers. */
+@import "../../../packages/ui/tokens.css";
+
+/* The page's base size; the palette and material come from the shared tokens. */
 :root {
-  --bg: #080706;
-  --bg-soft: #0f0d0b;
-  --panel: #16120d;
-  --panel-2: #1f1a13;
-  --line: #3b3020;
-  --line-strong: #57482d;
-  --inset-line: #2e2519;
-  --text: #d8cfbc;
-  --muted: #98876b;
-  --dim: #6b5a35;
-  --accent: #c8a86a;
-  --accent-bright: #e8d5a3;
-  --accent-soft: rgba(200, 168, 106, 0.12);
-  --accent-line: rgba(200, 168, 106, 0.42);
-  --good: #86b56a;
-  --bad: #c9605a;
-  --warn: #e0ac53;
-  --normal: #c8c8c8;
-  --magic: #8888ff;
-  --rare: #ffff77;
-  --unique: #af6025;
-  --gem: #3fb3a3;
-  --engraved: linear-gradient(180deg, #2b2318, #141009);
-  --plate: linear-gradient(180deg, #1d1812, #0d0b09 70%);
-  --font-display: "Palatino Linotype", Palatino, "Iowan Old Style", Georgia, serif;
-  --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-mono: "Cascadia Mono", Consolas, ui-monospace, "SF Mono", monospace;
-  --shadow: 0 0 0 1px #060505, inset 0 1px 0 rgba(232, 213, 163, 0.16), inset 0 0 50px rgba(0, 0, 0, 0.75), 0 16px 40px rgba(0, 0, 0, 0.65);
-  --ease: 140ms cubic-bezier(0.2, 0.7, 0.3, 1);
-  color-scheme: dark;
   font-family: var(--font-ui);
   font-size: 15px;
 }
@@ -38,7 +11,7 @@
 body {
   margin: 0;
   background:
-    radial-gradient(900px 420px at 50% -180px, rgba(201, 164, 92, 0.08), transparent 70%),
+    radial-gradient(900px 420px at 50% -180px, var(--accent-wash), transparent 70%),
     var(--bg);
   color: var(--text);
   -webkit-font-smoothing: antialiased;
@@ -306,7 +279,7 @@ kbd {
   padding: 10px 12px;
   border-left: 2px solid var(--bad);
   background: rgba(210, 101, 90, 0.08);
-  color: #eab9b2;
+  color: var(--bad-soft);
   font-size: 13px;
 }
 .note { margin-top: 10px; color: var(--muted); font-size: 12.5px; }
@@ -408,10 +381,10 @@ tr.unpriced td { color: var(--dim); }
 /* A result whose inputs no longer match, and bars that say so. */
 .result.stale { opacity: 0.72; }
 .warn-bar {
-  background: rgba(210, 101, 90, 0.08);
-  border: 1px solid rgba(210, 101, 90, 0.28);
+  background: rgba(201, 96, 90, 0.08);
+  border: 1px solid rgba(201, 96, 90, 0.28);
   border-left: 2px solid var(--bad);
-  color: #eab9b2;
+  color: var(--bad-soft);
   border-radius: 4px;
   padding: 6px 10px;
   margin: 6px 0;

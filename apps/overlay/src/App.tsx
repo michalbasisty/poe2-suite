@@ -484,61 +484,72 @@ function PriceView({ text, league, parsed }: { text: string; league: string; par
   const listings = (state.result?.summary?.listings ?? []).slice(0, 5);
   return (
     <section className="panel-view">
-      <header className="view-head">
+      <div className="rule" style={{ marginTop: 0 }} />
+      <div className="item-head">
         <h1 className={`rarity-${(parsed?.rarity ?? "normal").toLowerCase()}`}>
           {parsed?.name && <span className="name">{parsed.name}</span>}
           <span className="base">{parsed?.baseType ?? "item"}</span>
         </h1>
-        <span className="ilvl" title="Item level">
-          i{parsed?.itemLevel ?? "?"}
-        </span>
-      </header>
-      <p className="item-meta">
-        <span>{parsed?.rarity}</span>
-        <span>{parsed?.itemClass}</span>
-      </p>
-      <div className="price-row">
-        <button className="primary price-run" onClick={() => void run()} disabled={state.busy}>
-          {state.busy ? "Pricing…" : "Price this item"}
-        </button>
-        <span className="meta">{league}</span>
       </div>
+      <div className="rule" />
+      <div className="item-meta">
+        <span className={`r-${(parsed?.rarity ?? "normal").toLowerCase()}`}>{parsed?.rarity ?? "normal"}</span>
+        <span>{parsed?.itemClass}</span>
+        {parsed?.itemLevel !== undefined && <span>ilvl {parsed.itemLevel}</span>}
+        <span>{league}</span>
+      </div>
+
+      {/* The same verdict inset the craft view uses: one number, what backs it, one way to ask again. */}
+      <div className="verdict">
+        <div className="verdict-price">
+          {state.busy ? (
+            <span className="verdict-wait">pricing…</span>
+          ) : suggested ? (
+            <>
+              <span className="verdict-amount">~{Number(suggested.amount.toPrecision(3))}</span>
+              <small>{suggested.currency}</small>
+            </>
+          ) : (
+            <span className="verdict-wait">{state.error ? "no price" : "—"}</span>
+          )}
+        </div>
+        <div className="verdict-side">
+          {suggested && <span className={`badge conf-${suggested.confidence}`}>{suggested.confidence}</span>}
+          <span className="verdict-meta" title={state.error ?? ""}>
+            {state.error
+              ? "API offline"
+              : state.busy || !suggested
+                ? "asking prices"
+                : `${state.result?.total ?? 0} listings${state.result?.relaxed ? " · relaxed" : ""}`}
+          </span>
+        </div>
+        <button className="ghost verdict-btn price-run" onClick={() => void run()} disabled={state.busy} title="Price this item again">
+          {state.busy ? "…" : suggested ? "Re-price" : "Price it"}
+        </button>
+      </div>
+
       {state.error && <p className="price-error">{state.error}</p>}
-      {state.result && (
-        <>
-          <div className="quote">
-            {suggested ? (
-              <>
-                <div className="quote-amount">
-                  ~{Number(suggested.amount.toPrecision(3))} <small>{suggested.currency}</small>
-                </div>
-                <div className="quote-meta">
-                  {suggested.confidence} confidence · {state.result.total ?? 0} listings
-                  {state.result.relaxed ? " · relaxed to 60% of the mods" : ""}
-                </div>
-              </>
-            ) : (
-              <div className="quote-none">{state.result.total === 0 ? "No listings match these filters" : "Listings found, none priced"}</div>
-            )}
-          </div>
-          {listings.length > 0 && (
-            <ol className="listing-mini">
-              {listings.map((l, i) => (
-                <li key={i} className={l.outlier ? "outlier" : ""}>
-                  <span className="amount">
-                    {l.amount} {l.currency}
-                  </span>
-                  <span className="seller">{l.account}</span>
-                </li>
-              ))}
-            </ol>
-          )}
-          {state.result.tradeLink && (
-            <a className="trade-link" href={state.result.tradeLink} target="_blank" rel="noreferrer">
-              Open the search on the trade site
-            </a>
-          )}
-        </>
+      {state.result && !suggested && !state.error && (
+        <p className="verdict-meta" style={{ marginTop: 6 }}>
+          {state.result.total === 0 ? "No listings match these filters" : "Listings found, none priced"}
+        </p>
+      )}
+      {listings.length > 0 && (
+        <ol className="listing-mini">
+          {listings.map((l, i) => (
+            <li key={i} className={l.outlier ? "outlier" : ""}>
+              <span className="amount">
+                {l.amount} {l.currency}
+              </span>
+              <span className="seller">{l.account}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+      {state.result?.tradeLink && (
+        <a className="trade-link" href={state.result.tradeLink} target="_blank" rel="noreferrer">
+          Open the search on the trade site
+        </a>
       )}
     </section>
   );

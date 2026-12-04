@@ -1,38 +1,11 @@
 /* poe2-suite planner: see DESIGN.md. Same tokens as the web app; app shell, not a page. */
+@import "../../../packages/ui/tokens.css";
+
+/* The planner's names for the shared tokens, and its own base size for a dense tool. */
 :root {
-  --bg: #080706;
-  --bg-soft: #0f0d0b;
-  --panel: #16120d;
-  --panel2: #1f1a13;
-  --border: #3b3020;
-  --border-strong: #57482d;
-  --inset-line: #2e2519;
-  --text: #d8cfbc;
-  --muted: #98876b;
-  --dim: #6b5a35;
-  --accent: #c8a86a;
-  --accent-bright: #e8d5a3;
-  --accent-soft: rgba(200, 168, 106, 0.12);
-  --accent-line: rgba(200, 168, 106, 0.42);
-  --bad: #c9605a;
-  --good: #86b56a;
-  --warn: #e0ac53;
-  --normal: #c8c8c8;
-  --magic: #8888ff;
-  --rare: #ffff77;
-  --unique: #af6025;
-  --fire: #e0784f;
-  --cold: #6aa6d8;
-  --lightning: #e5cf5c;
-  --chaos: #b06ad0;
-  --engraved: linear-gradient(180deg, #2b2318, #141009);
-  --plate: linear-gradient(180deg, #1d1812, #0d0b09 70%);
-  --font-display: "Palatino Linotype", Palatino, "Iowan Old Style", Georgia, serif;
-  --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-mono: "Cascadia Mono", Consolas, ui-monospace, "SF Mono", monospace;
-  --shadow: 0 0 0 1px #060505, inset 0 1px 0 rgba(232, 213, 163, 0.16), 0 14px 34px rgba(0, 0, 0, 0.6);
-  --ease: 140ms cubic-bezier(0.2, 0.7, 0.3, 1);
-  color-scheme: dark;
+  --panel2: var(--panel-2);
+  --border: var(--line);
+  --border-strong: var(--line-strong);
   font-family: var(--font-ui);
   font-size: 14px;
 }
@@ -41,7 +14,7 @@ html, body, #root { height: 100%; }
 body {
   margin: 0;
   background:
-    radial-gradient(900px 420px at 40% -220px, rgba(200, 168, 106, 0.07), transparent 70%),
+    radial-gradient(900px 420px at 40% -220px, var(--accent-wash), transparent 70%),
     var(--bg);
   color: var(--text);
   -webkit-font-smoothing: antialiased;
@@ -107,7 +80,7 @@ label.check, label.inline { flex-direction: row; align-items: center; gap: 6px; 
 .meta { color: var(--muted); font-size: 12px; line-height: 1.55; }
 .bad { color: var(--bad); }
 .good { color: var(--good); }
-.fire { color: var(--fire); } .cold { color: var(--cold); } .lightning { color: var(--lightning); } .chaos { color: var(--chaos); } .physical { color: #c9c0b4; }
+.fire { color: var(--fire); } .cold { color: var(--cold); } .lightning { color: var(--lightning); } .chaos { color: var(--chaos); } .physical { color: var(--physical); }
 .center { margin: 80px auto; max-width: 560px; text-align: center; }
 .center h2 { font-family: var(--font-display); font-weight: 500; }
 pre { background: var(--bg-soft); border: 1px solid var(--border); padding: 10px; border-radius: 6px; }
@@ -149,11 +122,11 @@ pre { background: var(--bg-soft); border: 1px solid var(--border); padding: 10px
 }
 .badge.good { color: var(--good); border-color: rgba(134, 181, 106, 0.45); }
 .warn-bar {
-  background: rgba(210, 101, 90, 0.08);
-  border: 1px solid rgba(210, 101, 90, 0.28);
+  background: rgba(201, 96, 90, 0.08);
+  border: 1px solid rgba(201, 96, 90, 0.28);
   border-left: 2px solid var(--bad);
-  color: #eab9b2;
-  border-radius: 4px;
+  color: var(--bad-soft);
+  border-radius: 2px;
   padding: 6px 10px;
   margin: 6px 0;
   font-size: 12.5px;
@@ -239,8 +212,11 @@ pre { background: var(--bg-soft); border: 1px solid var(--border); padding: 10px
   color: var(--muted);
   border: none;
   border-radius: 0;
-  border-bottom: 2px solid transparent;
+  border-bottom: 1px solid transparent;
+  font-size: 12px;
   font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   padding: 0 14px;
   white-space: nowrap;
 }
@@ -288,7 +264,7 @@ pre { background: var(--bg-soft); border: 1px solid var(--border); padding: 10px
 .sidebar h4 { margin-top: 18px; }
 .stat-row { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; font-size: 13px; }
 .stat-row .label { color: var(--muted); }
-.warnings { font-size: 12px; color: #eab9b2; line-height: 1.5; }
+.warnings { font-size: 12px; color: var(--bad-soft); line-height: 1.5; }
 .small-print { margin-top: 12px; }
 .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .num.link { cursor: pointer; border-bottom: 1px dotted var(--border-strong); }
@@ -333,7 +309,7 @@ pre { background: var(--bg-soft); border: 1px solid var(--border); padding: 10px
   z-index: 5;
 }
 .tip-name { font-weight: 600; color: var(--text); margin-bottom: 4px; }
-.tip-name.notable { color: #e2c070; } .tip-name.keystone { color: #d8a0f0; } .tip-name.jewel { color: #7fd0d0; }
+.tip-name.notable { color: var(--accent-bright); } .tip-name.keystone { color: #d8a0f0; } .tip-name.jewel { color: #7fd0d0; }
 .tip-line { color: #9fb8e8; }
 .tip-hint { margin-top: 6px; color: var(--muted); font-size: 12px; }
 .tip-delta { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--border); }
@@ -392,7 +368,7 @@ pre { background: var(--bg-soft); border: 1px solid var(--border); padding: 10px
 .slot.active { border-color: var(--accent-line); background: var(--accent-soft); }
 .slot-name { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
 .slot-item { font-size: 13px; }
-.slot.magic .slot-item { color: #8888ff; } .slot.rare .slot-item { color: #e8d35a; } .slot.unique .slot-item { color: #d08a4a; } .slot.empty .slot-item { color: var(--dim); }
+.slot.magic .slot-item { color: var(--magic); } .slot.rare .slot-item { color: var(--rare); } .slot.unique .slot-item { color: var(--unique); } .slot.empty .slot-item { color: var(--dim); }
 .editor { flex: 1; min-width: 0; background: var(--plate); border: 1px solid var(--border); border-radius: 2px; box-shadow: var(--shadow); padding: 14px 16px; }
 .base-list, .mod-list { display: flex; flex-direction: column; gap: 3px; max-height: 360px; overflow: auto; margin-top: 10px; }
 .base-row, .mod-option { display: flex; justify-content: space-between; gap: 12px; text-align: left; border: 1px solid transparent; background: transparent; color: var(--text); font-weight: 400; }
@@ -480,7 +456,7 @@ tbody tr:hover td { background: rgba(255, 255, 255, 0.012); }
 .num-col { width: 84px; text-align: right; font-variant-numeric: tabular-nums; font-family: var(--font-mono); }
 
 /* ---- not calculated --------------------------------------------------- */
-.nc-table code { font-family: var(--font-mono); font-size: 11.5px; color: #c3b48f; }
+.nc-table code { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); }
 
 @media (max-width: 900px) {
   .layout { display: block; }
