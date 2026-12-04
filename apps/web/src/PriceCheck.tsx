@@ -78,6 +78,7 @@ export function PriceCheckPage() {
         <h1>Price check</h1>
         {mock && <span className="badge warn">Mock data, not real prices</span>}
       </header>
+      <p className="lead">Paste an item and see what the league asks for it — the price, the sellers behind it, and the search it came from.</p>
 
       <section className="input">
         <textarea
@@ -117,6 +118,28 @@ export function PriceCheckPage() {
       </section>
 
       {error && <p className="error">{error}</p>}
+
+      {!result && !error && (
+        <section className="empty">
+          <h3>How it works</h3>
+          <ol>
+            <li>
+              Hover an item in game and press <kbd>Ctrl</kbd> <kbd>C</kbd>.
+            </li>
+            <li>
+              Paste it above with <kbd>Ctrl</kbd> <kbd>V</kbd>, or press <strong>Paste from clipboard</strong>.
+            </li>
+            <li>
+              Check the league and the mod threshold, then <strong>{direct ? "Price check" : "Build search"}</strong>. Every price
+              comes with the listings it was read from.
+            </li>
+          </ol>
+          <p className="meta">
+            In game, the overlay does the same in one key: <kbd>Alt</kbd> <kbd>D</kbd> prices whatever you hover, <kbd>Alt</kbd>{" "}
+            <kbd>X</kbd> reads an item you already copied.
+          </p>
+        </section>
+      )}
 
       {result && (
         <section className={`result ${stale ? "stale" : ""}`}>

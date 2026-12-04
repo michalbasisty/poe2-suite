@@ -403,7 +403,29 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     created from `DESIGN.md` and one overlay screen generated (brass on soot, 420 px panel: item header,
     price verdict with confidence, matched-mod rows, currency chips, hotkey footer). The generated image
     cannot be pulled through this session (its download needs Stitch's own sign-in), so the design stays
-    in Stitch for review; the panel itself is unchanged until a direction is picked.
+    in Stitch for review; 11r is what was built from that direction.
+11r. **The redesign, done and checked against the running app (5 Dec).** The user picked a whole-suite pass.
+    - **Overlay (the in-game panel) now has the Stitch anatomy**: serif rarity-coloured item name with a
+      rarity chip, one plate for the verdict (big mono brass number, confidence badge, listing count,
+      re-check button), mod rows that say `matched` / `not on any mod` on the right, currency chips
+      numbered with their `1–9` key, and a small-caps hotkey footer (`Alt D price`, `Alt X hide`,
+      `Alt Z clicks`, `1–9 currency`). Verified by running the real Electron panel against the live API
+      and screenshotting it: an item copied to the clipboard, `Alt+X`, and the panel showed `~15 divine`,
+      `LOW`, `13 listings · relaxed`, four matched mods and priced currency chips — all from one press.
+    - **It now prices on load.** The verdict is the point of the panel, so a new item is priced as soon
+      as the clipboard hands it over (`Alt+D`/`Alt+X` are the only ways it changes, so this is still one
+      rate-limited request per press). The button became `Re-check`.
+    - **Web (price check)** got the shell it never had: the input and settings sit on one plate, two
+      columns above 900px and stacked below, with a lead line under the title and a "How it works" panel
+      in place of the empty page below the textarea. At 390px the nav no longer wraps the wordmark or
+      pushes a page-wide horizontal scrollbar.
+    - **One palette**: `DESIGN.md`'s colour table carries the values that shipped (deeper page, lifted
+      panels, brighter text, warmer brass) and documents the overlay's alias names, so the contract file
+      is true again.
+    - **Not changed, on purpose**: the planner's shell (topbar, tabs, tree canvas, stats sidebar) already
+      follows the same vocabulary and its screens are dense tools, not brochure pages; rewriting the tree
+      view for looks would risk the one screen that must stay exact. Screenshots of all three surfaces
+      are in `.openchamber/screenshots/`.
 13. **Planner item comparison** (3 Dec): in the Items tab, "Compare with a copied item" reads a candidate
     from the clipboard (or a text box when the browser blocks clipboard reads), calculates the build with
     the candidate in that slot through the same calc path as the sidebar, and shows Now / After / Change

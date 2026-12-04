@@ -88,7 +88,13 @@ export function App() {
   const [prices, setPrices] = useState<Map<string, number>>(new Map());
   const [priceError, setPriceError] = useState("");
   const [target, setTarget] = useState<{ currency: string; text: string; chance: number }>();
-  const [priceState, setPriceState] = useState<{ busy?: boolean; text?: string; error?: string }>({});
+  const [priceState, setPriceState] = useState<{
+    busy?: boolean;
+    suggested?: { amount: number; currency: string; confidence: string };
+    total?: number;
+    relaxed?: boolean;
+    error?: string;
+  }>({});
 
   useEffect(() => {
     fetch("./craft-data.json")
@@ -161,16 +167,17 @@ export function App() {
     setPriceState({ busy: true });
     try {
       const r = await window.overlay?.price?.(text, league);
-      const s = r?.summary?.suggested;
-      setPriceState({
-        text: s
-          ? `~${Number(s.amount.toPrecision(3))} ${s.currency} · ${r?.total ?? 0} listings${r?.relaxed ? " · relaxed" : ""} · ${s.confidence}`
-          : "No priced listings",
-      });
+      setPriceState({ suggested: r?.summary?.suggested, total: r?.total ?? 0, relaxed: r?.relaxed });
     } catch (e) {
-      setPriceState({ error: `${(e as Error).message} - is the local API running (pnpm dev)?` });
+      setPriceState({ error: `${(e as Error).message} — is the local API running (pnpm dev)?` });
     }
   };
+
+  // A new item is priced the moment it lands: the verdict is the reason the panel exists, and the
+  // clipboard only changes on a key press, so this is still one request per press on the rate-limited path.
+  useEffect(() => {
+    if (text.trim() && parsed) void checkPrice();
+  }, [text, league]);
 
   // 1-9 switch currency, so the panel can be used without the mouse.
   useEffect(() => {
@@ -311,15 +318,45 @@ export function App() {
                 {parsed.name && <span className="name">{parsed.name}</span>}
                 <span className="base">{parsed.baseType}</span>
               </h1>
-              <span className="ilvl" title="Item level">
-                i{state.ilvl}
-              </span>
+              <span className={`badge r-${(parsed.rarity ?? "normal").toLowerCase()}`}>{parsed.rarity ?? "normal"}</span>
             </div>
             <div className="item-meta">
-              <span>{parsed.rarity}</span>
               <span>{base.itemClass}</span>
+              <span title="Item level">ilvl {state.ilvl}</span>
               {parsed.corrupted && <span className="corrupt">corrupted</span>}
             </div>
+
+            {/* The verdict: the one number the panel exists for, with what backs it. */}
+            <div className="verdict">
+              <div className="verdict-price">
+                {priceState.busy ? (
+                  <span className="verdict-wait">pricing…</span>
+                ) : priceState.suggested ? (
+                  <>
+                    <span className="verdict-amount">~{Number(priceState.suggested.amount.toPrecision(3))}</span>
+                    <small>{priceState.suggested.currency}</small>
+                  </>
+                ) : (
+                  <span className="verdict-wait">{priceState.error ? "no price" : "—"}</span>
+                )}
+              </div>
+              <div className="verdict-side">
+                {priceState.suggested && (
+                  <span className={`badge conf-${priceState.suggested.confidence}`}>{priceState.suggested.confidence}</span>
+                )}
+                <span className="verdict-meta" title={priceState.error ?? ""}>
+                  {priceState.error
+                    ? "API offline"
+                    : priceState.busy || !priceState.suggested
+                      ? "asking prices"
+                      : `${priceState.total ?? 0} listings${priceState.relaxed ? " · relaxed" : ""}`}
+                </span>
+              </div>
+              <button className="ghost verdict-btn" onClick={() => void checkPrice()} disabled={priceState.busy} title="Price this item again">
+                {priceState.busy ? "…" : priceState.suggested ? "Re-check" : "Check price"}
+              </button>
+            </div>
+
             <div className="slots">
               <SlotGroup label="Prefix" used={affixes.prefixes} max={affixes.maxPrefixes} />
               <SlotGroup label="Suffix" used={affixes.suffixes} max={affixes.maxSuffixes} />
@@ -335,31 +372,27 @@ export function App() {
                       {m.gen === "prefix" ? "P" : m.gen === "suffix" ? "S" : "?"}
                     </span>
                     <span>{m.text}</span>
+                    <span className="item-mod-state">{m.matched ? "matched" : "not on any mod"}</span>
                   </div>
                 ))}
               </div>
             )}
-            <div className="price-row">
-              <button className="ghost price-btn" onClick={() => void checkPrice()} disabled={priceState.busy}>
-                {priceState.busy ? "Pricing…" : "Check price"}
-              </button>
-              {priceState.text && <span className="price-text">{priceState.text}</span>}
-              {priceState.error && <span className="price-error">{priceState.error}</span>}
-            </div>
           </section>
 
           <nav className="currencies" aria-label="Currency">
-            {outcomes.map((o) => (
+            {outcomes.map((o, i) => (
               <button
                 key={o.id}
                 className={`currency ${o.id === outcome?.id ? "active" : ""}`}
                 aria-pressed={o.id === outcome?.id}
+                title={`${o.label}${i < 9 ? ` (${i + 1})` : ""}`}
                 onClick={() => {
                   setSelected(o.id);
                   setFilter("");
                   setTarget(undefined);
                 }}
               >
+                {i < 9 && <span className="currency-key">{i + 1}</span>}
                 <span className="currency-name">{SHORT[o.id] ?? o.label.replace(/ Orb$/, "")}</span>
                 <span className="currency-count">
                   {o.adds ? groupMods(o.adds).length : o.essences ? o.essences.length : o.removes ? o.removes.length : "reroll"}
@@ -387,18 +420,28 @@ export function App() {
       {view === "stash" && <StashView league={league} />}
 
       <footer className="foot">
-        <span>{view === "craft" ? "chances are weight shares" : view === "price" ? "trade prices, rate limited" : "same store as the browser page"}</span>
-        <span>
-          {inHub ? (
-            "Open the panel from Overlay → Open or hide"
-          ) : (
-            <>
-              <kbd>Alt</kbd>
-              <kbd>X</kbd> hide · <kbd>Alt</kbd>
-              <kbd>Z</kbd> clicks
-            </>
-          )}
+        <span className="foot-note">
+          {view === "craft" ? "weight shares" : view === "price" ? "trade prices, rate limited" : "same store as the browser page"}
         </span>
+        {inHub ? (
+          <span className="foot-key">Overlay → Open or hide</span>
+        ) : (
+          <>
+            <span className="foot-key">
+              <kbd>Alt</kbd>
+              <kbd>D</kbd> price
+            </span>
+            <span className="foot-key">
+              <kbd>Alt</kbd>
+              <kbd>X</kbd> hide
+            </span>
+            <span className="foot-key">
+              <kbd>Alt</kbd>
+              <kbd>Z</kbd> clicks
+            </span>
+            {view === "craft" && <span className="foot-key">1–9 currency</span>}
+          </>
+        )}
       </footer>
     </div>
   );

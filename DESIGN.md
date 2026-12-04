@@ -30,21 +30,24 @@ number is tabular mono so columns line up and nothing jitters while prices updat
 
 | Token | Value | Use |
 |---|---|---|
-| `--bg` | `#0e0c0f` | page |
-| `--bg-soft` | `#131013` | inset fields, tracks |
-| `--panel` | `#1a171c` | raised surface |
-| `--panel-2` | `#211d23` | nested surface, hover |
-| `--line` | `#2e2833` | hairline separators |
-| `--line-strong` | `#3b3441` | hovered/focused edges |
-| `--text` | `#e9e3d7` | primary text |
-| `--muted` | `#9b9288` | secondary text |
-| `--dim` | `#6f6861` | disabled, meta |
-| `--accent` | `#c9a45c` | the only accent: primary buttons, active tab, prices |
-| `--accent-soft` | `rgba(201,164,92,.14)` | accent wash behind active items |
-| `--accent-line` | `rgba(201,164,92,.45)` | accent hairlines |
+| `--bg` | `#0b0a0c` | page |
+| `--bg-soft` | `#121013` | inset fields, tracks |
+| `--panel` | `#19161a` | raised surface |
+| `--panel-2` | `#231f24` | nested surface, hover |
+| `--line` | `#332d36` | hairline separators |
+| `--line-strong` | `#463e4a` | hovered/focused edges |
+| `--text` | `#f0eae0` | primary text |
+| `--muted` | `#a39a90` | secondary text |
+| `--dim` | `#726a64` | disabled, meta |
+| `--accent` | `#d3ab62` | the only accent: primary buttons, active tab, prices |
+| `--accent-soft` | `rgba(211,171,98,.16)` | accent wash behind active items |
+| `--accent-line` | `rgba(211,171,98,.5)` | accent hairlines |
 | `--good` | `#86b56a` | gains, high confidence |
 | `--bad` | `#d2655a` | losses, errors |
-| `--warn` | `#d9a44c` | mock data, unverified |
+| `--warn` | `#e0ac53` | mock data, unverified |
+
+The overlay keeps its own names for the same values (`--gold` = `--accent`, `--bg-2` = `--panel`,
+`--gold-soft` = an accent wash); one palette, three stylesheets, no shared bundling.
 
 Damage types (planner only): fire `#e0784f`, cold `#6aa6d8`, lightning `#e5cf5c`, chaos `#b06ad0`,
 physical `#c9c0b4`. Status colours never carry meaning alone: text or an icon says the same thing.
@@ -91,6 +94,9 @@ Numbers are always mono and tabular. No text below 11px. Paragraphs cap at `68ch
 | `.plate` (panel) | `--panel`, 1px `--line`, 8px radius, inset highlight | static; hover only when the plate is clickable |
 | `.tabs` | underline tabs, 44px tall | active = accent text + 2px accent underline; hover = text brightens |
 | `.badge` | 4px radius, 11px, uppercase tracking | tone: neutral / good / warn / bad |
+| `.verdict` (overlay and web) | one plate: the price in mono accent at 25–40px, a confidence badge and a listing count stacked to its right, the re-check button at the end | busy → `pricing…` in place of the number; no price → `—`, API offline → `API offline`; never a spinner |
+| mod row | 3 columns: side glyph (P/S), the line, the match state right-aligned in 9.5px caps | `matched` in `--dim`, anything else in `--warn` |
+| `.chip` with a key | a 9px mono key number leads the chip when the chip has a `1–9` shortcut | the active chip's key turns accent |
 | table | hairline rows, mono numbers right-aligned | row hover `--panel`; `outlier` dimmed + struck |
 | `.chip` | 4px radius, not a pill | remove button appears on hover |
 | empty state | one sentence + one action, centred in 32px padding | replaces a blank panel |
