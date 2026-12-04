@@ -177,13 +177,13 @@ export function wikiHtml(gd: GameData): string {
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PoE 2 data wiki ${gd.version}</title>
 <style>
-:root{--bg:#0b0a0c;--fg:#f0eae0;--muted:#a39a90;--line:#332d36;--accent:#d3ab62;--card:#19161a}
+:root{--bg:#080706;--fg:#d8cfbc;--muted:#98876b;--line:#3b3020;--accent:#c8a86a;--card:#16120d}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 system-ui,sans-serif}
 header{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:14px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;z-index:2}
 h1{font-size:18px;margin:0;font-weight:600}small{color:var(--muted)}
-input{flex:1;min-width:240px;background:var(--card);border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:9px 12px;font:inherit}
+input{flex:1;min-width:240px;background:var(--card);border:1px solid var(--line);color:var(--fg);border-radius:2px;padding:9px 12px;font:inherit}
 nav{display:flex;gap:6px;flex-wrap:wrap;padding:12px 20px;border-bottom:1px solid var(--line)}
-nav button{background:var(--card);border:1px solid var(--line);color:var(--fg);border-radius:99px;padding:4px 12px;font:inherit;cursor:pointer}
+nav button{background:var(--card);border:1px solid var(--line);color:var(--fg);border-radius:2px;padding:4px 12px;font:inherit;cursor:pointer}
 nav button.on{border-color:var(--accent);color:var(--accent)}
 main{padding:8px 20px 60px}section{margin:26px 0}h2{font-size:16px;margin:0 0 2px}section p{color:var(--muted);margin:0 0 10px;font-size:13px}
 table{width:100%;border-collapse:collapse;font-size:14px}td{padding:6px 10px;border-top:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}

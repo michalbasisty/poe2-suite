@@ -154,7 +154,7 @@ export function PriceCheckPage() {
           )}
           <div className="item">
             <h2>
-              {result.item.name && <span>{result.item.name} </span>}
+              {result.item.name && <span className={`r-${result.item.rarity.toLowerCase()}`}>{result.item.name} </span>}
               <span className="base">{result.item.baseType}</span>
             </h2>
             <p className="meta">

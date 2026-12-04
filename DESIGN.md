@@ -17,37 +17,45 @@ like one tool instead of three prototypes.
 
 ## 1. Direction
 
-**Brass on soot.** Warm near-black surfaces, one aged-brass accent, parchment text. The signature
-material is a *metal edge*: every raised surface gets a 1px inner highlight on top and a tinted shadow
-below, so panels read as plates rather than rounded boxes. No glows, no gradients except a single
-low-contrast radial wash behind the page's top edge, no purple.
+**Wraeclast material.** The suite copies the game's own grammar, not a web dashboard's: *carved plates*
+(dark vertical gradient, 1px bronze edge, inner shadow, 2px corners, corner tags), *gold rules* that fade
+at both ends with a diamond at the centre, *rarity name plates* with a soft glow, *circular sockets*
+instead of pill chips, small-caps letterspaced labels, and a faint noise so a surface reads as material
+rather than as fill.
+
+Nothing is rounded past 3px. A card never sits inside a card: a nested surface is a **carved inset**
+(sunken, darker, inner shadow) or a rule — never a second border with its own radius. The single
+low-contrast radial wash behind a page's top edge stays; gradients otherwise exist only to make a plate
+read as lit from above.
 
 The typographic idea: **serif for names, sans for controls, mono for numbers.** Palatino-class display
-type on the wordmark and page titles gives the game's antiquarian feel; the UI stays a tool; every
-number is tabular mono so columns line up and nothing jitters while prices update.
+type on item names and page titles gives the game's antiquarian feel; the UI stays a tool; every number
+is tabular mono so columns line up and nothing jitters while prices update.
 
 ## 2. Colour tokens
 
 | Token | Value | Use |
 |---|---|---|
-| `--bg` | `#0b0a0c` | page |
-| `--bg-soft` | `#121013` | inset fields, tracks |
-| `--panel` | `#19161a` | raised surface |
-| `--panel-2` | `#231f24` | nested surface, hover |
-| `--line` | `#332d36` | hairline separators |
-| `--line-strong` | `#463e4a` | hovered/focused edges |
-| `--text` | `#f0eae0` | primary text |
-| `--muted` | `#a39a90` | secondary text |
-| `--dim` | `#726a64` | disabled, meta |
-| `--accent` | `#d3ab62` | the only accent: primary buttons, active tab, prices |
-| `--accent-soft` | `rgba(211,171,98,.16)` | accent wash behind active items |
-| `--accent-line` | `rgba(211,171,98,.5)` | accent hairlines |
+| `--bg` | `#080706` | page |
+| `--bg-soft` | `#0f0d0b` | inset fields, sunken tracks |
+| `--panel` | `#16120d` | raised plate |
+| `--panel-2` | `#1f1a13` | nested surface, hover |
+| `--line` | `#3b3020` | plate edge, hairline separators |
+| `--line-strong` | `#57482d` | hovered/focused edges |
+| `--text` | `#d8cfbc` | primary text |
+| `--muted` | `#98876b` | secondary text |
+| `--dim` | `#6b5a35` | disabled, meta, rule ends |
+| `--accent` | `#c8a86a` | the only accent: borders, active tab, markers |
+| `--accent-bright` | `#e8d5a3` | prices and figures — brighter than the border brass |
+| `--accent-soft` | `rgba(200,168,106,.12)` | accent wash behind active items |
+| `--accent-line` | `rgba(200,168,106,.42)` | accent hairlines, rule midpoints |
 | `--good` | `#86b56a` | gains, high confidence |
-| `--bad` | `#d2655a` | losses, errors |
+| `--bad` | `#c9605a` | losses, errors |
 | `--warn` | `#e0ac53` | mock data, unverified |
 
-The overlay keeps its own names for the same values (`--gold` = `--accent`, `--bg-2` = `--panel`,
-`--gold-soft` = an accent wash); one palette, three stylesheets, no shared bundling.
+Rarity (from the game, never re-tinted): normal `#c8c8c8`, magic `#8888ff`, rare `#ffff77`, unique
+`#af6025`, currency `#c8a86a`, gem `#3fb3a3`. A rarity name carries a soft glow of its own colour
+(`text-shadow: 0 0 12px <colour> at 22% opacity`) and never a background.
 
 Damage types (planner only): fire `#e0784f`, cold `#6aa6d8`, lightning `#e5cf5c`, chaos `#b06ad0`,
 physical `#c9c0b4`. Status colours never carry meaning alone: text or an icon says the same thing.
@@ -69,7 +77,7 @@ physical `#c9c0b4`. Status colours never carry meaning alone: text or an icon sa
 | Body | 14px / 400, UI | `line-height: 1.5` |
 | Meta | 12.5px / 400 | `--muted` |
 | Number | inherits size | `--font-mono`, `font-variant-numeric: tabular-nums` |
-| Big price | 40px / 600, mono | tabular, no decimals below 100 |
+| Big price (verdict figure) | 26–38px / 600, display | the one place a number is not mono: the tooltip's price, in `--accent-bright`, tabular |
 
 Numbers are always mono and tabular. No text below 11px. Paragraphs cap at `68ch`.
 
@@ -77,10 +85,21 @@ Numbers are always mono and tabular. No text below 11px. Paragraphs cap at `68ch
 
 - Spacing scale: 4, 8, 12, 16, 24, 32, 48. Gaps inside a control group are 8 or 12; between sections
   24; page padding 24 desktop / 16 mobile.
-- Radius: 4 (inputs, badges, small buttons), 8 (panels, tables), 12 (hero surfaces). Never 999px
-  except a genuine status dot.
-- Elevation: `--shadow: 0 1px 0 rgba(255,255,255,.035) inset, 0 10px 30px rgba(0,0,0,.45);`
-  The inset highlight is the metal edge; it is what makes a panel read as a plate.
+- Radius: 2 (plates, inputs, buttons), 3 (badges), 50% for sockets and status dots only. Nothing else,
+  and never 999px on a rectangle.
+- Elevation — **the carved plate**: `background: linear-gradient(180deg, var(--panel), #0d0b09 70%)`,
+  `border: 1px solid var(--line)`, `box-shadow: 0 0 0 1px #060505, inset 0 1px 0 rgba(232,213,163,.16),
+  inset 0 0 50px rgba(0,0,0,.75), 0 16px 40px rgba(0,0,0,.65)`. The outer 1px black ring and the inset
+  glow are what make it read as carved instead of as a coloured box; a plain 1px border never does.
+- **Carved inset** (a nested surface): `background: rgba(0,0,0,.42)`, `border: 1px solid #2e2519`,
+  `box-shadow: inset 0 0 18px #000`. This is how a price, a list or a figure group sits inside a plate.
+- **Corner tags**: two 9px L-shaped 1px borders at opposite corners in `--dim` at 65%. Two are enough;
+  four reads as a picture frame.
+- **Noise**: a `feTurbulence` tile at 5% over a plate (`mix-blend-mode: overlay`). Without it a large
+  flat plate reads as a web panel; above 8% it reads as film grain over a screenshot.
+- **Gold rule**: `height: 1px`, `background: linear-gradient(90deg, transparent, var(--line) 12%,
+  var(--accent) 50%, var(--line) 88%, transparent)`, plus a 5px diamond rotated 45° in `--accent` at the
+  centre with a 7px glow. It replaces `<hr>` and every section border *inside* a plate.
 - No border *and* shadow *and* background on the same element unless it is a raised plate. Sections
   separated by a hairline use `--line` only.
 - Page background gets one soft radial wash at the top (`--accent-soft` at 6%) — depth without slop.
@@ -89,16 +108,19 @@ Numbers are always mono and tabular. No text below 11px. Paragraphs cap at `68ch
 
 | Primitive | Anatomy | States |
 |---|---|---|
-| `.btn` | 32px tall, 4px radius, 12px padding | primary (brass fill, `#1a1408` text), secondary (transparent, `--line`), hover brightens 6%, active `translateY(1px)`, disabled 45% opacity, focus ring |
-| input / select / textarea | `--bg-soft` fill, `--line` border, 4px radius | hover `--line-strong`, focus accent border + 2px accent ring at 25%, invalid `--bad` |
-| `.plate` (panel) | `--panel`, 1px `--line`, 8px radius, inset highlight | static; hover only when the plate is clickable |
-| `.tabs` | underline tabs, 44px tall | active = accent text + 2px accent underline; hover = text brightens |
-| `.badge` | 4px radius, 11px, uppercase tracking | tone: neutral / good / warn / bad |
-| `.verdict` (overlay and web) | one plate: the price in mono accent at 25–40px, a confidence badge and a listing count stacked to its right, the re-check button at the end | busy → `pricing…` in place of the number; no price → `—`, API offline → `API offline`; never a spinner |
+| `.plate` (panel) | the carved plate of §4, 2px radius; a hero plate carries two corner tags | static; hover only when the plate is clickable |
+| `.inset` | the carved inset of §4 | figures, price blocks, list containers |
+| `.rule` | the gold rule of §4 | between sections *inside* a plate; never on a page edge |
+| `.btn` | 30px tall, 2px radius, 13px padding | primary = gold-bordered plate, `--accent-bright` text, `--accent-soft` wash; secondary = transparent, `--line` border; hover lifts the border to `--accent`; active `translateY(1px)`; disabled 45%; focus ring |
+| input / select / textarea | `--bg-soft` fill, 1px `--line`, 2px radius | hover `--line-strong`, focus accent border + 2px accent ring at 25%, invalid `--bad` |
+| `.tabs` | engraved bar (`linear-gradient(180deg, var(--panel-2), var(--panel))`), 42px tall | active = `--accent-bright` text, 1px accent underline; hover = text brightens; never a filled pill |
+| `.badge` | 3px radius, 9–11px, uppercase, `.12em` tracking | tone: neutral / good / warn / bad; a rarity badge takes the colour of its rarity name |
+| `.socket` | 29px circle, dark radial fill, 1px rim, inner shadow, 2-letter label + count | active = rim in `--accent` with a 10px glow |
+| rarity name | serif, rarity colour, glow of its own colour at 22% | never a background, never italic |
+| `.verdict` | carved inset: the figure in `--accent-bright` mono at 25–40px, a confidence badge and a listing count stacked to its right, the re-check button at the end | busy → `pricing…` in place of the figure; no price → `—`; API offline → `API offline`; never a spinner |
 | mod row | 3 columns: side glyph (P/S), the line, the match state right-aligned in 9.5px caps | `matched` in `--dim`, anything else in `--warn` |
-| `.chip` with a key | a 9px mono key number leads the chip when the chip has a `1–9` shortcut | the active chip's key turns accent |
-| table | hairline rows, mono numbers right-aligned | row hover `--panel`; `outlier` dimmed + struck |
-| `.chip` | 4px radius, not a pill | remove button appears on hover |
+| table | hairline rows in `--line`, mono numbers right-aligned | row hover `--panel-2`; `outlier` dimmed + struck |
+| `.chip` | 2px radius, never a pill | remove button appears on hover |
 | empty state | one sentence + one action, centred in 32px padding | replaces a blank panel |
 | loading | text (`Pricing…`) in the button that started it; no spinners | |
 | error | inline `--bad` text under the control, never `alert()` | |

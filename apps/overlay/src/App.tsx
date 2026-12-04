@@ -313,14 +313,16 @@ export function App() {
       {view === "craft" && parsed && base && state && affixes && (
         <>
           <section className="item">
+            <div className="rule" style={{ marginTop: 0 }} />
             <div className="item-head">
               <h1 className={`rarity-${(parsed.rarity ?? "normal").toLowerCase()}`}>
                 {parsed.name && <span className="name">{parsed.name}</span>}
                 <span className="base">{parsed.baseType}</span>
               </h1>
-              <span className={`badge r-${(parsed.rarity ?? "normal").toLowerCase()}`}>{parsed.rarity ?? "normal"}</span>
             </div>
+            <div className="rule" />
             <div className="item-meta">
+              <span className={`r-${(parsed.rarity ?? "normal").toLowerCase()}`}>{parsed.rarity ?? "normal"}</span>
               <span>{base.itemClass}</span>
               <span title="Item level">ilvl {state.ilvl}</span>
               {parsed.corrupted && <span className="corrupt">corrupted</span>}
@@ -379,6 +381,7 @@ export function App() {
             )}
           </section>
 
+          <div className="rule" />
           <nav className="currencies" aria-label="Currency">
             {outcomes.map((o, i) => (
               <button
@@ -392,11 +395,11 @@ export function App() {
                   setTarget(undefined);
                 }}
               >
-                {i < 9 && <span className="currency-key">{i + 1}</span>}
-                <span className="currency-name">{SHORT[o.id] ?? o.label.replace(/ Orb$/, "")}</span>
+                <span className="currency-code">{(SHORT[o.id] ?? o.label.replace(/ Orb$/, "")).slice(0, 3)}</span>
                 <span className="currency-count">
-                  {o.adds ? groupMods(o.adds).length : o.essences ? o.essences.length : o.removes ? o.removes.length : "reroll"}
+                  {o.adds ? groupMods(o.adds).length : o.essences ? o.essences.length : o.removes ? o.removes.length : "—"}
                 </span>
+                {i < 9 && <span className="currency-key">{i + 1}</span>}
               </button>
             ))}
           </nav>

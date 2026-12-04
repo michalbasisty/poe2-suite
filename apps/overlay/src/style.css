@@ -1,22 +1,28 @@
 :root {
   color-scheme: dark;
-  --bg: #0b0a0c;
-  --bg-2: #19161a;
-  --line: #332d36;
-  --line-soft: #241f27;
-  --text: #f0eae0;
-  --muted: #a39a90;
-  --dim: #726a64;
-  --gold: #d3ab62;
-  --gold-dim: #967c45;
-  --gold-soft: rgba(211, 171, 98, 0.1);
+  --bg: #080706;
+  --bg-2: #16120d;
+  --bg-soft: #0f0d0b;
+  --line: #3b3020;
+  --line-soft: #2a2118;
+  --inset-line: #2e2519;
+  --text: #d8cfbc;
+  --muted: #98876b;
+  --dim: #6b5a35;
+  --gold: #c8a86a;
+  --gold-bright: #e8d5a3;
+  --gold-dim: #7c6740;
+  --gold-soft: rgba(200, 168, 106, 0.12);
   --warn: #e0ac53;
   --good: #86b56a;
-  --bad: #d2655a;
-  --normal: #cfc8bb;
-  --magic: #8f8fe8;
-  --rare: #e3d27a;
-  --unique: #c77b3a;
+  --bad: #c9605a;
+  --normal: #c8c8c8;
+  --magic: #8888ff;
+  --rare: #ffff77;
+  --unique: #af6025;
+  --plate: linear-gradient(180deg, #1d1812, #0d0b09 70%);
+  --engraved: linear-gradient(180deg, #2b2318, #141009);
+  --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
   --font-display: "Palatino Linotype", Palatino, "Iowan Old Style", Georgia, serif;
   --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-mono: "Cascadia Mono", Consolas, ui-monospace, "SF Mono", monospace;
@@ -55,28 +61,44 @@ kbd {
 }
 
 .app {
+  position: relative;
   height: 100%;
   display: flex;
   flex-direction: column;
-  background: var(--bg);
+  background: var(--plate);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 2px;
   overflow: hidden;
   /* The overlay window is narrow; opened in a browser tab it keeps the same shape instead of
      stretching a 420 px panel across the desktop. */
   max-width: 460px;
   margin: 0 auto;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 12px 32px rgba(0, 0, 0, 0.55);
+  box-shadow:
+    0 0 0 1px #060505,
+    inset 0 1px 0 rgba(232, 213, 163, 0.16),
+    inset 0 0 60px rgba(0, 0, 0, 0.75),
+    0 16px 40px rgba(0, 0, 0, 0.65);
+}
+/* Material, not fill: 5% turbulence keeps a large plate from reading as a web panel. */
+.app::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--noise);
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  pointer-events: none;
 }
 
-/* Header */
+/* Header: an engraved bar, not a coloured strip */
 .top {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 7px 10px;
-  background: var(--bg-2);
+  background: var(--engraved);
   border-bottom: 1px solid var(--line);
+  box-shadow: inset 0 1px 0 rgba(232, 213, 163, 0.1);
   -webkit-app-region: drag;
   user-select: none;
 }
@@ -88,6 +110,7 @@ kbd {
   height: 7px;
   background: var(--gold);
   transform: rotate(45deg);
+  box-shadow: 0 0 8px rgba(200, 168, 106, 0.55);
 }
 .title {
   font-family: var(--font-display);
@@ -105,15 +128,15 @@ kbd {
 .ghost {
   background: none;
   border: 1px solid transparent;
-  border-radius: 4px;
+  border-radius: 2px;
   color: var(--muted);
   padding: 2px 7px;
   font-size: 11px;
   cursor: pointer;
 }
 .ghost:hover {
-  border-color: var(--line);
-  color: var(--text);
+  border-color: var(--gold-dim);
+  color: var(--gold-bright);
 }
 .ghost.on {
   color: var(--gold);
@@ -126,31 +149,68 @@ kbd {
   line-height: 18px;
 }
 
-/* Item */
+/* Item: the tooltip header — a rarity name between two gold rules */
 .item {
-  padding: 10px 12px 9px;
-  border-bottom: 1px solid var(--line);
+  padding: 8px 12px 9px;
 }
 .item-head {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
+  display: block;
+  text-align: center;
 }
 .item-head h1 {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 1.25;
   display: flex;
-  gap: 7px;
-  flex-wrap: wrap;
-  align-items: baseline;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.2;
 }
 .item-head .base {
   color: var(--muted);
   font-weight: 400;
-  font-size: 13px;
+  font-size: 12.5px;
+}
+.item-head .name {
+  text-shadow: 0 1px 0 #000;
+}
+.rarity-normal .name {
+  color: var(--normal);
+  text-shadow: 0 0 12px rgba(200, 200, 200, 0.22), 0 1px 0 #000;
+}
+.rarity-magic .name {
+  color: var(--magic);
+  text-shadow: 0 0 12px rgba(136, 136, 255, 0.24), 0 1px 0 #000;
+}
+.rarity-rare .name {
+  color: var(--rare);
+  text-shadow: 0 0 12px rgba(255, 255, 119, 0.22), 0 1px 0 #000;
+}
+.rarity-unique .name {
+  color: var(--unique);
+  text-shadow: 0 0 12px rgba(175, 96, 37, 0.3), 0 1px 0 #000;
+}
+
+/* The gold rule with its diamond: replaces every section border inside the tooltip. */
+.rule {
+  position: relative;
+  height: 1px;
+  margin: 7px 0;
+  background: linear-gradient(90deg, transparent, var(--line) 12%, var(--gold) 50%, var(--line) 88%, transparent);
+}
+.rule::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -2px;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  transform: rotate(45deg);
+  background: var(--gold);
+  box-shadow: 0 0 7px rgba(200, 168, 106, 0.6);
 }
 .ilvl {
   margin-left: auto;
@@ -158,32 +218,28 @@ kbd {
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
-.rarity-normal .name,
-.rarity-normal .base {
-  color: var(--normal);
-}
-.rarity-magic .name,
-.rarity-magic .base {
-  color: var(--magic);
-}
-.rarity-rare .name,
-.rarity-rare .base {
-  color: var(--rare);
-}
-.rarity-unique .name,
-.rarity-unique .base {
-  color: var(--unique);
-}
 .item-meta {
   display: flex;
-  gap: 10px;
-  margin-top: 2px;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 3px;
   color: var(--dim);
-  font-size: 11px;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.item-meta > span + span::before {
+  content: "·";
+  margin-right: 6px;
 }
 .item-meta .corrupt {
   color: var(--bad);
 }
+.item-meta .r-normal { color: var(--normal); }
+.item-meta .r-magic { color: var(--magic); }
+.item-meta .r-rare { color: var(--rare); }
+.item-meta .r-unique { color: var(--unique); }
 
 .badge {
   display: inline-block;
@@ -191,36 +247,29 @@ kbd {
   border: 1px solid var(--line);
   border-radius: 3px;
   font-family: var(--font-ui);
-  font-size: 9.5px;
+  font-size: 9px;
   font-weight: 600;
-  line-height: 15px;
-  letter-spacing: 0.06em;
+  line-height: 14px;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--muted);
   white-space: nowrap;
 }
-.item-head .badge {
-  margin-left: auto;
-}
-.badge.r-normal { color: var(--normal); }
-.badge.r-magic { color: var(--magic); }
-.badge.r-rare { color: var(--rare); }
-.badge.r-unique { color: var(--unique); }
 .badge.conf-high { color: var(--good); border-color: rgba(134, 181, 106, 0.45); }
 .badge.conf-medium { color: var(--warn); border-color: rgba(224, 172, 83, 0.45); }
-.badge.conf-low { color: var(--bad); border-color: rgba(210, 101, 90, 0.45); }
+.badge.conf-low { color: var(--warn); border-color: rgba(224, 172, 83, 0.4); }
 
-/* Verdict band: the price and what backs it, in one plate */
+/* Verdict: a carved inset, the way the game recesses a number into a panel */
 .verdict {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-top: 9px;
+  margin-top: 4px;
   padding: 7px 10px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--bg-2);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+  border: 1px solid var(--inset-line);
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.42);
+  box-shadow: inset 0 0 18px #000;
 }
 .verdict-price {
   display: flex;
@@ -229,16 +278,17 @@ kbd {
   min-width: 0;
 }
 .verdict-amount {
-  font-family: var(--font-mono);
+  font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
-  font-size: 25px;
+  font-size: 26px;
   font-weight: 600;
-  line-height: 1.05;
-  color: var(--gold);
+  line-height: 1;
+  color: var(--gold-bright);
+  text-shadow: 0 1px 0 #000;
 }
 .verdict-price small {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 10.5px;
 }
 .verdict-wait {
   color: var(--dim);
@@ -248,18 +298,20 @@ kbd {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 2px;
+  gap: 3px;
   margin-left: auto;
   min-width: 0;
   text-align: right;
 }
 .verdict-meta {
   color: var(--dim);
-  font-size: 10px;
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 .verdict-btn {
   flex: none;
-  border-color: var(--line);
+  border-color: var(--inset-line);
 }
 .slots {
   display: flex;
@@ -294,33 +346,31 @@ kbd {
   border-color: var(--gold);
 }
 .item-mods {
-  margin-top: 6px;
-  max-height: 104px;
+  margin-top: 4px;
+  max-height: 108px;
   overflow-y: auto;
-  border-top: 1px solid var(--line-soft);
-  padding-top: 4px;
 }
 .item-mod {
   display: grid;
-  grid-template-columns: 14px minmax(0, 1fr) auto;
+  grid-template-columns: 13px minmax(0, 1fr) auto;
   gap: 6px;
   align-items: baseline;
   padding: 2px 2px;
-  border-radius: 3px;
-  font-size: 11.5px;
-  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text);
 }
 .item-mod:hover {
-  background: rgba(255, 255, 255, 0.035);
+  background: rgba(200, 168, 106, 0.06);
 }
 .item-mod.unmatched {
   color: var(--warn);
 }
 .item-mod-state {
   color: var(--dim);
-  font-size: 9.5px;
+  font-size: 8.5px;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.08em;
   white-space: nowrap;
 }
 .item-mod.unmatched .item-mod-state {
@@ -335,59 +385,67 @@ kbd {
   color: var(--warn);
 }
 
-/* Currency tabs */
+/* Currency as sockets: the game's own control — a ring with its stack count inside. */
 .currencies {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  padding: 7px 10px;
-  border-bottom: 1px solid var(--line);
+  justify-content: center;
+  gap: 10px;
+  padding: 8px 12px 9px;
 }
 .currency {
-  flex: none;
-  display: flex;
-  align-items: baseline;
-  gap: 5px;
-  padding: 3px 8px;
-  background: var(--bg-2);
-  border: 1px solid var(--line-soft);
-  border-radius: 4px;
+  position: relative;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid #5a4a2c;
+  background: radial-gradient(circle at 38% 30%, #2b241a, #0a0806 78%);
+  box-shadow: inset 0 0 10px #000, 0 1px 0 rgba(255, 255, 255, 0.05);
   color: var(--muted);
   cursor: pointer;
-  white-space: nowrap;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  transition: border-color var(--ease, 140ms), box-shadow var(--ease, 140ms), color var(--ease, 140ms);
 }
 .currency:hover {
+  border-color: var(--gold);
   color: var(--text);
-  border-color: var(--line);
 }
 .currency.active {
-  color: var(--text);
-  border-color: var(--gold-dim);
-  background: var(--gold-soft);
+  border-color: var(--gold);
+  color: var(--gold-bright);
+  box-shadow: inset 0 0 10px #000, 0 0 12px rgba(200, 168, 106, 0.35);
 }
-.currency-name {
-  font-size: 11.5px;
-}
-.currency-key {
-  font-family: var(--font-mono);
-  font-size: 9px;
-  line-height: 12px;
-  padding: 0 3px;
-  border: 1px solid var(--line-soft);
-  border-radius: 2px;
-  color: var(--dim);
-}
-.currency.active .currency-key {
-  color: var(--gold-dim);
-  border-color: var(--gold-dim);
+.currency-code {
+  font-size: 8.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 .currency-count {
+  font-size: 8px;
   color: var(--dim);
-  font-size: 10px;
+  margin-top: 2px;
   font-variant-numeric: tabular-nums;
 }
 .currency.active .currency-count {
   color: var(--gold);
+}
+.currency-key {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  line-height: 11px;
+  padding: 0 2px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--bg);
+  color: var(--dim);
 }
 
 /* Detail */
@@ -629,10 +687,10 @@ h3 {
   font-size: 11px;
 }
 .primary {
-  background: var(--gold);
-  color: #191408;
-  border: 0;
-  border-radius: 4px;
+  background: var(--gold-soft);
+  color: var(--gold-bright);
+  border: 1px solid var(--gold);
+  border-radius: 2px;
   padding: 6px 12px;
   font-weight: 600;
   font-size: 11.5px;
@@ -650,10 +708,10 @@ h3 {
 .error {
   margin: 8px 12px 0;
   padding: 7px 9px;
-  border: 1px solid #5c2e2c;
-  border-radius: 4px;
-  background: #241417;
-  color: #e0a19a;
+  border: 1px solid rgba(201, 96, 90, 0.55);
+  border-radius: 2px;
+  background: rgba(201, 96, 90, 0.1);
+  color: #e3b0ab;
   font-size: 11px;
 }
 
@@ -663,7 +721,7 @@ h3 {
   align-items: center;
   gap: 2px;
   padding: 0 10px;
-  background: var(--bg-2);
+  background: var(--engraved);
   border-bottom: 1px solid var(--line);
 }
 .suite-nav a,
@@ -697,20 +755,21 @@ h3 {
   display: flex;
   gap: 2px;
   padding: 0 8px;
-  background: var(--bg-2);
+  background: var(--engraved);
   border-bottom: 1px solid var(--line);
+  box-shadow: inset 0 1px 0 rgba(232, 213, 163, 0.08);
 }
 .view-tab {
   height: 30px;
   padding: 0 10px;
   background: none;
   border: none;
-  border-bottom: 2px solid transparent;
+  border-bottom: 1px solid transparent;
   border-radius: 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 .view-tab:hover {
@@ -718,7 +777,7 @@ h3 {
   background: none;
 }
 .view-tab.active {
-  color: var(--gold);
+  color: var(--gold-bright);
   border-bottom-color: var(--gold);
 }
 
@@ -877,19 +936,19 @@ h3 {
   background: rgba(143, 176, 216, 0.12);
 }
 .league {
-  background: var(--bg-2);
+  background: var(--bg-soft);
   color: var(--muted);
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: 2px;
   font-size: 10.5px;
   padding: 1px 4px;
 }
 .cost {
   border: 1px solid var(--gold-dim);
-  border-radius: 4px;
+  border-radius: 2px;
   padding: 5px 8px;
   margin: 0 0 6px;
-  background: rgba(216, 180, 106, 0.06);
+  background: var(--gold-soft);
 }
 .cost-row {
   display: flex;
@@ -914,45 +973,6 @@ h3 {
 .essence.pickable:hover {
   background: rgba(255, 255, 255, 0.03);
 }
-.league {
-  background: var(--bg-2);
-  color: var(--muted);
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  font-size: 10.5px;
-  padding: 1px 4px;
-}
-.cost {
-  border: 1px solid var(--gold-dim);
-  border-radius: 4px;
-  padding: 5px 8px;
-  margin: 0 0 6px;
-  background: rgba(216, 180, 106, 0.06);
-}
-.cost-row {
-  display: flex;
-  gap: 8px;
-  align-items: baseline;
-}
-.cost-label {
-  color: var(--gold);
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-.cost-text {
-  flex: 1;
-  font-size: 11.5px;
-}
-.mod.pickable,
-.essence.pickable {
-  cursor: pointer;
-}
-.mod.pickable:hover,
-.essence.pickable:hover {
-  background: rgba(255, 255, 255, 0.03);
-}
-
 .title { white-space: nowrap; }
 .data-version { white-space: nowrap; }
 .league { max-width: 112px; }
