@@ -947,8 +947,8 @@ h3 {
   border: 1px solid var(--line);
   border-radius: 2px;
   font-size: 10.5px;
-  padding: 1px 4px;
-  cursor: text;
+  padding: 1px 2px;
+  cursor: pointer;
 }
 .league:hover {
   border-color: var(--gold-dim);
@@ -990,7 +990,7 @@ h3 {
 }
 .title { white-space: nowrap; }
 .data-version { white-space: nowrap; }
-.league { max-width: 112px; }
+.league { max-width: 140px; }
 @media (max-width: 470px) {
   .data-version { display: none; }
 }

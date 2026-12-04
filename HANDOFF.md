@@ -434,7 +434,10 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     (CDP) rather than by eye: computed `-webkit-app-region` on the input is `no-drag`, a dispatched click
     makes it `document.activeElement`, and typing replaces the value. The chosen league is also written
     to `localStorage` now, so it survives a restart instead of snapping back to Standard, and the field
-    has hover/focus states so it reads as a control rather than a label.
+    has hover/focus states so it reads as a control rather than a label. The control itself is a
+    `<select>` on all three surfaces (overlay, price page, stash import) filled from the leagues the
+    trade site reports, including the current one so a saved league never renders blank — there is no
+    free typing left to get wrong.
 13. **Planner item comparison** (3 Dec): in the Items tab, "Compare with a copied item" reads a candidate
     from the clipboard (or a text box when the browser blocks clipboard reads), calculates the build with
     the candidate in that slot through the same calc path as the sidebar, and shows Now / After / Change

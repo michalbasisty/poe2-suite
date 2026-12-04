@@ -90,12 +90,16 @@ export function PriceCheckPage() {
         <div className="controls">
           <label>
             League
-            <input list="league-options" value={league} onChange={(e) => setLeague(e.target.value)} placeholder="Standard" spellCheck={false} />
-            <datalist id="league-options">
-              {[league, ...leagues].filter(Boolean).filter((l, i, all) => all.indexOf(l) === i).map((l) => (
-                <option key={l} value={l} />
-              ))}
-            </datalist>
+            <select value={league} onChange={(e) => setLeague(e.target.value)}>
+              {[league, ...leagues]
+                .filter(Boolean)
+                .filter((l, i, all) => all.indexOf(l) === i)
+                .map((l) => (
+                  <option key={l} value={l}>
+                    {l}
+                  </option>
+                ))}
+            </select>
           </label>
           <label>
             Mod values ≥ {modRange}%

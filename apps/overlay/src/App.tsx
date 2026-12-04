@@ -227,20 +227,22 @@ export function App() {
         {!inHub && <span className="title">PoE 2 tools</span>}
         <span className="grow" />
         {data && <span className="data-version" title="Game data version">data {data.version}</span>}
-        <input
+        <select
           className="league"
-          list="league-options"
           value={league}
           onChange={(e) => setLeague(e.target.value)}
           title="Prices league"
           aria-label="Prices league"
-          spellCheck={false}
-        />
-        <datalist id="league-options">
-          {leagues.map((l) => (
-            <option key={l} value={l} />
-          ))}
-        </datalist>
+        >
+          {[league, ...leagues]
+            .filter(Boolean)
+            .filter((l, i, all) => all.indexOf(l) === i)
+            .map((l) => (
+              <option key={l} value={l}>
+                {l}
+              </option>
+            ))}
+        </select>
         {!inHub && (
           <>
             <button
