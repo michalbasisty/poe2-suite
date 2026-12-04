@@ -30,7 +30,7 @@ stay current after every patch.
 
 GGG's patch CDN serves the game's bundles from GitHub Actions, and `pathofexile-dat` (MIT) reads
 them there. The cloud session itself does not run third-party code, so extraction runs in the
-workflow (or `pnpm --filter @poe2/gamedata update` on a local machine as a backup).
+workflow (or `pnpm --filter @poe2/gamedata run update-data` on a local machine as a backup).
 
 ## Target: PoE 2 1.0 on 11 December 2026
 

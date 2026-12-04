@@ -272,14 +272,17 @@ export function App() {
             <li>
               For exact affix slots use <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>C</kbd> instead.
             </li>
-            <li>The panel updates itself; pick a currency below the item.</li>
+            <li>
+              Press <kbd>Alt</kbd> <kbd>X</kbd>: the panel reads the clipboard on that key press and shows the item. Pick a
+              currency below it.
+            </li>
           </ol>
           <button className="primary" onClick={async () => setText((await window.overlay?.readClipboard()) ?? "")}>
             Read clipboard now
           </button>
           <p className="hint">
             {inHub
-              ? "Copy an item in game with Ctrl+C; this page updates itself. The always-on-top panel is under Overlay → Open or hide (Alt+X)."
+              ? "Copy an item in game with Ctrl+C, then press Alt+X: the panel reads it once per press (GGG's overlay rules). The always-on-top panel is under Overlay → Open or hide."
               : (
                 <>
                   The game must be in windowed or borderless mode. <kbd>Alt</kbd> <kbd>X</kbd> hides the panel,{" "}

@@ -342,9 +342,14 @@ export function buildNodeVariants(t: Tables, placed: Set<number>) {
     }
     return out;
   };
+  const ascRows = t.AscendancyPassiveSkillOverrides ?? [];
+  const byId = collect(ascRows, (o) => at(t.Ascendancy, o.AscendancyToOverrideFor)?.Id);
+  // Imports (GGG, PoB) store the ascendancy's display name while the tree stores its id, so a build
+  // carries one or the other. Key the swaps by both; `passiveFor` picks whichever it is given.
+  const byName = collect(ascRows, (o) => at(t.Ascendancy, o.AscendancyToOverrideFor)?.Name);
   return {
     class: collect(t.ClassPassiveSkillOverrides, (o) => at(t.Characters, o.CharacterToOverrideFor)?.Name),
-    ascendancy: collect(t.AscendancyPassiveSkillOverrides, (o) => at(t.Ascendancy, o.AscendancyToOverrideFor)?.Id),
+    ascendancy: { ...byName, ...byId },
   };
 }
 

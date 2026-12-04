@@ -8,7 +8,7 @@ Path of Exile 2 tools built on one TypeScript core and the game's own data:
 | **Stash pricer** | Import tabs, price everything, sell list, value history | same page, Stash tab |
 | **Build planner** | Full tree, items, skills, minions, our own engine | `pnpm planner` → http://localhost:5174 |
 | **Crafting overlay** | Always-on-top panel: possible mods, odds, expected cost | `pnpm overlay` or `PoE2-Crafter.cmd` |
-| **Data wiki** | Everything the extraction carries, searchable: nodes, gems, bases, uniques, runes, mods, essences, constants | `pnpm dev` → http://localhost:5173/wiki |
+| **Data wiki** | Everything the extraction carries, searchable: nodes, gems, bases, uniques, runes, mods, essences, constants | `pnpm dev` → http://localhost:8787/wiki |
 | **CLI** | One price check from a terminal | `pnpm price` |
 
 The engine is our own, computed from game data — Path of Building is only an import format and an

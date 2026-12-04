@@ -2,10 +2,11 @@ import { useMemo, useState } from "react";
 import type { BuildGem, BuildSkillGroup } from "@poe2/engine/build";
 import { usePlanner } from "../context.tsx";
 import type { PlannerGem } from "../data/types.ts";
+import { nodeView } from "../tree/logic.ts";
 import { Num } from "../ui/Num.tsx";
 
 export function SkillsPanel() {
-  const { build, dispatch, data, idx } = usePlanner();
+  const { build, dispatch, data, idx, cls } = usePlanner();
   // Skills granted by items and tree nodes, offered as one-click groups.
   const granted = useMemo(() => {
     const out: { skillId: string; source: "item" | "tree"; from: string }[] = [];
@@ -15,10 +16,12 @@ export function SkillsPanel() {
     }
     for (const id of build.tree.nodes) {
       const n = idx.get(id);
-      if (n?.grantedSkill) out.push({ skillId: n.grantedSkill, source: "tree", from: n.name });
+      // Read the node as the selected class does: a class or ascendancy swap can change the grant.
+      const view = n ? nodeView(n, cls.name, build.ascendancy) : undefined;
+      if (view?.grantedSkill) out.push({ skillId: view.grantedSkill, source: "tree", from: view.name });
     }
     return out.filter((g) => !build.skills.some((s) => s.active.skillId === g.skillId));
-  }, [build, data, idx]);
+  }, [build, data, idx, cls.name]);
 
   return (
     <div className="skills">

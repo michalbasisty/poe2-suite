@@ -132,8 +132,8 @@ export function calcMinion(gd: GameData, input: MinionInput): MinionResult {
       command: command || undefined,
       cooldown,
       notChecked: noDamage ? "deals no damage" : rate ? undefined : "no cast or attack time in its game data",
-      // Its own numbers are the skill's base row; the game scales them with the minion's level, which
-      // is not modelled yet, so the figure is a floor rather than the in-game damage.
+      // Its own numbers are the skill's base row; the game scales them with the minion's level, which is
+      // not modelled yet, so this is a first figure rather than the in-game damage.
       note: ownBase ? "its own base damage; scaling with minion level is not verified" : undefined,
     };
   });

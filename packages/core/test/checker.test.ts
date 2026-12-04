@@ -66,6 +66,17 @@ describe("summarizeListings", () => {
     expect(s.byCurrency[0]).toMatchObject({ sellers: 10, count: 20 });
   });
 
+  it("still finds the market when one seller's cheap block is most of the listings", () => {
+    // 12 copies at 1 from one account against 5 real sellers at 100: each account is one price, so the
+    // reference is 100 and the block is a bait price, not the market.
+    const bait = Array.from({ length: 12 }, () => mk(1, "exalted", undefined, "bait-seller"));
+    const market = Array.from({ length: 5 }, () => mk(100));
+    const s = summarizeListings([...bait, ...market]);
+    expect(s.listings.filter((p) => p.amount === 1).every((p) => p.outlier)).toBe(true);
+    expect(s.byCurrency[0]).toMatchObject({ min: 100, suggested: 100, sellers: 5 });
+    expect(s.suggested?.amount).toBe(100);
+  });
+
   it("gives medium confidence to a market with only a few independent sellers", () => {
     const s = summarizeListings([mk(10), mk(11), mk(12, "exalted", undefined, "same")]);
     // Three listings, but two of them from one account: two sellers is low, not medium.

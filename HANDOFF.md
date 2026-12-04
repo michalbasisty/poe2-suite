@@ -350,6 +350,28 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     Andvarius and Ventor's Gamble come from `extracted/uniques.json` with their mods (Ventor's
     negative "(-25-25)% reduced Rarity" line is the one line the unique data itself leaves unmatched);
     flasks and charms are still left out with the explicit "only apply while used" warning.
+11n. **Review round on the 4 Dec work (5 Dec).** Fixed what the review found, in the smallest shape:
+    - the overlay lost the first item after launch in the normal hub path: `Alt+X` created the panel and
+      sent the item before its page could receive it, and `lastText` then blocked a resend. The text read
+      at the key press is kept and handed over on `did-finish-load`; no second clipboard read, no timer.
+      The three panel strings that promised "updates itself" now say to press `Alt+X`.
+    - ascendancy swaps are keyed by the Ascendancy row id (`Witch3b`); GGG/PoB imports carry the display
+      name, so extraction now emits both keys and `passiveFor` resolves either. The planner still stores
+      the tree group id (`Witch3`) and Abyssal Lich has no start node, so the planner cannot pick it yet:
+      imported Abyssal Lich builds get the swap, the planner does not offer the choice. A test pins all
+      three keys, and the mini fixture now mirrors the client's key instead of hiding it.
+    - the price reference is now the median of *seller* prices, so a cheap block that is most of the
+      page cannot move the number it is judged against (12 copies at 1 from one account against five
+      sellers at 100 now gives min 100, suggested 100, confidence medium).
+    - two characters in `packages/craft` had been re-encoded into mojibake by a PowerShell round-trip
+      (`—` and `·`); restored.
+    - `CurrencyStats.sellers` is filled in the stackable summary too, the skills panel reads a node's
+      granted skill through `nodeView`, `allStatIds()` counts variant stats, the wiki's applied-keystone
+      list comes from `APPLIED_KEYSTONES` in the engine instead of a copy, and `MinionSkillDetail.note`
+      is recorded under Contract changes in `docs/workstreams.md`.
+    Declined: averaging a seller's median instead of their cheapest (cheapest is the price you can pay);
+    clearing a base `grantedSkill` with a variant that has none (JSON drops `undefined`, so it would need
+    a null marker for a case no data has); caching the wiki page (local tool).
 13. **Planner item comparison** (3 Dec): in the Items tab, "Compare with a copied item" reads a candidate
     from the clipboard (or a text box when the browser blocks clipboard reads), calculates the build with
     the candidate in that slot through the same calc path as the sidebar, and shows Now / After / Change

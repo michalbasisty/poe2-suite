@@ -156,7 +156,7 @@ export function createApp(client: TradeClient, opts: { mock: boolean; directLook
         total: 0,
         summary: {
           listings: [],
-          byCurrency: price ? [{ currency: price.currency, count: 1, min: price.amount, median: price.amount, suggested: price.amount }] : [],
+          byCurrency: price ? [{ currency: price.currency, count: 1, sellers: 1, min: price.amount, median: price.amount, suggested: price.amount }] : [],
           mainCurrency: price?.currency,
           suggested: price,
         },

@@ -1,4 +1,5 @@
 import type { GameData } from "@poe2/gamedata";
+import { APPLIED_KEYSTONES } from "@poe2/engine";
 
 /**
  * The wiki: everything the extraction carries, rendered as one searchable page. It is generated from
@@ -22,8 +23,6 @@ export interface WikiSection {
   rows: WikiRow[];
 }
 
-const KEYS_APPLIED = new Set(["keystone_chaos_inoculation", "keystone_iron_reflexes", "ascendancy_shaman_gain_additional_socketable_mods"]);
-
 const props = (b: { properties: Record<string, { min: number; max: number } | number> }) =>
   Object.entries(b.properties)
     .map(([k, v]) => `${k} ${typeof v === "number" ? v : v.min === v.max ? v.min : `${v.min}-${v.max}`}`)
@@ -43,7 +42,7 @@ export function wikiModel(gd: GameData): { patch: string; sections: WikiSection[
       .sort((a, b) => a.name.localeCompare(b.name))
       .map((n) => ({
         t: n.name,
-        s: `${Object.keys(n.stats).some((id) => KEYS_APPLIED.has(id)) ? "applied by the engine" : "NOT calculated by the engine"} · ${text(n.stats) || Object.keys(n.stats).join(", ")}`,
+        s: `${Object.keys(n.stats).some((id) => APPLIED_KEYSTONES.has(id)) ? "applied by the engine" : "NOT calculated by the engine"} · ${text(n.stats) || Object.keys(n.stats).join(", ")}`,
         k: String(n.id),
       })),
   });

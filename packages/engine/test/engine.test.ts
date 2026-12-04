@@ -190,10 +190,18 @@ describe("class variants of a tree node", () => {
     expect(col.reports[0]!.source).toBe("tree:Spell Damage");
   });
 
-  it("uses the ascendancy's version of an ascendancy node", () => {
-    const col = new StatCollector(gd);
-    addTree(col, gd, { start: 23710, nodes: [23352], ascendancy: "Witch3" }, new ModStore());
-    expect(col.reports[0]!.source).toBe("tree:Rupture the Flesh");
+  it("uses the ascendancy's version of an ascendancy node, by row id or display name", () => {
+    const source = (ascendancy: string) => {
+      const col = new StatCollector(gd);
+      addTree(col, gd, { start: 23710, nodes: [23352], ascendancy }, new ModStore());
+      return col.reports[0]!.source;
+    };
+    // The client keys the swap by the Ascendancy row (Witch3b) and GGG/PoB imports carry the display
+    // name, so both resolve. The tree group id (Witch3, which is what the planner stores) does not:
+    // Abyssal Lich has no start node of its own and cannot be picked yet, so its swap stays inactive.
+    expect(source("Witch3b")).toBe("tree:Rupture the Flesh");
+    expect(source("Abyssal Lich")).toBe("tree:Rupture the Flesh");
+    expect(source("Witch3")).toBe("tree:Rupture the Soul");
   });
 });
 

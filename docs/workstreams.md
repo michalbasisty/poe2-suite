@@ -60,6 +60,14 @@ Integration: Dec 9-10 (A + B + C + D on one branch), launch run Dec 11.
   `resistPenalty` (negative, default 0), plus any charge counts (`EnduranceCharge`, ...).
 - **Tree choices:** `tree.choices[node]` is the option node hash for ascendancy choice nodes, and
   `ATTRIBUTE_CHOICE` (1 Str, 2 Dex, 3 Int) for "+5 to any Attribute" nodes.
+- **Dec 4 (class data, keystones, minions):** additive only. `MinionSkillDetail` gained optional `note`
+  (how a number was derived when it is not fully verified — the minion spells that are computed from
+  their own base row). `DefenceOptions` gained optional `chaosInoculation` and `ironReflexes`, read from
+  the allocated nodes rather than from a stat value. Outside the engine: `PassiveNode` gained optional
+  `variants` / `ascendancyVariants` (`PassiveVariant` = name, stats, kind, grantedSkill) keyed by class
+  name and by ascendancy row id/display name, and `CurrencyStats` gained `sellers` (the field is required
+  on the type; the summary always fills it). Builds keep the same shape: a node id still means the same
+  position for every class, only its payload differs.
 
 ## Stream C notes (import)
 

@@ -1,7 +1,7 @@
 /**
  * Crafting outcomes from game data, browser-safe (no node imports): the overlay and the planner can
  * both use it. Chances are weight shares among the mods that can roll, which is how the game picks
- * them up to its own hidden weighting â€” treat the numbers as guidance, not exact odds.
+ * them up to its own hidden weighting — treat the numbers as guidance, not exact odds.
  */
 import { toTemplate } from "@poe2/core";
 
@@ -334,7 +334,7 @@ export function craftOutcomes(data: CraftData, base: CraftBase, state: CraftStat
     return omens.length ? { ...o, omens } : o;
   });
   if (s.unmatched) {
-    return withOmens.map((o) => ({ ...o, note: [o.note, `${s.unmatched} copied line(s) did not match, so the slots may be off`].filter(Boolean).join(" Â· ") }));
+    return withOmens.map((o) => ({ ...o, note: [o.note, `${s.unmatched} copied line(s) did not match, so the slots may be off`].filter(Boolean).join(" · ") }));
   }
   return withOmens;
 }

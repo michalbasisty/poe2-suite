@@ -54,7 +54,9 @@ function median(xs: number[]): number {
  */
 function markOutliers(points: PricePoint[]): void {
   if (!points.length) return;
-  const ref = median(points.map((p) => p.perUnit));
+  // Reference the market, not the listings: each seller counts at their own cheapest price, so a block
+  // of cheap copies cannot move the median it is judged against, even when it is most of the page.
+  const ref = median(cheapestPerSeller(points));
   for (const p of points) if (p.perUnit < ref * 0.5) p.outlier = true;
 }
 

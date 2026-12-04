@@ -65,7 +65,7 @@ describe("class variants of tree nodes", () => {
       { _index: 1, Name: "Sorceress" },
     ],
     ClassPassiveSkillOverrides: [{ _index: 0, CharacterToOverrideFor: 0, SkillToOverride: 0, Override: 1 }],
-    Ascendancy: [{ _index: 0, Id: "Witch3b" }],
+    Ascendancy: [{ _index: 0, Id: "Witch3b", Name: "Abyssal Lich" }],
     AscendancyPassiveSkillOverrides: [{ _index: 0, AscendancyToOverrideFor: 0, SkillToOverride: 2, Override: 3 }],
   };
 
@@ -83,7 +83,11 @@ describe("class variants of tree nodes", () => {
         },
       },
     });
-    expect(v.ascendancy).toEqual({ Witch3b: { 23352: { id: "rupture_the_flesh", name: "Rupture the Flesh", stats: { "minion_damage_+%": 35 }, icon: undefined, kind: "normal", granted_skill: undefined } } });
+    expect(v.ascendancy).toEqual({
+      Witch3b: { 23352: { id: "rupture_the_flesh", name: "Rupture the Flesh", stats: { "minion_damage_+%": 35 }, icon: undefined, kind: "normal", granted_skill: undefined } },
+      // Builds written by the importer carry the display name, not the row id.
+      "Abyssal Lich": { 23352: { id: "rupture_the_flesh", name: "Rupture the Flesh", stats: { "minion_damage_+%": 35 }, icon: undefined, kind: "normal", granted_skill: undefined } },
+    });
   });
 
   it("carries what the swap changes besides the text: notable-ness and a granted skill", () => {

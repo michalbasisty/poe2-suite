@@ -94,7 +94,9 @@ function createWindow() {
   if (process.env.VITE_DEV_SERVER_URL) win.loadURL(process.env.VITE_DEV_SERVER_URL);
   else win.loadFile(path.join(__dirname, "../dist/index.html"));
   win.webContents.on("did-finish-load", () => {
-    // No clipboard read here: the policy allows one per manual key press (see Alt+X below).
+    // No clipboard read here: the policy allows one per manual key press (see Alt+X below). Only the
+    // text already read at that press is handed over, once the page can receive it.
+    deliverPending();
     if (process.env.CRAFT_SMOKE) smoke();
   });
   let saveTimer;
@@ -192,6 +194,19 @@ function send(text) {
   hub?.webContents.send("clipboard", text);
 }
 
+/**
+ * The item read at the last Alt+X. In hub mode the panel does not exist before that press, so its
+ * renderer is still loading when the read happens: keep the text and hand it over on did-finish-load
+ * instead of dropping it (and instead of reading the clipboard a second time).
+ */
+let pendingClipboard = "";
+
+function deliverPending() {
+  if (!pendingClipboard || !win || win.webContents.isLoading()) return;
+  send(pendingClipboard);
+  pendingClipboard = "";
+}
+
 async function smoke() {
   const item = process.env.CRAFT_SMOKE_TEXT || [
     "Item Class: Body Armours",
@@ -254,7 +269,8 @@ app.whenReady().then(() => {
 /** One clipboard read, only in answer to a manual key press. */
 function readClipboardOnce() {
   const t = clipboard.readText();
-  if (t && t !== lastText && isItem(t) && (win || hub)) send(t);
+  if (t && t !== lastText && isItem(t)) pendingClipboard = t;
+  deliverPending();
 }
 
 /** The overlay window is created when asked for, not at launch: the tools window opens alone. */

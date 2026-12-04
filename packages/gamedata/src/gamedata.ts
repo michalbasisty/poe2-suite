@@ -275,7 +275,13 @@ export class GameData {
   allStatIds(): Map<string, number> {
     const counts = new Map<string, number>();
     const add = (id: string) => counts.set(id, (counts.get(id) ?? 0) + 1);
-    for (const n of this.tree.nodes.values()) Object.keys(n.stats).forEach(add);
+    for (const n of this.tree.nodes.values()) {
+      Object.keys(n.stats).forEach(add);
+      // Class and ascendancy swaps carry stats of their own; a patch that only changes one of those
+      // must still show up here (the coverage and diff reports both read this).
+      for (const v of Object.values(n.variants ?? {})) Object.keys(v.stats).forEach(add);
+      for (const v of Object.values(n.ascendancyVariants ?? {})) Object.keys(v.stats).forEach(add);
+    }
     for (const m of this.mods.values()) m.stats.forEach((s) => add(s.id));
     for (const s of this.skills.values()) {
       for (const set of s.statSets) {
