@@ -43,17 +43,33 @@ describe("relaxedQuery", () => {
 });
 
 describe("summarizeListings", () => {
-  const mk = (amount: number, currency = "exalted", stackSize?: number): Listing => ({
+  let sellers = 0;
+  const mk = (amount: number, currency = "exalted", stackSize?: number, account = `seller${++sellers}`): Listing => ({
     id: String(Math.random()),
-    listing: { indexed: "", account: { name: "a" }, price: { type: "~price", amount, currency } },
+    listing: { indexed: "", account: { name: account }, price: { type: "~price", amount, currency } },
     item: { name: "", typeLine: "", baseType: "", stackSize },
   });
 
   it("drops a bait listing and suggests from the cheap cluster", () => {
     const s = summarizeListings([mk(1), mk(20), mk(21), mk(22), mk(25), mk(30), mk(40)]);
     expect(s.listings.find((p) => p.amount === 1)?.outlier).toBe(true);
-    expect(s.byCurrency[0]).toMatchObject({ currency: "exalted", min: 20 });
+    expect(s.byCurrency[0]).toMatchObject({ currency: "exalted", min: 20, sellers: 6 });
     expect(s.suggested?.amount).toBeCloseTo((20 + 21 + 22 + 25 + 30) / 5);
+  });
+
+  it("counts one seller once, so ten cheap copies cannot set the price", () => {
+    const market = Array.from({ length: 10 }, () => mk(100));
+    const bait = Array.from({ length: 10 }, () => mk(1, "exalted", undefined, "bait-seller"));
+    const s = summarizeListings([...bait, ...market]);
+    expect(s.listings.filter((p) => p.amount === 1).every((p) => p.outlier)).toBe(true);
+    expect(s.suggested).toMatchObject({ amount: 100, currency: "exalted", confidence: "high" });
+    expect(s.byCurrency[0]).toMatchObject({ sellers: 10, count: 20 });
+  });
+
+  it("gives medium confidence to a market with only a few independent sellers", () => {
+    const s = summarizeListings([mk(10), mk(11), mk(12, "exalted", undefined, "same")]);
+    // Three listings, but two of them from one account: two sellers is low, not medium.
+    expect(s.suggested?.confidence).toBe("low");
   });
 
   it("uses per-unit prices for stacks and converts with rates", () => {

@@ -240,6 +240,21 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     data: hovering the Witch start prints "Opening passives: Energy Shield, Spell and Minion Damage";
     the same hover as Sorceress prints "…Spell Damage".
 11b. **Minion planner milestone** (engine-plan Dec 5–9): 10 minion setups checked against in-game numbers.
+11c. **Craft: capacity is the item's after the currency (4 Dec).** `addOutcome` asked the *current*
+    rarity for open slots, so Transmutation disappeared for every Normal item and Regal for a Magic
+    item with one prefix and one suffix — both have no room *before* the currency, plenty after
+    (`CurrencyItems` row 11: Transmutation -> Magic with one modifier; row 24: Regal -> Rare and adds
+    one). The result rarity's capacity is used now; tests cover the full Magic robe (Regal offers the
+    remaining life prefix `p2`) and a Normal robe (Transmutation present, chances sum to 100%). The
+    50/50 prefix/suffix-first assumption is still unverified against a live roll.
+11d. **Price summary counts sellers, not listings (4 Dec).** Ten cheap copies from one account used to
+    set the estimate (100 exalted market, ten listings at 1 from one seller -> suggested 1, "high
+    confidence"). The outlier test now compares against the whole set instead of the next few
+    listings, so a block of bait prices can no longer hide behind itself, and the estimate takes one
+    price per account; confidence is based on distinct sellers (>=10 high, >=4 medium).
+    `CurrencyStats.sellers` is new. Still open from the same review: rejected listings can inflate
+    confidence, and a legacy stash override can reappear after "clear" (fallback to the unprefixed key
+    in `sources.ts`, clear deletes only the league key in `stash-routes.ts`).
 12. README rewritten on 3 Dec around runnable examples (dropped this item).
 12b. **Deferred from the 4 Dec review (known, not fixed):** ailment damage is derived from the
     already-increased hit and applies generic increased damage and enemy resistance a second time

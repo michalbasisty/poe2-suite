@@ -14,10 +14,13 @@ export interface PricePoint {
 
 export interface CurrencyStats {
   currency: string;
+  /** Listings, including ones the same seller repeated. */
   count: number;
+  /** Distinct sellers behind the numbers below (one account's copies count once). */
+  sellers: number;
   min: number;
   median: number;
-  /** Average of the cheapest few non-outlier listings: what you would realistically list at. */
+  /** Average of the cheapest few non-outlier listings, one per seller: what you would list at. */
   suggested: number;
 }
 
@@ -45,18 +48,24 @@ function median(xs: number[]): number {
 }
 
 /**
- * Mark cheap outliers: listings far below the cluster of the next few. Typical cause is a
- * seller "price fixing" with a bait price they won't honour, or a typo.
+ * Mark cheap outliers: listings far below the market. Compared against the whole set, not the next
+ * few listings — a block of bait prices from one seller then hides itself, because each of its
+ * copies is judged by its equally cheap neighbours.
  */
 function markOutliers(points: PricePoint[]): void {
-  const values = points.map((p) => p.perUnit);
-  for (let i = 0; i < points.length; i++) {
-    const ahead = values.slice(i + 1, i + 6);
-    if (ahead.length < 3) break;
-    const ref = median(ahead);
-    if (values[i]! < ref * 0.5) points[i]!.outlier = true;
-    else break; // sorted ascending: once one is in range the rest are too
+  if (!points.length) return;
+  const ref = median(points.map((p) => p.perUnit));
+  for (const p of points) if (p.perUnit < ref * 0.5) p.outlier = true;
+}
+
+/** One account's copies are one data point, at that seller's cheapest price. */
+function cheapestPerSeller(points: { account: string; perUnit: number }[]): number[] {
+  const bySeller = new Map<string, number>();
+  for (const p of points) {
+    const seen = bySeller.get(p.account);
+    if (seen === undefined || p.perUnit < seen) bySeller.set(p.account, p.perUnit);
   }
+  return [...bySeller.values()].sort((a, b) => a - b);
 }
 
 export function summarizeListings(listings: Listing[], opts: SummaryOptions = {}): PriceSummary {
@@ -84,14 +93,15 @@ export function summarizeListings(listings: Listing[], opts: SummaryOptions = {}
   for (const [currency, ps] of groups) {
     ps.sort((a, b) => a.perUnit - b.perUnit);
     markOutliers(ps);
-    const clean = ps.filter((p) => !p.outlier).map((p) => p.perUnit);
-    if (!clean.length) continue;
-    const sample = clean.slice(0, sampleSize);
+    const prices = cheapestPerSeller(ps.filter((p) => !p.outlier));
+    if (!prices.length) continue;
+    const sample = prices.slice(0, sampleSize);
     byCurrency.push({
       currency,
       count: ps.length,
-      min: clean[0]!,
-      median: median(clean),
+      sellers: prices.length,
+      min: prices[0]!,
+      median: median(prices),
       suggested: sample.reduce((a, b) => a + b, 0) / sample.length,
     });
   }
@@ -101,11 +111,11 @@ export function summarizeListings(listings: Listing[], opts: SummaryOptions = {}
 
   const rates = opts.rates;
   if (rates && opts.baseCurrency) {
-    // Convert every listing into the base currency and take one combined suggestion.
-    const conv = points
-      .filter((p) => !p.outlier && rates[p.currency])
-      .map((p) => p.perUnit * rates[p.currency]!)
-      .sort((a, b) => a - b);
+    // Convert every listing into the base currency and take one combined suggestion, still one vote
+    // per seller so a single account cannot move the price.
+    const conv = cheapestPerSeller(
+      points.filter((p) => !p.outlier && rates[p.currency]).map((p) => ({ account: p.account, perUnit: p.perUnit * rates[p.currency]! })),
+    );
     if (conv.length) {
       const sample = conv.slice(0, sampleSize);
       summary.suggested = {
@@ -118,12 +128,13 @@ export function summarizeListings(listings: Listing[], opts: SummaryOptions = {}
     summary.suggested = {
       amount: byCurrency[0].suggested,
       currency: byCurrency[0].currency,
-      confidence: confidence(byCurrency[0].count),
+      confidence: confidence(byCurrency[0].sellers),
     };
   }
   return summary;
 }
 
-function confidence(n: number): "low" | "medium" | "high" {
-  return n >= 10 ? "high" : n >= 4 ? "medium" : "low";
+/** Confidence follows independent sellers, not listings: ten copies from one account are one opinion. */
+function confidence(sellers: number): "low" | "medium" | "high" {
+  return sellers >= 10 ? "high" : sellers >= 4 ? "medium" : "low";
 }
