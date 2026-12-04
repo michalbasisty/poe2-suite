@@ -1,17 +1,17 @@
 /* poe2-suite planner: see DESIGN.md. Same tokens as the web app; app shell, not a page. */
 :root {
-  --bg: #0e0c0f;
-  --bg-soft: #131013;
-  --panel: #1a171c;
-  --panel2: #211d23;
-  --border: #2e2833;
-  --border-strong: #3b3441;
-  --text: #e9e3d7;
-  --muted: #9b9288;
-  --dim: #6f6861;
-  --accent: #c9a45c;
-  --accent-soft: rgba(201, 164, 92, 0.14);
-  --accent-line: rgba(201, 164, 92, 0.45);
+  --bg: #0b0a0c;
+  --bg-soft: #121013;
+  --panel: #19161a;
+  --panel2: #231f24;
+  --border: #332d36;
+  --border-strong: #463e4a;
+  --text: #f0eae0;
+  --muted: #a39a90;
+  --dim: #726a64;
+  --accent: #d3ab62;
+  --accent-soft: rgba(211, 171, 98, 0.16);
+  --accent-line: rgba(211, 171, 98, 0.5);
   --bad: #d2655a;
   --good: #86b56a;
   --fire: #e0784f;
