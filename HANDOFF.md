@@ -286,6 +286,31 @@ Coverage on 0.5.5.10: 100.0% of stat uses understood in all four reports (see it
     rare or unique (name, then base); when the item had no name of its own only the base was written,
     so the reader took `Item Level: 80` as the base and dropped the item with "Unknown base". Both
     lines are written now, with a round-trip test (`packages/import/test/pobexport.test.ts`).
+11g. **Chaos Inoculation is applied (4 Dec).** The keystone carries a behaviour flag
+    (`keystone_chaos_inoculation`), not a stat with a value, and the engine ignored it: a CI character
+    showed ordinary life and 0% chaos resistance. The 0.5.5 text is "Maximum Life is 1; Immune to
+    Chaos Damage and Bleeding", so the defence block now sets life to 1 and reads chaos resistance as
+    100%, with a breakdown naming the keystone. Bleeding immunity is not modelled (we don't compute
+    bleed damage taken). Tested with the keystone node in the mini tree
+    (`packages/engine/test/defence.test.ts`).
+11h. **Minion skill damage (4 Dec).** Three defects made a minion build read 0 or Infinity:
+    - a skill with no cast or attack time (triggered/instant) produced `1/0` DPS — now it has no
+      sustained rate and is left out of the "best skill" choice;
+    - a skill flagged `base_deal_no_damage` (a bubble, a well, an offering) borrowed the minion's
+      plain physical hit, so utility skills dealt damage and could become the best one — now they are
+      0 and marked "deals no damage";
+    - a skill carrying its own damage numbers (minion spells, command skills such as the djinn's
+      Navira's Fracturing) was excluded entirely, so a minion whose whole kit is such spells showed
+      no DPS. It is calculated from those numbers now, flagged `unverified`, and only chosen as the
+      best skill when nothing better exists.
+    Known limit: those numbers are the skill's base row, not scaled with the minion's level, so they
+    are a floor (Navira shows ~11 DPS at level 97). Scaling needs the game's per-level minion skill
+    formula, which is not established yet; the planner shows an "unverified" tag and a warning.
+11i. **Skill damage over time (4 Dec).** Contagion and its family state
+    `base_chaos_damage_to_deal_per_minute` instead of a hit, so they read 0 DPS. The engine now turns
+    that into damage per second, scaled by damage-over-time and the skill's own tags (spell damage
+    applies when `spell_damage_modifiers_apply_to_skill_dot` is set) and reduced by enemy resistance.
+    Contagion at gem level 20 reads ~94 DPS instead of 0. Refresh uptime is assumed at 100%.
 13. **Planner item comparison** (3 Dec): in the Items tab, "Compare with a copied item" reads a candidate
     from the clipboard (or a text box when the browser blocks clipboard reads), calculates the build with
     the candidate in that slot through the same calc path as the sidebar, and shows Now / After / Change

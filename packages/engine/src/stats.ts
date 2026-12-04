@@ -824,6 +824,8 @@ Object.assign(STEMS, {
   keystone_iron_reflexes: { name: "Keystone", keywords: ["IronReflexes"] },
   keystone_iron_grip: { name: "Keystone", keywords: ["IronGrip"] },
   keystone_iron_will: { name: "Keystone", keywords: ["IronWill"] },
+  // "Maximum Life is 1; Immune to Chaos Damage and Bleeding" (0.5.5). The defence block applies it.
+  keystone_chaos_inoculation: { name: "Keystone", keywords: ["ChaosInoculation"] },
   life_leech_maximum_life_on_spell_cast: { name: "LifeLeech", keywords: ["Spell"] },
   life_leech_also_recovers_based_on_lightning_damage: { name: "LifeLeech", keywords: ["Lightning"] },
   life_leech_excess_goes_to_energy_shield: { name: "LifeLeechToEnergyShield" },

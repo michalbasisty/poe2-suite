@@ -261,7 +261,7 @@ describe("minion gems with supports", () => {
     expect(at({}).minions[0]!.defence.life).toBeLessThan(at({ minionLevel: 50 }).minions[0]!.defence.life);
   });
 
-  it("command skills: Command stats, cooldown cap, unscaled spell damage kept out of best", () => {
+  it("command skills: Command stats, cooldown cap, own-damage skill marked unverified", () => {
     const brute = { ...withTypes.monsterVarieties.get("RaisedZombie")!, id: "Brute", name: "Brute", attackTime: 1, skills: ["BoneshatterBruteMinion", "ShatteringRoarSkeletalBruteMinion"] };
     const gdc = GameData.fromDir(join(import.meta.dirname, "../../gamedata/test/fixtures/repoe-mini"), {
       monsterVarieties: [brute],
@@ -273,9 +273,35 @@ describe("minion gems with supports", () => {
     expect(slam!.cooldown).toBeCloseTo(2);
     expect(slam!.dps).toBeCloseTo(slam!.hit.averageHit / 2);
     expect(roar!.command).toBe(true);
-    expect(roar!.hit.averageHit).toBeCloseTo(slam!.hit.averageHit * 1.5);
-    expect(roar!.notChecked).toBeTruthy();
+    // The roar carries its own cold numbers (14-21 at its top row), not the minion's plain hit:
+    // with the 50% command bonus that is (14+21)/2 * 1.5.
+    expect(roar!.hit.averageHit).toBeCloseTo(((14 + 21) / 2) * 1.5);
+    // Computed, but flagged: it does not displace the slam whose damage we scale like the game does.
+    expect(roar!.note).toBeTruthy();
     expect(r.best?.skill).toBe(slam!.skill);
+  });
+
+  it("counts a utility skill as no damage and never reports an infinite rate", () => {
+    // A minion whose kit is a bubble (no damage), a triggered wave (no cast or attack time) and a
+    // spell with its own numbers. None of them may borrow the minion's plain hit or divide by zero.
+    const trickster = {
+      ...withTypes.monsterVarieties.get("RaisedZombie")!,
+      id: "Trickster",
+      name: "Trickster",
+      attackTime: 0,
+      skills: ["NoDamageMinionSkill", "NoTimeMinionSkill", "ShatteringRoarSkeletalBruteMinion"],
+    };
+    const gdc = GameData.fromDir(join(import.meta.dirname, "../../gamedata/test/fixtures/repoe-mini"), { monsterVarieties: [trickster] });
+    const r = calcMinion(gdc, { variety: trickster, level: 20, player: new ModStore(), count: 1 });
+    const [bubble, wave, roar] = r.skills;
+    expect(r.skills.every((s) => Number.isFinite(s.dps) && Number.isFinite(s.totalDps))).toBe(true);
+    expect(bubble!.notChecked).toMatch(/deals no damage/);
+    expect(wave!.notChecked).toMatch(/no cast or attack time/);
+    expect(bubble!.dps).toBe(0);
+    expect(wave!.dps).toBe(0);
+    // The roar's own cold numbers still give the minion a DPS, and it is the best of what is left.
+    expect(roar!.dps).toBeGreaterThan(0);
+    expect(r.best?.skill).toBe(roar!.skill);
   });
 
   it("deal-no-damage flags remove those damage types", () => {

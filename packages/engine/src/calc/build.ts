@@ -9,7 +9,7 @@ import { addBuildItem, type ItemDefence } from "../defence/items.ts";
 import { minionDefence } from "../defence/minion.ts";
 import { calcMinionGem, skillStatMods } from "./gems.ts";
 import { calcAilments, ailmentRulesFrom } from "./ailments.ts";
-import { calcHit, type DamageType, type Enemy, type HitResult, type HitSkill } from "./hit.ts";
+import { calcHit, DAMAGE_TYPES, type DamageType, type Enemy, type HitResult, type HitSkill } from "./hit.ts";
 import { attackHit, weaponFromItem } from "./weapon.ts";
 import { spellHit } from "./skill.ts";
 
@@ -146,12 +146,15 @@ export function calcBuild(gd: GameData, build: Build, opts: CalcBuildOptions = {
 
   // 5b. Defences.
   const enemyLevel = gd.monsterLevels.size ? gd.monsterLevel(build.config.enemy.level) : undefined;
+  // Chaos Inoculation is a behaviour flag on the node, not a stat with a value.
+  const chaosInoculation = treeNodes.some((id) => gd.tree.nodes.get(id)?.stats.keystone_chaos_inoculation);
   const defence = calcDefence(player, ctx, {
     enemy: enemyLevel,
     resistPenalty: counters.resistPenalty,
     spiritReserved,
     maxEvade: gd.constants.get("DefaultMaxEvadeChancePercent"),
     deflectPrevented: gd.constants.get("BasePercentDamageDeflected"),
+    chaosInoculation,
   });
   if (defence.spirit < spiritReserved) warnings.push(`Skills reserve ${spiritReserved} spirit but the character has ${defence.spirit}.`);
 
@@ -264,9 +267,12 @@ function calcSkillGroup(
           critChance: s.hit.crit.chance,
           critMultiplier: s.hit.crit.multiplier,
           speed: s.hit.speed.rate,
+          ...(s.note ? { note: s.note } : {}),
         })),
       };
     });
+    const notes = [...new Set(r.minions.flatMap((m) => m.skills.map((s) => s.note).filter((n): n is string => !!n)))];
+    for (const note of notes) warnings.push(`${skill.name}: ${note}.`);
     const best = r.minions.map((m) => m.best).filter((b) => b !== undefined);
     const top = best.reduce<(typeof best)[number] | undefined>((a, b) => (!a || b.totalDps > a.totalDps ? b : a), undefined);
     return {
@@ -298,7 +304,9 @@ function calcSkillGroup(
   if (!hitSkill) return undefined;
   const hit: HitResult = calcHit(local, hitSkill, { conditions, enemy });
   const ailments = calcAilments(local, hit, hitSkill.keywords, { conditions, rules: ailmentRulesFrom(gd.constants) }).filter((a) => a.dps > 0);
-  const dotDps = ailments.reduce((sum, a) => sum + a.dps, 0);
+  // Skills that deal their damage over time (Contagion) state it per minute in the game data.
+  const skillDot = skillDotDps(local, gd, skill.id, group.active.level, enemy, conditions);
+  const dotDps = ailments.reduce((sum, a) => sum + a.dps, 0) + skillDot;
   return {
     group: index,
     name: skill.name,
@@ -312,6 +320,29 @@ function calcSkillGroup(
     speed: hit.speed.rate,
     hitChance: hit.hitChance,
   };
+}
+
+/**
+ * A skill that deals its own damage over time states it per minute (`base_chaos_damage_to_deal_per_minute`
+ * on Contagion). Damage-over-time and the skill's own tags scale it; the enemy's resistance reduces it.
+ * Not scaled: duration-based uptime (a refreshed DoT is assumed to keep burning).
+ */
+function skillDotDps(store: ModStore, gd: GameData, skillId: string, level: number, enemy: Enemy, conditions: string[]): number {
+  const skill = gd.skills.get(skillId);
+  const row = skill ? levelOf(gd, skillId, level) : undefined;
+  if (!skill || !row) return 0;
+  const ctx = context(["DamageOverTime", ...skill.types], conditions);
+  const spellDot = Boolean(row.stats.spell_damage_modifiers_apply_to_skill_dot);
+  let dps = 0;
+  for (const t of DAMAGE_TYPES) {
+    const perMinute = row.stats[`base_${t.toLowerCase()}_damage_to_deal_per_minute`];
+    if (!perMinute) continue;
+    const names = ["Damage", `${t}Damage`, ...(spellDot ? ["SpellDamage"] : [])];
+    const scale = Math.max(0, 1 + store.sum("INC", names, ctx) / 100) * store.more(names, ctx);
+    const resist = enemy.resists?.[t] ?? 0;
+    dps += (perMinute / 60) * scale * Math.max(0, 1 - resist / 100);
+  }
+  return dps;
 }
 
 /** Attack with the active weapon set's main hand, through the damage pipeline's weapon model. */

@@ -26,6 +26,8 @@ export interface DefenceOptions {
   maxEvade?: number;
   /** From GameConstants when the data folder has it (BasePercentDamageDeflected). */
   deflectPrevented?: number;
+  /** Chaos Inoculation allocated: maximum Life is 1 and chaos damage cannot touch the character. */
+  chaosInoculation?: boolean;
 }
 
 type Resists = { fire: number; cold: number; lightning: number; chaos: number };
@@ -61,8 +63,11 @@ export function calcDefence(store: ModStore, ctx: ModContext, opts: DefenceOptio
 
   const lifePool = pool(store, ctx, ["Life"]);
   const lifeToEs = Math.min(100, store.sum("BASE", ["LifeToEnergyShield"], ctx));
-  const life = Math.floor(lifePool.value * (1 - lifeToEs / 100));
-  breakdown.life = line(store, ["Life"], ["Life"], ctx, life);
+  // "Maximum Life is 1" (Chaos Inoculation) sets the pool after every increase, per the game.
+  const life = opts.chaosInoculation ? 1 : Math.floor(lifePool.value * (1 - lifeToEs / 100));
+  breakdown.life = opts.chaosInoculation
+    ? { value: 1, parts: [{ source: "Chaos Inoculation: maximum Life is 1", value: 1, kind: "override" }] }
+    : line(store, ["Life"], ["Life"], ctx, life);
   const mana = Math.floor(pool(store, ctx, ["Mana"]).value);
   breakdown.mana = line(store, ["Mana"], ["Mana"], ctx, mana);
 
@@ -119,8 +124,10 @@ export function calcDefence(store: ModStore, ctx: ModContext, opts: DefenceOptio
     fire: Math.min(uncapped.fire, maxResists.fire),
     cold: Math.min(uncapped.cold, maxResists.cold),
     lightning: Math.min(uncapped.lightning, maxResists.lightning),
-    chaos: Math.min(uncapped.chaos, maxResists.chaos),
+    // Immunity, shown as the 100% the character sheet reads: chaos damage cannot bypass the pool.
+    chaos: opts.chaosInoculation ? 100 : Math.min(uncapped.chaos, maxResists.chaos),
   };
+  if (opts.chaosInoculation) breakdown.chaosResist = { value: 100, parts: [{ source: "Chaos Inoculation: immune to chaos damage", value: 100, kind: "override" }] };
 
   const movementSpeed = Math.max(0, 1 + store.sum("INC", ["MovementSpeed"], ctx) / 100) * store.more(["MovementSpeed"], ctx);
 

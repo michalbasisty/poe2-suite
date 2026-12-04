@@ -57,6 +57,31 @@ describe("character", () => {
     expect(classStartNode(gd, "Sorceress")).toBe(54447);
   });
 
+  it("counts a skill that deals its damage over time", () => {
+    // The fixture spell states 6000 chaos damage per minute, i.e. 100 per second, and says spell
+    // damage applies to it.
+    const b = emptyBuild(gd.version, "Witch");
+    b.tree = { ...b.tree, nodes: [54447] };
+    b.skills = [{ active: { skillId: "TestDotSpell", level: 1 }, supports: [] }];
+    b.mainSkill = 0;
+    const r = calcBuild(gd, b, { quiet: true });
+    expect(r.main?.dotDps).toBeCloseTo(100, 0);
+    expect(r.totalDps).toBeCloseTo(100, 0);
+  });
+
+  it("applies Chaos Inoculation: maximum Life is 1 and chaos cannot touch it", () => {
+    const b = emptyBuild(gd.version, "Witch");
+    b.tree = { ...b.tree, nodes: [54447, 56349] };
+    const r = calcBuild(gd, b, { quiet: true });
+    expect(r.defence.life).toBe(1);
+    expect(r.defence.resists.chaos).toBe(100);
+    expect(r.defence.breakdown?.life?.parts?.[0]?.source).toContain("Chaos Inoculation");
+    // Without it the same build is an ordinary life build with no chaos resistance.
+    const plain = calcBuild(gd, { ...b, tree: { ...b.tree, nodes: [54447] } }, { quiet: true });
+    expect(plain.defence.life).toBeGreaterThan(1);
+    expect(plain.defence.resists.chaos).toBeLessThan(100);
+  });
+
   it("applies the class's own version of a shared node in the full calculation", () => {
     // Node 4739 is the Intelligence start for both classes: Spell Damage for Sorceress,
     // Spell and Minion Damage for Witch. The minion is where that difference is a number.

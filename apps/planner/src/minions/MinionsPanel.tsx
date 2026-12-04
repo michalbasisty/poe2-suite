@@ -105,6 +105,11 @@ function MinionCard({ m, path }: { m: MinionDetail; path: string; skill: SkillRe
                 <td>
                   {s.name}
                   {s.kind && <span className="tag">{s.kind}</span>}
+                  {s.note && (
+                    <span className="tag" title={s.note}>
+                      unverified
+                    </span>
+                  )}
                 </td>
                 <td><Num path={`${sp}.averageHit`} value={s.averageHit} /></td>
                 <td>

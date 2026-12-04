@@ -112,6 +112,8 @@ export interface MinionSkillDetail {
   ailments?: { name: string; dps: number }[];
   /** "command", "empowered", ... */
   kind?: string;
+  /** How this number was derived, when it is not fully verified. */
+  note?: string;
 }
 
 /** One minion type of a minion skill. */
